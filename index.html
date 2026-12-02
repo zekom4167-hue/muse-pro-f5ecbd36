@@ -713,6 +713,8 @@ function autosize(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeigh
 <script>
 "use strict";
 /* ================= drawer ================= */
+function convMatch(c){const q=(window._cq||'').trim().toLowerCase();if(!q)return true;
+  return (c.title||'').toLowerCase().includes(q)||c.msgs.some(m=>(m.text||'').toLowerCase().includes(q))}
 function renderDrawer(){
   $('convList').innerHTML=S.convs.filter(convMatch).map(c=>`<div class="conv ${c.id===S.cur?'on':''}" data-id="${c.id}"><span>${esc(c.title)}<br><small>${modeOf(c.mode).i} ${modeOf(c.mode).n} · ${c.msgs.filter(m=>m.role==='user').length} رسالة</small></span><button class="del" data-id="${c.id}">🗑</button></div>`).join('')||'<div style="color:var(--mut);text-align:center;padding:20px;font-size:13px">مفيش محادثات لسه</div>';
   $('convList').querySelectorAll('.conv').forEach(el=>el.onclick=e=>{
@@ -1075,8 +1077,6 @@ function homeTool(k){
   if(k==='img'){$('imgBtn').click();return}
   openTools();
 }
-function convMatch(c){const q=(window._cq||'').trim().toLowerCase();if(!q)return true;
-  return (c.title||'').toLowerCase().includes(q)||c.msgs.some(m=>(m.text||'').toLowerCase().includes(q))}
 function convText(c){return '# '+c.title+'\n'+modeOf(c.mode).n+' · MUSE PRO — Mr/Mohamed Maged\n\n'+c.msgs.map(m=>(m.role==='user'?'🧑 أنت':'🤖 MUSE PRO')+':\n'+(m.text||'')+(m.imgs&&m.imgs.length?'\n['+m.imgs.length+' صورة]':'')).join('\n\n---\n\n')}
 async function shareOrCopy(name,text,mime){
   try{const f=new File([text],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
