@@ -2646,6 +2646,61 @@ button {
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .533);
 }
+#fbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+#fbar.hidden {
+  display: none;
+}
+#fin {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--txt);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 15px;
+  font-family: inherit;
+}
+#fbar button {
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--txt);
+  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
+#fcnt {
+  font-size: 12px;
+  color: var(--mut);
+  min-width: 36px;
+  text-align: center;
+}
+.msg.hit .bub {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.msg.hitcur .bub {
+  outline: 3px solid #f59e0b;
+}
+.qbtn {
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+}
+html.hasmsgs .subchips {
+  display: none !important;
+}
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
@@ -2748,7 +2803,21 @@ body {
   .usage {
     font-size: 11px;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+  }
+  .usage #modelTxt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    direction: ltr;
+  }
+  .usage .fsbtn {
+    margin: 0 2px;
+    flex: none;
+    padding: 2px 8px;
   }
   .inbox textarea {
     font-size: 16px;
@@ -2840,10 +2909,11 @@ html.mob {
     </div>
     <div class="modes" id="modes"></div>
     <div class="subchips hidden" id="subchips"></div>
+    <div id="fbar" class="hidden"><input id="fin" type="search" placeholder="دوّر في المحادثة…" autocomplete="off"><span id="fcnt"></span><button id="fup" aria-label="السابق">▲</button><button id="fdn" aria-label="التالي">▼</button><button id="fx" aria-label="إغلاق">✕</button></div>
     <div id="chat"></div>
     <div class="composer">
       <div class="pending" id="pending"></div>
-      <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><span id="modelTxt"></span></div>
+      <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><button class="fsbtn" id="findBtn" title="بحث في المحادثة" aria-label="بحث في المحادثة">🔍</button><span id="modelTxt"></span></div>
       <div class="inbox">
         <textarea id="input" rows="2" placeholder="اكتب رسالتك هنا… أو دوس المايك واتكلم"></textarea>
         <div class="toolrow">
@@ -4883,6 +4953,124 @@ function errText(e) {
   }
   return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (كود ".concat(e.status, ")") : "") + ". دوس «إعادة» وجرب تاني، ولو تكرر ابعت «تقرير مشكلة» من الإعدادات.";
 }
+(function() {
+  try {
+    let fq = function() {
+      var fb = document.getElementById("fbar");
+      if (!fb || fb.classList.contains("hidden")) return;
+      var q = (document.getElementById("fin").value || "").trim().toLowerCase();
+      var ms = document.querySelectorAll("#chat .msg");
+      hits = [];
+      ms.forEach(function(el) {
+        el.classList.remove("hit", "hitcur");
+        if (q && el.textContent.toLowerCase().indexOf(q) >= 0) {
+          el.classList.add("hit");
+          hits.push(el);
+        }
+      });
+      cur = hits.length ? Math.min(Math.max(cur, 0), hits.length - 1) : -1;
+      mark();
+    }, mark = function() {
+      hits.forEach(function(h) {
+        h.classList.remove("hitcur");
+      });
+      var n = document.getElementById("fcnt");
+      if (cur >= 0 && hits[cur]) {
+        hits[cur].classList.add("hitcur");
+        try {
+          hits[cur].scrollIntoView({ block: "center" });
+        } catch (e) {
+        }
+      }
+      if (n) n.textContent = hits.length ? cur + 1 + "/" + hits.length : document.getElementById("fin").value ? "0" : "";
+    };
+    var _rc2 = renderChat;
+    renderChat = function() {
+      _rc2.apply(this, arguments);
+      try {
+        var c = curConv();
+        document.documentElement.classList.toggle("hasmsgs", !!(c && c.msgs && c.msgs.length));
+        document.querySelectorAll("#chat .mtools").forEach(function(t) {
+          var f = t.querySelector("button[data-ix]");
+          if (!f || t.querySelector(".qbtn")) return;
+          var q = document.createElement("button");
+          q.className = "qbtn";
+          q.dataset.ix = f.dataset.ix;
+          q.textContent = "↩ اقتبس";
+          q.onclick = function(e) {
+            e.stopPropagation();
+            var m = curConv().msgs[+q.dataset.ix];
+            if (!m) return;
+            var t0 = String(m.text || "").replace(/\s+/g, " ").slice(0, 160);
+            var inp = document.getElementById("input");
+            inp.value = "> " + t0 + "\n\n" + inp.value;
+            inp.focus();
+            try {
+              autosize(inp);
+            } catch (x) {
+            }
+          };
+          t.appendChild(q);
+        });
+        if (window.__fq) window.__fq();
+      } catch (e) {
+      }
+    };
+    var hits = [], cur = -1;
+    window.__fq = fq;
+    var fbtn = document.getElementById("findBtn"), fin = document.getElementById("fin");
+    if (fbtn) fbtn.onclick = function() {
+      var fb = document.getElementById("fbar");
+      fb.classList.toggle("hidden");
+      if (!fb.classList.contains("hidden")) {
+        fin.focus();
+        fq();
+      } else {
+        document.querySelectorAll("#chat .msg").forEach(function(e) {
+          e.classList.remove("hit", "hitcur");
+        });
+      }
+    };
+    if (fin) fin.oninput = function() {
+      cur = 0;
+      fq();
+    };
+    var up = document.getElementById("fup"), dn = document.getElementById("fdn"), fx = document.getElementById("fx");
+    if (dn) dn.onclick = function() {
+      if (hits.length) {
+        cur = (cur + 1) % hits.length;
+        mark();
+      }
+    };
+    if (up) up.onclick = function() {
+      if (hits.length) {
+        cur = (cur - 1 + hits.length) % hits.length;
+        mark();
+      }
+    };
+    if (fx) fx.onclick = function() {
+      fbtn.onclick();
+    };
+    var _sm = sendMsg;
+    sendMsg = function() {
+      try {
+        var inp = document.getElementById("input");
+        var t = (inp.value || "").trim();
+        var m;
+        if (/^\/(sum|ملخص)\s*$/i.test(t)) inp.value = "لخّص المحادثة اللي فوق في 5 نقط قصيرة ومرتبة.";
+        else if (m = t.match(/^\/(?:tr|translate|ترجم)\s+([\s\S]{2,})$/i)) inp.value = "ترجم النص ده بدقة: لو عربي ترجمه للإنجليزي، ولو إنجليزي ترجمه للعربي. اكتب الترجمة بس:\n\n" + m[1];
+        else if (/^\/(help|مساعدة)\s*$/i.test(t)) {
+          inp.value = "";
+          toast("الأوامر: /img وصف · /sum ملخص المحادثة · /tr نص للترجمة");
+          return;
+        }
+      } catch (e) {
+      }
+      return _sm.apply(this, arguments);
+    };
+  } catch (e) {
+  }
+})();
 function setSendStop() {
   $("sendBtn").textContent = "⏹";
   $("sendBtn").disabled = false;
@@ -7191,7 +7379,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.12.0";
+  var VER = "4.12.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7444,7 +7632,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.12 (٦ تغييرات): 📱 شريط علوي بيتحط كله على شاشة الموبايل الصغيرة (كان الزرار الأخير بيتقص)، ✍️ خط ومسافات أوضح للعربي (من غير تباعد حروف يبوّظ الوصل)، 🔘 أزرار بحث/تشغيل كود/معمّق بتباين أوضح وأصغر شوية عشان تدخل في صفين، ⬇ زرار النزول للأسفل مبقاش فوق صندوق الكتابة، 📲 عرض موبايل (⚙) بإطار تليفون على الشاشات الكبيرة، ⏳ لما حد جوجل المجاني للدقيقة يتعدّى: عدّاد وإعادة تلقائية بعد ثواني، ورسالة الخطأ من غير نص إنجليزي تقني.\n\nالجديد في 4.11.1: مراجعة شاملة: إصلاح خلفية ثيمات نعناع/سماوي/خوخي (كانت بيضاء)، وفحص كل الثيمات بالعربي والإنجليزي من غير أخطاء أو خروج عن الشاشة.\n\nالجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.12.1: 🔍 بحث جوه المحادثة (زرار 🔍 جنب Aa)، ↩ اقتبس أي رد، ⌨️ أوامر: /sum ملخص المحادثة و/tr ترجمة و/help، وأزرار الأقسام الفرعية بتختفي لما المحادثة تبدأ عشان مساحة الرسايل تكبر.\n\nالجديد في 4.12 (٦ تغييرات): 📱 شريط علوي بيتحط كله على شاشة الموبايل الصغيرة (كان الزرار الأخير بيتقص)، ✍️ خط ومسافات أوضح للعربي (من غير تباعد حروف يبوّظ الوصل)، 🔘 أزرار بحث/تشغيل كود/معمّق بتباين أوضح وأصغر شوية عشان تدخل في صفين، ⬇ زرار النزول للأسفل مبقاش فوق صندوق الكتابة، 📲 عرض موبايل (⚙) بإطار تليفون على الشاشات الكبيرة، ⏳ لما حد جوجل المجاني للدقيقة يتعدّى: عدّاد وإعادة تلقائية بعد ثواني، ورسالة الخطأ من غير نص إنجليزي تقني.\n\nالجديد في 4.11.1: مراجعة شاملة: إصلاح خلفية ثيمات نعناع/سماوي/خوخي (كانت بيضاء)، وفحص كل الثيمات بالعربي والإنجليزي من غير أخطاء أو خروج عن الشاشة.\n\nالجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
