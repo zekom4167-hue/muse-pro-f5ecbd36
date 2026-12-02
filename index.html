@@ -259,6 +259,462 @@
   padding: 9px 12px;
   line-height: 1.7;
 }
+:root[data-theme=graphite] {
+  --bg:#0f1115;
+  --bg2:#161a20;
+  --card:#1c2128;
+  --card2:#1c2128;
+  --line:#2b323c;
+  --acc:#94a3b8;
+  --acc2:#cbd5e1;
+  --mut:#9aa7b8;
+}
+:root[data-theme=ocean] {
+  --bg:#04141a;
+  --bg2:#072029;
+  --card:#0a2d3a;
+  --card2:#0a2d3a;
+  --line:#124556;
+  --acc:#06b6d4;
+  --acc2:#22d3ee;
+  --mut:#9ccfdc;
+}
+:root[data-theme=sunset] {
+  --bg:#1a0d08;
+  --bg2:#26130b;
+  --card:#341a0f;
+  --card2:#341a0f;
+  --line:#5a2e17;
+  --acc:#f97316;
+  --acc2:#fb923c;
+  --mut:#e6b89a;
+}
+:root[data-theme=gold] {
+  --bg:#120f06;
+  --bg2:#1c1709;
+  --card:#271f0c;
+  --card2:#271f0c;
+  --line:#4a3b14;
+  --acc:#f5b301;
+  --acc2:#fbbf24;
+  --mut:#d9c89a;
+}
+:root[data-theme=contrast] {
+  --bg:#000;
+  --bg2:#000;
+  --card:#0a0a0a;
+  --card2:#111;
+  --line:#fff;
+  --txt:#fff;
+  --acc:#ffd400;
+  --acc2:#ffe14d;
+  --mut:#e5e5e5;
+}
+:root[data-theme=contrast] .msg.me .bub,
+:root[data-theme=contrast] .btn,
+:root[data-theme=contrast] .chip.on {
+  color: #000;
+}
+:root[data-theme=mint] {
+  --bg:#f0fbf7;
+  --bg2:#e2f5ee;
+  --card:#ffffff;
+  --card2:#e9f7f1;
+  --line:#cfe9de;
+  --txt:#10231c;
+  --mut:#4a6b5e;
+  --acc:#059669;
+  --acc2:#047857;
+  --good:#0f9f74;
+  --warn:#b86e00;
+  --bad:#d13c3c;
+}
+:root[data-theme=mint] .hd,
+:root[data-theme=mint] .composer {
+  background: rgba(240, 251, 247, .933);
+  box-shadow: 0 1px 0 #e1e6ef;
+}
+:root[data-theme=mint] .bub code.inline {
+  background: #eef1f7;
+}
+:root[data-theme=mint] .bub pre,
+:root[data-theme=light] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=mint] .bub pre .codehd,
+:root[data-theme=light] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=mint] .bub pre .codehd button,
+:root[data-theme=light] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=mint] .msg.me .bub,
+:root[data-theme=light] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=mint] .msg.me .bub button,
+:root[data-theme=light] .msg.me .bub button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .533);
+  background: rgba(255, 255, 255, .133);
+}
+:root[data-theme=mint] .bub {
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .05);
+}
+:root[data-theme=mint] .welcome h1 .hl {
+  background:
+    linear-gradient(
+      90deg,
+      #4f46e5,
+      #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme=mint] .toast {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 6px 24px rgba(17, 24, 39, .12);
+}
+:root[data-theme=mint] #aboutBox button,
+:root[data-theme=mint] #toBottom {
+  background: #f1f4f9;
+  color: #111827;
+}
+:root[data-theme=mint] #convQ {
+  background: rgba(0, 0, 0, .04);
+}
+:root[data-theme=mint] .fsbtn,
+:root[data-theme=mint] .errbtn,
+:root[data-theme=mint] .pill.webpill {
+  background: rgba(79, 70, 229, .1);
+}
+:root[data-theme=mint] #pasteKey {
+  background: #eef0fb !important;
+  color: #3730a3;
+  border: 1px solid #c7cdf5 !important;
+}
+:root[data-theme=mint] body {
+  background: #fff;
+}
+:root[data-theme=mint] #diagOut {
+  background: rgba(0, 0, 0, .05);
+}
+:root[data-theme=mint] .drawer .scrim,
+:root[data-theme=mint] .modal .scrim {
+  background: rgba(0, 0, 0, .4);
+}
+:root[data-theme=mint] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=mint] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=mint] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=mint] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=sky] {
+  --bg:#f0f7ff;
+  --bg2:#e3effc;
+  --card:#ffffff;
+  --card2:#eaf3fd;
+  --line:#cfe0f3;
+  --txt:#0f1f33;
+  --mut:#4a6785;
+  --acc:#0284c7;
+  --acc2:#0369a1;
+  --good:#0f9f74;
+  --warn:#b86e00;
+  --bad:#d13c3c;
+}
+:root[data-theme=sky] .hd,
+:root[data-theme=sky] .composer {
+  background: rgba(240, 247, 255, .933);
+  box-shadow: 0 1px 0 #e1e6ef;
+}
+:root[data-theme=sky] .bub code.inline {
+  background: #eef1f7;
+}
+:root[data-theme=sky] .bub pre,
+:root[data-theme=light] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=sky] .bub pre .codehd,
+:root[data-theme=light] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=sky] .bub pre .codehd button,
+:root[data-theme=light] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=sky] .msg.me .bub,
+:root[data-theme=light] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=sky] .msg.me .bub button,
+:root[data-theme=light] .msg.me .bub button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .533);
+  background: rgba(255, 255, 255, .133);
+}
+:root[data-theme=sky] .bub {
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .05);
+}
+:root[data-theme=sky] .welcome h1 .hl {
+  background:
+    linear-gradient(
+      90deg,
+      #4f46e5,
+      #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme=sky] .toast {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 6px 24px rgba(17, 24, 39, .12);
+}
+:root[data-theme=sky] #aboutBox button,
+:root[data-theme=sky] #toBottom {
+  background: #f1f4f9;
+  color: #111827;
+}
+:root[data-theme=sky] #convQ {
+  background: rgba(0, 0, 0, .04);
+}
+:root[data-theme=sky] .fsbtn,
+:root[data-theme=sky] .errbtn,
+:root[data-theme=sky] .pill.webpill {
+  background: rgba(79, 70, 229, .1);
+}
+:root[data-theme=sky] #pasteKey {
+  background: #eef0fb !important;
+  color: #3730a3;
+  border: 1px solid #c7cdf5 !important;
+}
+:root[data-theme=sky] body {
+  background: #fff;
+}
+:root[data-theme=sky] #diagOut {
+  background: rgba(0, 0, 0, .05);
+}
+:root[data-theme=sky] .drawer .scrim,
+:root[data-theme=sky] .modal .scrim {
+  background: rgba(0, 0, 0, .4);
+}
+:root[data-theme=sky] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=sky] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=sky] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=sky] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=peach] {
+  --bg:#fff7f2;
+  --bg2:#ffeee3;
+  --card:#ffffff;
+  --card2:#fff0e6;
+  --line:#f3d9c8;
+  --txt:#2b1710;
+  --mut:#8a5a45;
+  --acc:#ea580c;
+  --acc2:#c2410c;
+  --good:#0f9f74;
+  --warn:#b86e00;
+  --bad:#d13c3c;
+}
+:root[data-theme=peach] .hd,
+:root[data-theme=peach] .composer {
+  background: rgba(255, 247, 242, .933);
+  box-shadow: 0 1px 0 #e1e6ef;
+}
+:root[data-theme=peach] .bub code.inline {
+  background: #eef1f7;
+}
+:root[data-theme=peach] .bub pre,
+:root[data-theme=light] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=peach] .bub pre .codehd,
+:root[data-theme=light] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=peach] .bub pre .codehd button,
+:root[data-theme=light] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=peach] .msg.me .bub,
+:root[data-theme=light] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=peach] .msg.me .bub button,
+:root[data-theme=light] .msg.me .bub button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .533);
+  background: rgba(255, 255, 255, .133);
+}
+:root[data-theme=peach] .bub {
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .05);
+}
+:root[data-theme=peach] .welcome h1 .hl {
+  background:
+    linear-gradient(
+      90deg,
+      #4f46e5,
+      #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme=peach] .toast {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 6px 24px rgba(17, 24, 39, .12);
+}
+:root[data-theme=peach] #aboutBox button,
+:root[data-theme=peach] #toBottom {
+  background: #f1f4f9;
+  color: #111827;
+}
+:root[data-theme=peach] #convQ {
+  background: rgba(0, 0, 0, .04);
+}
+:root[data-theme=peach] .fsbtn,
+:root[data-theme=peach] .errbtn,
+:root[data-theme=peach] .pill.webpill {
+  background: rgba(79, 70, 229, .1);
+}
+:root[data-theme=peach] #pasteKey {
+  background: #eef0fb !important;
+  color: #3730a3;
+  border: 1px solid #c7cdf5 !important;
+}
+:root[data-theme=peach] body {
+  background: #fff;
+}
+:root[data-theme=peach] #diagOut {
+  background: rgba(0, 0, 0, .05);
+}
+:root[data-theme=peach] .drawer .scrim,
+:root[data-theme=peach] .modal .scrim {
+  background: rgba(0, 0, 0, .4);
+}
+:root[data-theme=peach] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=peach] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=peach] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=peach] .msg.me .bub {
+  color: #fff;
+}
+.en .modes,
+.en .chips {
+  direction: ltr;
+}
+.en .bub {
+  unicode-bidi: plaintext;
+}
+#ownCard {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .667);
+  padding: 20px;
+}
+#ownCard .oc {
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  background:
+    linear-gradient(
+      160deg,
+      #0b1a3d,
+      #050b1f);
+  border: 1px solid #d4a73a;
+  border-radius: 22px;
+  padding: 26px 20px;
+  color: #f5e6b8;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .667);
+}
+#ownCard h2 {
+  margin: 6px 0 2px;
+  font-size: 22px;
+  color: #fff;
+}
+#ownCard .nm {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffe08a;
+  margin: 10px 0 2px;
+  direction: ltr;
+}
+#ownCard small {
+  display: block;
+  color: #cdbf94;
+  line-height: 1.7;
+}
+#ownCard .vf2 {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #a7f3d0;
+}
+#ownCard button {
+  margin-top: 16px;
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 26px;
+  background: #ffd36b;
+  color: #2a1c00;
+  font-weight: 800;
+  font-family: inherit;
+  font-size: 15px;
+}
+#spdTxt {
+  font-size: 12px;
+  color: var(--mut);
+  margin: 0 8px;
+}
 :root[data-theme=blue] {
   --bg:#050d1c;
   --bg2:#091628;
@@ -2325,7 +2781,9 @@ button {
       <div class="switch"><span>🔎 أزرار وخط كبير</span><div class="tgl" id="bigTgl"><i></i></div></div>
       <div class="switch"><span>✂️ ردود مختصرة</span><div class="tgl" id="briefTgl"><i></i></div></div>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
-      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">⚪ أبيض احترافي (الافتراضي)</option><option value="violet">بنفسجي داكن</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
+      <div class="fld"><label>🌐 اللغة / Language</label><select id="langSel"><option value="">العربية</option><option value="en">English</option></select></div>
+      <div class="fld"><label>🖌 لون مميز / Accent color</label><input type="color" id="accInp" value="#4f46e5" style="width:100%;height:42px;border:0;background:none"><button class="fsbtn" id="accReset" style="margin-top:6px">↺ Reset / رجوع للأصلي</button></div>
+      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">⚪ أبيض احترافي (الافتراضي)</option><option value="violet">بنفسجي داكن</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="ocean">🌊 Ocean / محيط</option><option value="graphite">⬛ Graphite / جرافيت</option><option value="sunset">🌇 Sunset / غروب</option><option value="gold">🏅 Gold / ذهبي</option><option value="mint">🌿 Mint / نعناع</option><option value="sky">☁️ Sky / سماوي</option><option value="peach">🍑 Peach / خوخي</option><option value="contrast">◼◻ High contrast / تباين عالي</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
       <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
       <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
@@ -4663,6 +5121,25 @@ function bindSettings() {
     toast(S.deep ? "🔬 البحث المعمّق شغال: كل سؤال بيعمل حوالي 5 طلبات (تخطيط + 3 بحث + تقرير) وبيستهلك الحصة أسرع وبياخد دقيقة. استخدمه للأسئلة المهمة بس." : "البحث المعمّق اتقفل");
   };
   $("themeSel").value = S.theme || "";
+  try {
+    $("langSel").value = S.lang || "";
+    $("langSel").onchange = function(e) {
+      window.__setLang(e.target.value);
+    };
+    $("accInp").value = S.accent || "#4f46e5";
+    $("accInp").oninput = function(e) {
+      S.accent = e.target.value;
+      save();
+      window.__applyAccent();
+    };
+    $("accReset").onclick = function() {
+      S.accent = "";
+      save();
+      window.__applyAccent();
+      toast("↺");
+    };
+  } catch (e) {
+  }
   $("themeSel").onchange = (e) => {
     S.theme = e.target.value;
     save();
@@ -5036,6 +5513,378 @@ const TIPS = ["جرّب تدوس 📞 مكالمة وتقول «ارسم قطة 
   } catch (e) {
   }
 })();
+const EN_PAIRS = [
+  ["خطوة واحدة وتشتغل: مفتاح Gemini المجاني", "One step: your free Gemini key"],
+  ["سجّل دخول بحساب جوجل بتاعك", "Sign in with your Google account"],
+  ["اعمل نسخ للمفتاح والصقه تحت", "Copy the key and paste it below"],
+  ["في كروم", "in Chrome"],
+  ["افتح", "Open"],
+  ["دوس", "Tap"],
+  ["ثم", "then"],
+  ["مفتاح API", "API key"],
+  ["المفتاح هنا...", "Paste key here..."],
+  ["📋 لصق المفتاح من الحافظة", "📋 Paste key from clipboard"],
+  ["ابدأ الآن", "Start now"],
+  ["المفتاح بيتسجل على موبايلك بس، ومش بيتبعت لأي حد غير جوجل عشان يرد عليك. الاستخدام مجاني ضمن الحصة اليومية المجانية من جوجل.", "The key is stored on your phone only and sent to nobody but Google to get replies. Usage is free within Google's free daily quota."],
+  ["المالك والمطوّر:", "Owner & Developer:"],
+  ["المالك والمطور:", "Owner & Developer:"],
+  ["© جميع الحقوق محفوظة", "© All rights reserved"],
+  ["جميع الحقوق محفوظة", "All rights reserved"],
+  ["✔ تم التحقق من المالك عبر MOIEG-PASS", "✔ Owner verified through MOIEG-PASS"],
+  ["مؤسس ومطوّر MUSE PRO وتطبيق Hodory", "Founder & developer of MUSE PRO and Hodory"],
+  ["أدوات خاصة بالمالك", "Owner tools"],
+  ["مساعدك الذكي — برمجة، صور، ملفات، صوت، وأكتر", "Your smart assistant: code, images, files, voice and more"],
+  ["مستقبلك الذكي يبدأ من هنا — اسأل أي حاجة، أو اختار أداة من تحت", "Your smart future starts here. Ask anything, or pick a tool below"],
+  ["البرمجة", "Coding"],
+  ["الصور", "Images"],
+  ["الكتابة", "Writing"],
+  ["التعليم", "Learning"],
+  ["التحليل", "Analysis"],
+  ["تنفيذ المهام", "Tasks"],
+  ["وضع الكمبيوتر", "PC mode"],
+  ["الأمن السيبراني", "Cybersecurity"],
+  ["الترجمة", "Translate"],
+  ["البيزنس", "Business"],
+  ["حلّل صورة", "Analyze image"],
+  ["لخّص نص أو ملف", "Summarize text or file"],
+  ["أعد صياغة", "Rewrite"],
+  ["ترجمة", "Translate"],
+  ["اكتب كود", "Write code"],
+  ["اشرح كود", "Explain code"],
+  ["صلّح خطأ", "Fix a bug"],
+  ["راجع الكود", "Review code"],
+  ["علّمني البرمجة", "Teach me coding"],
+  ["اوصف الصورة", "Describe the image"],
+  ["اقرأ النص اللي فيها", "Read the text in it"],
+  ["حل المسألة دي", "Solve this problem"],
+  ["رسالة رسمية", "Formal message"],
+  ["بوست فيسبوك", "Facebook post"],
+  ["إعلان", "Ad copy"],
+  ["اشرحلي موضوع", "Explain a topic"],
+  ["لخص ده", "Summarize this"],
+  ["اعملي أسئلة", "Make questions"],
+  ["حلل النص ده", "Analyze this text"],
+  ["قارن بين", "Compare"],
+  ["إيجابيات وسلبيات", "Pros and cons"],
+  ["عربي ← إنجليزي", "Arabic → English"],
+  ["إنجليزي ← عربي", "English → Arabic"],
+  ["فكرة دخل", "Income idea"],
+  ["خطة بيع", "Sales plan"],
+  ["رسالة لعميل", "Message to a client"],
+  ["اكتب رسالتك هنا… أو دوس المايك واتكلم", "Type your message here... or tap the mic and talk"],
+  ["أو اكتب هنا…", "Or type here…"],
+  ["النهاردة:", "Today:"],
+  ["رسالة", "messages"],
+  ["المالك بدون حد", "Owner: unlimited"],
+  ["من", "of"],
+  ["🌐 بحث", "🌐 Search"],
+  ["🐍 تشغيل كود", "🐍 Run code"],
+  ["🔬 معمّق", "🔬 Deep"],
+  ["📞 مكالمة", "📞 Call"],
+  ["بحث على الإنترنت مع مصادر", "Web search with sources"],
+  ["تشغيل كود بايثون فعلياً (حسابات وتحليل)", "Actually run Python (math and analysis)"],
+  ["بحث معمّق: عدة عمليات بحث وتقرير بمصادر", "Deep research: several searches and a sourced report"],
+  ["ملاحظة صوتية", "Voice note"],
+  ["ملف (PDF / Word / نص)", "File (PDF / Word / text)"],
+  ["أدوات سريعة", "Quick tools"],
+  ["تكلم", "Speak"],
+  ["إرسال", "Send"],
+  ["صورة", "Image"],
+  ["مكالمة صوتية", "Voice call"],
+  ["مكتبة البرومبتات", "Prompt library"],
+  ["معمل المالك", "Owner lab"],
+  ["محادثة جديدة", "New chat"],
+  ["حجم الخط", "Font size"],
+  ["المالك 👑", "Owner 👑"],
+  ["الإعدادات ⚙", "Settings ⚙"],
+  ["الإعدادات", "Settings"],
+  ["إغلاق", "Close"],
+  ["محادثاتك", "Your chats"],
+  ["🔎 ابحث في محادثاتك", "🔎 Search your chats"],
+  ["⬇️ تصدير المحادثة", "⬇️ Export chat"],
+  ["تصدير المحادثة", "Export chat"],
+  ["📤 مشاركة / PDF", "📤 Share / PDF"],
+  ["💾 نسخة احتياطية", "💾 Backup"],
+  ["📥 استرجاع", "📥 Restore"],
+  ["🟢 الوضع البسيط (أزرار أقل، أسهل)", "🟢 Simple mode (fewer buttons)"],
+  ["🔎 أزرار وخط كبير", "🔎 Big buttons and text"],
+  ["✂️ ردود مختصرة", "✂️ Short replies"],
+  ["⚡ وضع السرعة (نموذج أسرع + سياق أقصر)", "⚡ Speed mode (faster model, shorter context)"],
+  ["🎨 الثيم", "🎨 Theme"],
+  ["⚪ أبيض احترافي (الافتراضي)", "⚪ Professional white (default)"],
+  ["بنفسجي داكن", "Dark violet"],
+  ["أزرق ليلي", "Night blue"],
+  ["أخضر زمردي", "Emerald green"],
+  ["وردي داكن", "Dark rose"],
+  ["أسود AMOLED", "AMOLED black"],
+  ["☀️ فاتح", "☀️ Light"],
+  ["🌓 تلقائي (نهار فاتح / ليل داكن)", "🌓 Auto (light day / dark night)"],
+  ["🎯 تعليمات دائمة (بتتطبق على كل محادثة)", "🎯 Standing instructions (apply to every chat)"],
+  ["مثال: رد دايماً بالعامية المصرية وباختصار", "Example: always answer briefly in Egyptian Arabic"],
+  ["🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها", '🧠 Memory (one fact per line). Write "remember ..." in chat and it is added'],
+  ["مثال: اسمي محمد وبشتغل مبرمج", "Example: My name is Mohamed and I work as a developer"],
+  ["📁 المشروع الحالي", "📁 Current project"],
+  ["+ مشروع جديد", "+ New project"],
+  ["🗑 حذف المشروع", "🗑 Delete project"],
+  ["تعليمات المشروع", "Project instructions"],
+  ["النموذج", "Model"],
+  ["الأقوى (مجاني)", "Strongest (free)"],
+  ["متوازن", "Balanced"],
+  ["الأسرع", "Fastest"],
+  ["مسح كل البيانات", "Erase all data"],
+  ["🩺 فحص الجهاز", "🩺 Device check"],
+  ["✨ الجديد", "✨ What's new"],
+  ["🛡 فحص السلامة", "🛡 Integrity check"],
+  ["🔑 حالة المفاتيح", "🔑 Key status"],
+  ["📋 تقرير مشكلة", "📋 Problem report"],
+  ["🛡 مركز الأمان", "🛡 Security center"],
+  ["👋 الجولة التعريفية", "👋 Intro tour"],
+  ["وضع المالك 👑", "Owner mode 👑"],
+  ["كلمة سر المالك", "Owner PIN"],
+  ["تأكيد", "Confirm"],
+  ["معاينة", "Preview"],
+  ["حفظ وقفل", "Save and lock"],
+  ["تمام", "OK"],
+  ["تخطي", "Skip"],
+  ["التالي", "Next"],
+  ["ميمو معاك 🧸", "Memo is with you 🧸"],
+  ["ميمو بيرد…", "Memo is replying…"],
+  ["بسمعك… اتكلم", "Listening... speak"],
+  ["اتكلم… أنا سامعك 🎤", "Speak... I am listening 🎤"],
+  ["دوس المايك واتكلم، وهو هيسمعك ويرد عليك بصوته", "Tap the mic and talk. It listens and answers by voice"],
+  ["مكالمة صوتية — دوس على الدب أو المايك عشان تقاطعه · 🔁 للسمع التلقائي", "Voice call: tap the bear or mic to interrupt · 🔁 for auto-listen"],
+  ["قراءة الردود بصوت عالي 🔊", "Read replies aloud 🔊"],
+  ["الصوت", "Voice"],
+  ["نسخ الرد", "Copy reply"],
+  ["اسمع", "Listen"],
+  ["شارك", "Share"],
+  ["فرع", "Branch"],
+  ["كفّل", "Continue"],
+  ["إعادة", "Retry"],
+  ["عدّل", "Edit"],
+  ["نسخ", "Copy"],
+  ["تحميل", "Download"],
+  ["👑 المالك والمطوّر · اضغط لعرض البطاقة", "👑 Owner & developer · tap to view card"],
+  ["أنت", "You"],
+  ["صباح الخير", "Good morning"],
+  ["مساء الخير", "Good evening"],
+  ["مساء النور", "Good afternoon"],
+  ["سهران يا بطل", "Up late, champ"],
+  ["أهلاً بصاحب التطبيق", "Welcome, app owner"],
+  ["الوضع البسيط شغال", "Simple mode on"],
+  ["رجعت كل الأزرار", "All buttons restored"],
+  ["الأزرار والخط اتكبّروا", "Buttons and text enlarged"],
+  ["رجّعت الحجم العادي", "Normal size restored"],
+  ["الردود هتبقى مختصرة", "Replies will be short"],
+  ["الردود عادية", "Replies are normal"],
+  ["تم ✅", "Done ✅"],
+  ["اتنسخ ✓", "Copied ✓"],
+  ["اتنسخ ✅", "Copied ✅"],
+  ["اتلغى", "Cancelled"],
+  ["🛡 مركز الأمان", "🛡 Security center"],
+  ["آخر الأحداث", "Latest events"],
+  ["الأذونات اللي التطبيق بيطلبها", "Permissions the app requests"],
+  ["اللي مغطّى", "What is covered"],
+  ["صوت الإنذار", "Alarm sound"],
+  ["عن MUSE PRO:", "About MUSE PRO:"],
+  ["مساعد ذكاء اصطناعي بيشتغل بنماذج Google Gemini المجانية. الحصة اليومية المجانية بتحددها جوجل (متغيرة، وبتتجدد كل يوم). المحادثات متسجلة على جهازك بس.", "An AI assistant running on Google's free Gemini models. The free daily quota is set by Google (it varies and renews daily). Chats are stored on your device only."],
+  ["وضع المالك 👑 (بدون حد يومي داخل التطبيق)", "Owner mode 👑 (no in-app daily limit)"],
+  ["حد الاستخدام اليومي للضيوف (رسالة)", "Daily limit for guests (messages)"],
+  ["مفاتيح احتياطية (اختياري — مفتاح مجاني في كل سطر، بيشتغلوا تلقائي لو الأساسي خلص)", "Backup keys (optional, one free key per line; used automatically when the main one runs out)"],
+  ["— من غير مشروع —", "— No project —"],
+  ["Gemini 3.8 Flash — الأقوى (مجاني)", "Gemini 3.8 Flash: Strongest (free)"],
+  ["Gemini 3.6 Flash — متوازن", "Gemini 3.6 Flash: Balanced"],
+  ["Gemini 3.5 Flash-Lite — الأسرع", "Gemini 3.5 Flash-Lite: Fastest"],
+  ["مساعد التطبيق", "App helper"],
+  ["كل حاجة", "Everything"],
+  ["العربية", "العربية"],
+  ["جرّب تدوس 📞 مكالمة وتقول «ارسم قطة في الفضاء».", 'Try 📞 Call and say "draw a cat in space".'],
+  ["الصق نص طويل أو ملف PDF واكتب «لخّص».", 'Paste long text or a PDF and type "summarize".'],
+  ["قول «ثيم داكن» في المكالمة لتغيير المظهر.", 'Say "dark theme" in a call to change the look.'],
+  ["🎙️ ابعت ملاحظة صوتية وهتتحوّل لنص.", "🎙️ Send a voice note and it becomes text."],
+  ["اضغط مطولًا على أي رد للنسخ أو المشاركة.", "Long-press any reply to copy or share."],
+  ["فعّل «الوضع البسيط» من ⚙ لو عايز أزرار أقل.", 'Turn on "Simple mode" in ⚙ for fewer buttons.'],
+  ["«ابحث عن …» بالصوت بيدوّر في النت بمصادر.", 'Say "search for ..." in a call to search the web with sources.'],
+  ["💡 ", "💡 "],
+  ["🇪🇬 لغة الواجهة", "🌐 Interface language"],
+  ["جوجل بطيئة… بحوّل على نموذج تاني", "Google is slow... switching model"],
+  ["النموذج مزحوم… بجرب نموذج تاني فورًا", "Model busy... trying another one now"]
+];
+var EN_EX = {}, EN_SUB = [];
+EN_PAIRS.forEach(function(p) {
+  if (p[0].length < 9 && p[0].indexOf(" ") < 0) EN_EX[p[0]] = p[1];
+  else EN_SUB.push(p);
+});
+EN_SUB.sort(function(a, b) {
+  return b[0].length - a[0].length;
+});
+function trEn(s) {
+  if (!/[\u0600-\u06FF]/.test(s)) return s;
+  var core = s.trim();
+  if (EN_EX.hasOwnProperty(core)) return s.replace(core, EN_EX[core]);
+  var mm = core.match(/^([^\u0600-\u06FFA-Za-z0-9]+)(.+)$/);
+  if (mm && EN_EX.hasOwnProperty(mm[2])) return s.replace(mm[2], EN_EX[mm[2]]);
+  var o = s;
+  for (var i = 0; i < EN_SUB.length; i++) {
+    var p = EN_SUB[i];
+    if (o.indexOf(p[0]) >= 0) o = o.split(p[0]).join(p[1]);
+    if (!/[\u0600-\u06FF]/.test(o)) break;
+  }
+  return o;
+}
+window.__trEn = trEn;
+function enSkip(n) {
+  var e = n.nodeType === 1 ? n : n.parentElement;
+  if (!e) return true;
+  if (e.closest("script,style,#ownCard,.bub,.mem,#memEd,#cinstEd,#projEd,#diagOut,#secLog,.convt,.ttl")) return true;
+  return false;
+}
+function enNode(n) {
+  try {
+    if (n.nodeType === 3) {
+      if (enSkip(n)) return;
+      var v = n.nodeValue;
+      if (/[\u0600-\u06FF]/.test(v)) {
+        var t = trEn(v);
+        if (t !== v) n.nodeValue = t;
+      }
+    } else if (n.nodeType === 1) {
+      if (n.closest && n.closest("script,style,#ownCard,.bub")) return;
+      ["placeholder", "title", "aria-label"].forEach(function(a) {
+        var v2 = n.getAttribute && n.getAttribute(a);
+        if (v2 && /[\u0600-\u06FF]/.test(v2)) {
+          var t2 = trEn(v2);
+          if (t2 !== v2) n.setAttribute(a, t2);
+        }
+      });
+      if (!enSkip(n)) for (var c = n.firstChild; c; c = c.nextSibling) enNode(c);
+    }
+  } catch (e) {
+  }
+}
+window.__enOn = function() {
+  var r = document.documentElement;
+  r.lang = "en";
+  r.dir = "ltr";
+  r.classList.add("en");
+  enNode(document.body);
+  if (!window.__enMO) {
+    window.__enMO = new MutationObserver(function(ms) {
+      ms.forEach(function(m) {
+        if (m.type === "characterData") enNode(m.target);
+        else m.addedNodes.forEach(enNode);
+      });
+    });
+    window.__enMO.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  var _t = window.toast;
+  if (!window.__enToast) {
+    window.__enToast = 1;
+    var ot = toast;
+    toast = function(t, ms) {
+      return ot(trEn(String(t)), ms);
+    };
+  }
+};
+window.__setLang = function(l) {
+  S.lang = l;
+  save();
+  try {
+    location.reload();
+  } catch (e) {
+  }
+};
+(function() {
+  var go = function() {
+    try {
+      if (S.lang === "en") window.__enOn();
+    } catch (e) {
+    }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(go, 50);
+  });
+  else setTimeout(go, 50);
+})();
+window.__applyAccent = function() {
+  var r = document.documentElement.style;
+  if (S.accent && /^#[0-9a-f]{6}$/i.test(S.accent)) {
+    r.setProperty("--acc", S.accent);
+    r.setProperty("--acc2", S.accent);
+  } else {
+    r.removeProperty("--acc");
+    r.removeProperty("--acc2");
+  }
+};
+setTimeout(function() {
+  try {
+    window.__applyAccent();
+  } catch (e) {
+  }
+}, 30);
+window.__spd = function() {
+  try {
+    return JSON.parse(localStorage.getItem("musepro.spd") || "[]");
+  } catch (e) {
+    return [];
+  }
+};
+function __recSpd(ms) {
+  try {
+    var a = window.__spd();
+    a.push(Math.round(ms));
+    a = a.slice(-20);
+    localStorage.setItem("musepro.spd", JSON.stringify(a));
+    var el = document.getElementById("spdTxt");
+    if (!el) {
+      var u = document.querySelector(".usage");
+      if (u) {
+        el = document.createElement("span");
+        el.id = "spdTxt";
+        u.insertBefore(el, document.getElementById("modelTxt"));
+      }
+    }
+    if (el) {
+      var avg = Math.round(a.reduce(function(x, y) {
+        return x + y;
+      }, 0) / a.length);
+      el.textContent = "⚡ " + (ms / 1e3).toFixed(1) + "s · avg " + (avg / 1e3).toFixed(1) + "s";
+    }
+  } catch (e) {
+  }
+}
+(function() {
+  var _cg = callGemini;
+  callGemini = function(msgs, onTok, opts) {
+    var t0 = performance.now(), got = false;
+    var o2 = function(t) {
+      if (!got) {
+        got = true;
+        __recSpd(performance.now() - t0);
+      }
+      return onTok && onTok(t);
+    };
+    return _cg.call(this, msgs, o2, opts);
+  };
+})();
+window.__ownerCard = function() {
+  try {
+    if (document.getElementById("ownCard")) return;
+    var d = document.createElement("div");
+    d.id = "ownCard";
+    d.innerHTML = '<div class="oc"><div style="font-size:42px">👑</div><h2>أهلاً بصاحب التطبيق<br><span style="font-size:16px;font-weight:600;color:#e5d7a8">Welcome, app owner</span></h2><div class="nm">Mr/Mohamed Maged</div><small>المالك والمطور · Owner &amp; Developer</small><div class="vf2">✔ تم التحقق من المالك عبر MOIEG-PASS<br>Owner verified through MOIEG-PASS</div><small style="margin-top:10px">© جميع الحقوق محفوظة · All rights reserved</small><button id="ownOk">MUSE PRO ▸</button></div>';
+    document.body.appendChild(d);
+    var c = function() {
+      try {
+        d.remove();
+      } catch (e) {
+      }
+    };
+    document.getElementById("ownOk").onclick = c;
+    setTimeout(c, 9e3);
+  } catch (e) {
+  }
+};
 function _nrm(t) {
   return String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?!.,،]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -5058,12 +5907,17 @@ function bestArVoice() {
 }
 function welcomeOwner(force) {
   try {
-    if (!S.owner || !window.speechSynthesis) return false;
+    if (!S.owner) return false;
     if (!force) {
       if (sessionStorage.getItem("musepro.wel")) return false;
       if (localStorage.getItem("musepro.nowel")) return false;
     }
     sessionStorage.setItem("musepro.wel", "1");
+    try {
+      window.__ownerCard();
+    } catch (e) {
+    }
+    if (!window.speechSynthesis) return true;
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance("أهلاً بصاحب التطبيق. MUSE PRO جاهز لخدمتك.");
     u.lang = "ar-EG";
@@ -6168,7 +7022,7 @@ window.addEventListener("load", () => {
       document.documentElement.dataset.theme = e || "";
       try {
         var tc = document.querySelector("meta[name=theme-color]");
-        if (tc) tc.content = e === "white" ? "#ffffff" : e === "light" ? "#f6f4ff" : "#0d0a1f";
+        if (tc) tc.content = e === "white" ? "#ffffff" : e === "light" ? "#f6f4ff" : e === "mint" ? "#f0fbf7" : e === "sky" ? "#f0f7ff" : e === "peach" ? "#fff7f2" : "#0d0a1f";
       } catch (x) {
       }
     };
@@ -6216,7 +7070,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.10.2";
+  var VER = "4.11";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -6458,7 +7312,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
