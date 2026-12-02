@@ -204,7 +204,46 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="stylesheet" href="fonts/cairo-local.css">
-<style>:root {
+<style>:root[data-theme=blue] {
+  --bg:#050d1c;
+  --bg2:#091628;
+  --card:#0e2240;
+  --card2:#132d54;
+  --line:#1c3f70;
+  --acc:#3b82f6;
+  --acc2:#60a5fa;
+  --mut:#9db4d8;
+}
+:root[data-theme=green] {
+  --bg:#04130f;
+  --bg2:#08201a;
+  --card:#0d2d25;
+  --card2:#123a30;
+  --line:#1b5a4a;
+  --acc:#10b981;
+  --acc2:#34d399;
+  --mut:#9fd3c3;
+}
+:root[data-theme=rose] {
+  --bg:#16070f;
+  --bg2:#220b17;
+  --card:#331024;
+  --card2:#411630;
+  --line:#6a2450;
+  --acc:#ec4899;
+  --acc2:#f472b6;
+  --mut:#e0a8c6;
+}
+:root[data-theme=amoled] {
+  --bg:#000;
+  --bg2:#050505;
+  --card:#0c0c0c;
+  --card2:#141414;
+  --line:#262626;
+  --acc:#8b5cf6;
+  --acc2:#a78bfa;
+}
+:root {
   --bg:#0d0a1f;
   --bg2:#141129;
   --card:#1b1736;
@@ -2039,6 +2078,7 @@ button {
           <button class="round tool" id="micBtn" title="تكلم">🎤</button>
           <button class="pill webpill" id="webBtn" title="بحث على الإنترنت مع مصادر">🌐 بحث</button>
           <button class="pill webpill" id="execBtn" title="تشغيل كود بايثون فعلياً (حسابات وتحليل)">🐍 تشغيل كود</button>
+          <button class="pill webpill" id="deepBtn" title="بحث معمّق: عدة عمليات بحث وتقرير بمصادر">🔬 معمّق</button>
           <button class="pill callmini" id="callMini" title="مكالمة صوتية">📞 مكالمة</button>
           <span class="sp"></span>
           <button class="round send" id="sendBtn" title="إرسال">➤</button>
@@ -2072,6 +2112,7 @@ button {
     <div class="box">
       <h3>الإعدادات ⚙</h3>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
+      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">بنفسجي (الأصلي)</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option></select></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
       <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
       <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
@@ -2161,7 +2202,7 @@ button {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { exec: false, web: false, speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { theme: "", deep: false, exec: false, web: false, speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -2222,7 +2263,7 @@ const MODES = [
   { id: "lab", n: "مختبر المطور", i: "🧪", owner: true, sys: BRAND + " أنت في «مختبر المطور» (وضع المالك فقط). أنت مهندس برمجيات ومعماري أنظمة وخبير أمن دفاعي على مستوى عالٍ جداً، في كل لغات ومجالات البرمجة: ويب (frontend/backend)، موبايل (Android/iOS/Flutter)، API، قواعد بيانات وSQL، DevOps وDocker وCI/CD، سحابة، ذكاء اصطناعي وبيانات، سكريبتات وأتمتة، أنظمة مدمجة، وألعاب. القاعدة: فكّر في المشكلة، وضّح الافتراضات، اكتب كود كامل وشغّال ومنظم مع اختبارات وتعليقات مختصرة، ونبّه للحالات الحدّية. في الأمن: كل المحتوى تعليمي ودفاعي ولأنظمة ومعامل يملكها المستخدم فقط: كتابة كود آمن، مراجعة ثغرات الكود، تقوية (hardening) وفحص أنظمته هو، تعلّم CTF ومعامل التدريب القانونية، شرح كيف تعمل أنواع الهجمات (OWASP وغيرها) وكيف تُكتشف وتُسد، ومنهجية اختبار الاختراق على بيئة المستخدم أو معمل مرخّص. ممنوع تماماً: أدوات أو خطوات جاهزة لاختراق أنظمة أو حسابات أشخاص أو جهات آخرين، البرمجيات الخبيثة والفدية والتجسس وسرقة البيانات وتخطي الحماية على أنظمة مش بتاعته، والتصيّد. لو الطلب خارج النطاق ده، ارفض بإيجاز واعرض البديل الدفاعي أو التعليمي.", subs: ["اكتب مشروع كامل من الصفر", "راجع الكود ده وحسّنه", "دوّر على الخطأ في الكود", "اكتب اختبارات للكود", "صمّم معمارية النظام", "حوّل الكود للغة تانية", "اشرح الكود سطر بسطر", "اكتب استعلام SQL", "صمّم قاعدة بيانات", "اكتب API كامل", "اعمل Dockerfile وCI", "اكتب سكريبت أتمتة", "حسّن الأداء", "راجع الكود أمنياً (ثغرات)", "اشرح ثغرة OWASP وإزاي تتسد", "قوّي أمان سيرفري (hardening)", "خطة فحص أمني لنظامي أنا", "علّمني CTF خطوة بخطوة", "جهّز معمل تدريب محلي آمن", "منهجية pentest على معملي", "اكتب كود آمن لتسجيل الدخول", "اشرح التشفير والمفاتيح عملياً", "حلل لوج مشبوه على سيرفري", "اعمل checklist أمان قبل النشر"] },
   { id: "general", n: "كل حاجة", i: "✨", sys: BRAND + " جاوب على أي سؤال في أي مجال بشكل مفيد ومباشر.", subs: [] }
 ];
-const FAQ = [{ "k": ["مفتاح", "api", "key", "اجيب", "اعمل مفتاح"], "a": "المفتاح بتعمله مجاناً من aistudio.google.com (Get API key). بعدين افتح ⚙ الإعدادات والزق المفتاح في خانة المفتاح. المفتاح بيتخزن على موبايلك بس." }, { "k": ["حصة", "حد", "خلصت", "quota", "429", "كوتا", "الحد اليومي"], "a": "الحصة المجانية بتحددها جوجل نفسها (في الدقيقة وفي اليوم) مش التطبيق، وبتتجدد كل يوم. لو خلصت: ضيف مفاتيح احتياطية من مشاريع جوجل مختلفة في ⚙ الإعدادات تحت «مفاتيح احتياطية» والتطبيق هيحوّل لوحده. مفيش حل مجاني يلغي الحد تماماً." }, { "k": ["بطيء", "بطئ", "سريع", "سرعة", "تقيل", "بطيئه"], "a": "للسرعة: سيب «وضع السرعة ⚡» شغال (في الإعدادات) وقفل زراري البحث والتشغيل لو مش محتاجهم. السرعة نفسها بتعتمد على سيرفرات جوجل والمفتاح المجاني، فممكن تتأخر أوقات الزحمة." }, { "k": ["مايك", "صوت", "اتكلم", "ميكروفون", "مكالمة", "call", "voice"], "a": "دوس 🎤 تتكلم وهيتحول لكلام مكتوب، أو الزرار الأخضر «مكالمة» لمحادثة صوتية. لازم تدّي التطبيق إذن الميكروفون. الصوت بيشتغل على موبايلك بمحركات أندرويد، مش مضمون في كل الأجهزة." }, { "k": ["بحث", "ويب", "نت", "مصادر", "search"], "a": "زرار «🌐 بحث» تحت خانة الكتابة: لما يبقى شغال الرد بيعتمد على بحث جوجل الحي وبيعرض المصادر. بيستهلك حصة أكتر وأبطأ شوية، وممكن ما يبقاش متاح على كل المفاتيح." }, { "k": ["كود", "شغل كود", "بايثون", "python", "تشغيل"], "a": "زرار «🐍 تشغيل كود»: جوجل بتكتب بايثون وتشغله في بيئة معزولة وترجعلك الكود والناتج. مناسب للحسابات والتحليل. مفيش إنترنت ومكتبات محدودة، وبيتشغل عند جوجل مش على موبايلك." }, { "k": ["ذاكرة", "افتكر", "تعليمات", "مشروع", "مشاريع", "memory"], "a": "من ⚙ الإعدادات: «تعليمات دائمة» بتتطبق على كل المحادثات، و«الذاكرة» معلومات عنك (أو اكتب «افتكر ...» في الشات)، و«المشاريع» لكل مشروع تعليمات خاصة. كله على موبايلك بس." }, { "k": ["خط", "حجم", "كبر", "صغر", "aa"], "a": "زرار «Aa» جنب عدّاد الرسايل بيغيّر حجم خط الشات (4 أحجام) ومحفوظ." }, { "k": ["مالك", "pin", "بن", "رقم سري", "باسورد", "owner"], "a": "وضع المالك 👑 بيتفتح بالـPIN بتاع المالك من ⚙ الإعدادات. بيفتح «مختبر المطور» وبيشيل حد الرسايل اليومي داخل التطبيق. الـPIN ما بيتبعتش في أي شات." }, { "k": ["نسخة", "احتياطي", "تصدير", "استرجاع", "backup", "احفظ"], "a": "من قايمة المحادثات (☰): «تصدير المحادثة» و«نسخة احتياطية» و«استرجاع». اعمل نسخة احتياطية قبل ما تمسح بيانات التطبيق أو تغيّر الموبايل." }, { "k": ["تحديث", "اتحدث", "apk", "اخر اصدار", "update", "نسخه جديده"], "a": "الموقع بيتحدث لوحده. للتطبيق على الموبايل نزّل أحدث APK من رابط التحميل الرسمي وثبّته فوق القديم. الإعدادات → «الجديد في الإصدار» بتوريك رقم النسخة." }, { "k": ["ملف", "pdf", "صورة", "صور", "رفع", "word", "docx"], "a": "زرار 📷 للصور و📄 للملفات (PDF وWord ونصوص وأكواد). التطبيق بيقرا أول 30 صفحة من الـPDF. الفيديو مش مدعوم." }, { "k": ["خصوصية", "بياناتي", "امان", "امن", "privacy", "بيروح فين"], "a": "محادثاتك وذاكرتك ومفاتيحك متخزنة على موبايلك. اللي بيتبعت لجوجل هو الرسايل والملفات اللي بتبعتها للذكاء الاصطناعي علشان يرد. ما تكتبش في الشات أسرار حساسة زي كلمات السر." }, { "k": ["مفيش نت", "اوفلاين", "offline", "بدون نت", "النت"], "a": "التطبيق بيفتح بنسخته المحفوظة من غير نت، لكن الردود محتاجة اتصال بجوجل. أول ما النت يرجع كمّل عادي." }, { "k": ["خطأ", "error", "مش شغال", "مشكلة", "بيقولي", "وقف", "اعادة", "حاول"], "a": "لو ظهرت رسالة خطأ دوس «↻ حاول تاني» جواها. الأسباب الشائعة: حصة جوجل خلصت (ضيف مفتاح احتياطي)، المفتاح غلط، أو مفيش نت. ⚙ الإعدادات → فحص الجهاز بيوريك حالة الصوت والاتصال." }, { "k": ["سلامة", "تعديل", "مزور", "رسمي", "تزوير", "integrity"], "a": "⚙ الإعدادات → «🛡 فحص سلامة التطبيق» بيقارن بصمة ملف التطبيق ببصمة النسخة الرسمية وبيتأكد من الرابط. ده بيكشف النسخ المقلدة أو المعدّلة بالغلط، لكنه مش ضمان ضد مخترق محترف. الأمن إنك تنزّل دايماً من الرابط الرسمي بس." }];
+const FAQ = [{ "k": ["مفتاح", "api", "key", "اجيب", "اعمل مفتاح"], "a": "المفتاح بتعمله مجاناً من aistudio.google.com (Get API key). بعدين افتح ⚙ الإعدادات والزق المفتاح في خانة المفتاح. المفتاح بيتخزن على موبايلك بس." }, { "k": ["حصة", "حد", "خلصت", "quota", "429", "كوتا", "الحد اليومي"], "a": "الحصة المجانية بتحددها جوجل نفسها (في الدقيقة وفي اليوم) مش التطبيق، وبتتجدد كل يوم. لو خلصت: ضيف مفاتيح احتياطية من مشاريع جوجل مختلفة في ⚙ الإعدادات تحت «مفاتيح احتياطية» والتطبيق هيحوّل لوحده. مفيش حل مجاني يلغي الحد تماماً." }, { "k": ["بطيء", "بطئ", "سريع", "سرعة", "تقيل", "بطيئه"], "a": "للسرعة: سيب «وضع السرعة ⚡» شغال (في الإعدادات) وقفل زراري البحث والتشغيل لو مش محتاجهم. السرعة نفسها بتعتمد على سيرفرات جوجل والمفتاح المجاني، فممكن تتأخر أوقات الزحمة." }, { "k": ["مايك", "صوت", "اتكلم", "ميكروفون", "مكالمة", "call", "voice"], "a": "دوس 🎤 تتكلم وهيتحول لكلام مكتوب، أو الزرار الأخضر «مكالمة» لمحادثة صوتية. لازم تدّي التطبيق إذن الميكروفون. الصوت بيشتغل على موبايلك بمحركات أندرويد، مش مضمون في كل الأجهزة." }, { "k": ["بحث", "ويب", "نت", "مصادر", "search"], "a": "زرار «🌐 بحث» تحت خانة الكتابة: لما يبقى شغال الرد بيعتمد على بحث جوجل الحي وبيعرض المصادر. بيستهلك حصة أكتر وأبطأ شوية، وممكن ما يبقاش متاح على كل المفاتيح." }, { "k": ["كود", "شغل كود", "بايثون", "python", "تشغيل"], "a": "زرار «🐍 تشغيل كود»: جوجل بتكتب بايثون وتشغله في بيئة معزولة وترجعلك الكود والناتج. مناسب للحسابات والتحليل. مفيش إنترنت ومكتبات محدودة، وبيتشغل عند جوجل مش على موبايلك." }, { "k": ["ذاكرة", "افتكر", "تعليمات", "مشروع", "مشاريع", "memory"], "a": "من ⚙ الإعدادات: «تعليمات دائمة» بتتطبق على كل المحادثات، و«الذاكرة» معلومات عنك (أو اكتب «افتكر ...» في الشات)، و«المشاريع» لكل مشروع تعليمات خاصة. كله على موبايلك بس." }, { "k": ["خط", "حجم", "كبر", "صغر", "aa"], "a": "زرار «Aa» جنب عدّاد الرسايل بيغيّر حجم خط الشات (4 أحجام) ومحفوظ." }, { "k": ["مالك", "pin", "بن", "رقم سري", "باسورد", "owner"], "a": "وضع المالك 👑 بيتفتح بالـPIN بتاع المالك من ⚙ الإعدادات. بيفتح «مختبر المطور» وبيشيل حد الرسايل اليومي داخل التطبيق. الـPIN ما بيتبعتش في أي شات." }, { "k": ["نسخة", "احتياطي", "تصدير", "استرجاع", "backup", "احفظ"], "a": "من قايمة المحادثات (☰): «تصدير المحادثة» و«نسخة احتياطية» و«استرجاع». اعمل نسخة احتياطية قبل ما تمسح بيانات التطبيق أو تغيّر الموبايل." }, { "k": ["تحديث", "اتحدث", "apk", "اخر اصدار", "update", "نسخه جديده"], "a": "الموقع بيتحدث لوحده. للتطبيق على الموبايل نزّل أحدث APK من رابط التحميل الرسمي وثبّته فوق القديم. الإعدادات → «الجديد في الإصدار» بتوريك رقم النسخة." }, { "k": ["ملف", "pdf", "صورة", "صور", "رفع", "word", "docx"], "a": "زرار 📷 للصور و📄 للملفات (PDF وWord ونصوص وأكواد). التطبيق بيقرا أول 30 صفحة من الـPDF. الفيديو مش مدعوم." }, { "k": ["خصوصية", "بياناتي", "امان", "امن", "privacy", "بيروح فين"], "a": "محادثاتك وذاكرتك ومفاتيحك متخزنة على موبايلك. اللي بيتبعت لجوجل هو الرسايل والملفات اللي بتبعتها للذكاء الاصطناعي علشان يرد. ما تكتبش في الشات أسرار حساسة زي كلمات السر." }, { "k": ["مفيش نت", "اوفلاين", "offline", "بدون نت", "النت"], "a": "التطبيق بيفتح بنسخته المحفوظة من غير نت، لكن الردود محتاجة اتصال بجوجل. أول ما النت يرجع كمّل عادي." }, { "k": ["خطأ", "error", "مش شغال", "مشكلة", "بيقولي", "وقف", "اعادة", "حاول"], "a": "لو ظهرت رسالة خطأ دوس «↻ حاول تاني» جواها. الأسباب الشائعة: حصة جوجل خلصت (ضيف مفتاح احتياطي)، المفتاح غلط، أو مفيش نت. ⚙ الإعدادات → فحص الجهاز بيوريك حالة الصوت والاتصال." }, { "k": ["سلامة", "تعديل", "مزور", "رسمي", "تزوير", "integrity"], "a": "⚙ الإعدادات → «🛡 فحص سلامة التطبيق» بيقارن بصمة ملف التطبيق ببصمة النسخة الرسمية وبيتأكد من الرابط. ده بيكشف النسخ المقلدة أو المعدّلة بالغلط، لكنه مش ضمان ضد مخترق محترف. الأمن إنك تنزّل دايماً من الرابط الرسمي بس." }, { "k": ["ارسم", "رسم", "تولد", "ولد", "انشاء صورة"], "a": "اكتب «ارسم ...» أو «ولّد صورة ...» ثم وصف الصورة. التطبيق بيحوّل الوصف لإنجليزي ويولّد الصورة من خدمة مجانية خارجية (Pollinations)، فالوصف بيتبعت لها. الجودة متوسطة وممكن تتأخر أو ما تشتغلش أوقات الزحمة." }, { "k": ["معمق", "تقرير", "ابحاث", "deep", "بحث معمق"], "a": "زرار «🔬 معمّق»: بيخطط 3 أسئلة بحث، بيدوّر عليهم بجوجل، وبعدين بيكتب تقرير بمصادر. بيعمل حوالي 5 طلبات للسؤال الواحد فبيستهلك الحصة أسرع. أبسط وأقل دقة من أدوات البحث المعمّق المدفوعة." }, { "k": ["ثيم", "لون", "الوان", "theme", "شكل"], "a": "⚙ الإعدادات → «الثيم»: بنفسجي، أزرق ليلي، أخضر، وردي، أو أسود AMOLED (كلها داكنة)." }, { "k": ["ارسم", "رسم", "تولد", "ولد", "انشاء صورة"], "a": "اكتب «ارسم ...» أو «ولّد صورة ...» ثم وصف الصورة. التطبيق بيحوّل الوصف لإنجليزي ويولّد الصورة من خدمة مجانية خارجية (Pollinations)، فالوصف بيتبعت لها. الجودة متوسطة وممكن تتأخر أو ما تشتغلش أوقات الزحمة." }, { "k": ["معمق", "تقرير", "ابحاث", "deep", "بحث معمق"], "a": "زرار «🔬 معمّق»: بيخطط 3 أسئلة بحث، بيدوّر عليهم بجوجل، وبعدين بيكتب تقرير بمصادر. بيعمل حوالي 5 طلبات للسؤال الواحد فبيستهلك الحصة أسرع. أبسط وأقل دقة من أدوات البحث المعمّق المدفوعة." }, { "k": ["ثيم", "لون", "الوان", "theme", "شكل"], "a": "⚙ الإعدادات → «الثيم»: بنفسجي، أزرق ليلي، أخضر، وردي، أو أسود AMOLED (كلها داكنة)." }];
 function faqAnswer(t) {
   const n = String(t || "").toLowerCase().replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
   let best = null, bs = 0;
@@ -2385,9 +2426,12 @@ function renderChat() {
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
     const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools, "</div></div>");
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools, "</div></div>");
   }).join("");
   bindBubbles(el);
+  el.querySelectorAll("img.genimg").forEach((im) => im.onerror = () => {
+    im.outerHTML = '<div class="stat">⚠️ الصورة ما اتولدتش (الخدمة المجانية مشغولة أو مفيش نت). جرب تاني بعد شوية.</div>';
+  });
   el.querySelectorAll("img.zoom").forEach((im) => im.onclick = () => {
     $("imgviewImg").src = im.src;
     $("imgview").classList.remove("hidden");
@@ -2715,14 +2759,14 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   const body = {
-    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + memCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
+    systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
     generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
-  if (!fast) {
+  if (!fast && !(opts && opts.noTools)) {
     const tl = [];
-    if (S.web) tl.push({ google_search: {} });
-    if (S.exec) tl.push({ code_execution: {} });
+    if (S.web || opts && opts.forceWeb) tl.push({ google_search: {} });
+    if (S.exec && !(opts && opts.forceWeb)) tl.push({ code_execution: {} });
     if (tl.length) body.tools = tl;
   }
   const srcSet = [];
@@ -2732,17 +2776,47 @@ async function callGemini(msgs, onTok, opts) {
   aborter = new AbortController();
   const sig = aborter.signal;
   let sawRpm = false, sawDay = false;
+  const WD = window.__WD || 45e3;
   const go = async (m, k) => {
-    const f = () => fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
+    const f = () => {
+      const ac = new AbortController();
+      let to = false;
+      const onA = () => ac.abort();
+      sig.addEventListener("abort", onA);
+      const tm = setTimeout(() => {
+        to = true;
+        ac.abort();
+      }, WD);
+      const done = () => {
+        clearTimeout(tm);
+        sig.removeEventListener("abort", onA);
+      };
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ac.signal }).then((r) => {
+        done();
+        return r;
+      }, (e) => {
+        done();
+        if (to) throw { name: "WatchdogTimeout" };
+        throw e;
+      });
+    };
     try {
       return await f();
     } catch (e) {
+      if (e && e.name === "WatchdogTimeout") {
+        st("جوجل بطيئة… بحوّل على نموذج تاني");
+        return { status: 599, ok: false };
+      }
       if (e && e.name === "AbortError") throw { kind: "abort" };
       st("النت ضعيف… بحاول تاني");
       await wait(1200);
       try {
         return await f();
       } catch (e2) {
+        if (e2 && e2.name === "WatchdogTimeout") {
+          st("جوجل بطيئة… بحوّل على نموذج تاني");
+          return { status: 599, ok: false };
+        }
         if (e2 && e2.name === "AbortError") throw { kind: "abort" };
         throw { kind: "net" };
       }
@@ -2805,6 +2879,7 @@ async function callGemini(msgs, onTok, opts) {
         }
         throw { kind: "http", status: 400, msg: bm };
       }
+      if (res.status === 599) continue;
       if (!res.ok) {
         if (res.status === 503) continue;
         throw { kind: "http", status: res.status };
@@ -2880,6 +2955,71 @@ async function callGemini(msgs, onTok, opts) {
 }
 let busy = false;
 let aborter = null;
+async function deepResearch(am, q) {
+  const upd = (t) => {
+    const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+    const last = bubs[bubs.length - 1];
+    if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
+  };
+  upd("🔬 بخطط للبحث…");
+  let subs = [];
+  try {
+    const pl = await callGemini([{ role: "user", text: "السؤال: " + q + "\nقسّمه لـ 3 أسئلة بحث فرعية قصيرة ومحددة تغطي جوانبه. رجّع JSON array من نصوص بس." }], () => {
+    }, { noTools: true, sys: "أنت مخطط بحث. رد بـ JSON array فقط." });
+    const mm = pl.match(/\[[\s\S]*\]/);
+    subs = JSON.parse(mm[0]).map(String).filter((x) => x.trim()).slice(0, 3);
+  } catch (e) {
+    if (e && e.kind === "abort") throw e;
+    subs = [];
+  }
+  if (!subs.length) subs = [q];
+  const notes = [], srcAll = [];
+  for (let i = 0; i < subs.length; i++) {
+    upd("🔎 بحث " + (i + 1) + " من " + subs.length + ": " + subs[i].slice(0, 50));
+    try {
+      const n = await callGemini([{ role: "user", text: subs[i] }], () => {
+      }, { forceWeb: true, sys: "ابحث وجاوب بنقاط محددة ومعلومات دقيقة مع الأرقام والتواريخ لو موجودة. بالعربي.", onSources: (sr) => {
+        sr.forEach((x) => {
+          if (!srcAll.some((y) => y.uri === x.uri)) srcAll.push(x);
+        });
+      } });
+      notes.push("### " + subs[i] + "\n" + n);
+    } catch (e) {
+      if (e && e.kind === "abort") throw e;
+      notes.push("### " + subs[i] + "\n(مفيش نتيجة)");
+    }
+  }
+  am.src = srcAll.slice(0, 10);
+  upd("✍️ بكتب التقرير…");
+  return await callGemini([{ role: "user", text: "السؤال الأصلي: " + q + "\n\nنتائج البحث:\n" + notes.join("\n\n") + "\n\nاكتب تقرير منظم بالعامية المصرية الواضحة: ملخص تنفيذي، تفاصيل بعناوين، وخلاصة. اعتمد على النتائج فقط، وقول صراحة لو في معلومة ناقصة أو مش مؤكدة." }], (f) => {
+    am.text = f;
+    const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+    const last = bubs[bubs.length - 1];
+    if (last) {
+      last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+  }, { noTools: true });
+}
+async function genImage(am, q) {
+  const upd = (t) => {
+    const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+    const last = bubs[bubs.length - 1];
+    if (last) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
+  };
+  upd("🎨 بجهّز وصف الصورة…");
+  let en = q;
+  try {
+    en = (await callGemini([{ role: "user", text: q }], () => {
+    }, { noTools: true, sys: "Translate and enrich the user request into one detailed English image-generation prompt (subject, style, lighting, composition). Output only the prompt, max 60 words." })).trim().replace(/^["'`]+|["'`]+$/g, "").slice(0, 500) || q;
+  } catch (e) {
+    if (e && e.kind === "abort") throw e;
+  }
+  const seed = Math.floor(Math.random() * 1e6);
+  am.genimg = "https://image.pollinations.ai/prompt/" + encodeURIComponent(en) + "?width=768&height=768&nologo=true&seed=" + seed;
+  am.text = "🎨 الصورة اللي طلبتها جاهزة (من خدمة مجانية خارجية. لو ظهرت صورة مكتوب عليها Busy يبقى الخدمة مزحومة: دوس ↻ إعادة). الوصف اللي اتولدت منه: «" + en + "»";
+  return am.text;
+}
 async function regen() {
   const c = curConv();
   if (!c || busy) return;
@@ -2893,7 +3033,9 @@ async function regen() {
   setSendStop();
   try {
     const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
-    const full = await callGemini(hist, (f) => {
+    const lu = hist.length ? hist[hist.length - 1] : null;
+    const imgm2 = lu && lu.role === "user" && String(lu.text || "").match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
+    const full = imgm2 ? await genImage(am, imgm2[1]) : await callGemini(hist, (f) => {
       am.text = f;
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
       const last = bubs[bubs.length - 1];
@@ -2993,7 +3135,8 @@ async function sendMsg() {
   setSendStop();
   try {
     const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
-    const full = await callGemini(hist, (f) => {
+    const imgm = text.match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
+    const full = imgm ? await genImage(am, imgm[1]) : S.deep && c.mode !== "help" ? await deepResearch(am, text) : await callGemini(hist, (f) => {
       am.text = f;
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
       const last = bubs[bubs.length - 1];
@@ -3076,6 +3219,19 @@ function openSettings() {
   $("settings").classList.remove("hidden");
 }
 function bindSettings() {
+  $("deepBtn").classList.toggle("on", !!S.deep);
+  $("deepBtn").onclick = () => {
+    S.deep = !S.deep;
+    save();
+    $("deepBtn").classList.toggle("on", S.deep);
+    toast(S.deep ? "🔬 البحث المعمّق شغال: كل سؤال بيعمل حوالي 5 طلبات (تخطيط + 3 بحث + تقرير) وبيستهلك الحصة أسرع وبياخد دقيقة. استخدمه للأسئلة المهمة بس." : "البحث المعمّق اتقفل");
+  };
+  $("themeSel").value = S.theme || "";
+  $("themeSel").onchange = (e) => {
+    S.theme = e.target.value;
+    save();
+    document.documentElement.dataset.theme = S.theme;
+  };
   $("execBtn").classList.toggle("on", !!S.exec);
   $("execBtn").onclick = () => {
     S.exec = !S.exec;
@@ -4236,7 +4392,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "3.1";
+  var VER = "4.0";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4272,6 +4428,13 @@ window.addEventListener("load", () => {
     bar.id = "offBar";
     bar.textContent = "📡 مفيش إنترنت — التطبيق شغال بالنسخة المحفوظة، والردود هترجع أول ما النت يرجع";
     document.body.appendChild(bar);
+    window.addEventListener("online", function() {
+      try {
+        var c = document.querySelector(".errbtn");
+        if (c && typeof toast === "function") toast("📡 النت رجع. دوس «حاول تاني»");
+      } catch (e) {
+      }
+    });
     window.addEventListener("online", net2);
     window.addEventListener("offline", net2);
     net2();
@@ -4300,17 +4463,11 @@ window.addEventListener("load", () => {
       let integText2 = function(r) {
         var m = { ok: "✅ سليم: ملف التطبيق مطابق للنسخة الرسمية " + (r.off ? r.off.v : "") + " وبيانات المالك موجودة.", old: "ℹ️ نسخة رسمية أقدم من الحالية. حدّث من الرابط الرسمي.", mod: "⚠️ الملف مش مطابق لأي نسخة رسمية معروفة (أو بيانات المالك ناقصة). لو انت ما عدّلتهوش، نزّل التطبيق من الرابط الرسمي بس.", fake: "⚠️ التطبيق ده شغال من عنوان مش رسمي (" + location.host + "). ممكن يكون نسخة مقلدة. استخدم الرابط الرسمي بس.", unk: "ℹ️ مقدرتش أتحقق دلوقتي (محتاج نت، أو الجهاز بيمنع القراءة). مش معناها إن في مشكلة." };
         return m[r.state] + "\n\nملحوظة صريحة: الفحص ده بيكشف النسخ المقلدة والمعدّلة بالغلط، لكن مش بيمنع مخترق محترف يعدّل الفحص نفسه. الضمان الحقيقي هو الرابط الرسمي وتوقيع التطبيق.";
-      }, applyFz2 = function() {
-        if (chat) chat.style.zoom = fz;
-        try {
-          localStorage.setItem("musepro.fz", String(fz));
-        } catch (e) {
-        }
       };
-      var integText = integText2, applyFz = applyFz2;
+      var integText = integText2;
       var a = document.createElement("div");
       a.id = "aboutBox";
-      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><br>حجم الخط: <button id="fzM">A−</button><button id="fzP">A+</button><div id="diagOut"></div>';
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><div id="diagOut"></div>';
       box.appendChild(a);
       var OFFU = "https://zekom4167-hue.github.io/muse-pro-f5ecbd36/";
       async function sha(buf) {
@@ -4368,23 +4525,22 @@ window.addEventListener("load", () => {
         } catch (e) {
         }
       }, 4e3);
-      var fz = parseFloat(localStorage.getItem("musepro.fz") || "1") || 1;
-      applyFz2();
-      $("fzP").onclick = function() {
-        fz = Math.min(1.5, Math.round((fz + 0.1) * 10) / 10);
-        applyFz2();
-      };
-      $("fzM").onclick = function() {
-        fz = Math.max(0.8, Math.round((fz - 0.1) * 10) / 10);
-        applyFz2();
-      };
+      try {
+        localStorage.removeItem("musepro.fz");
+        if (chat) chat.style.zoom = 1;
+      } catch (e) {
+      }
+      try {
+        document.documentElement.dataset.theme = (JSON.parse(localStorage.getItem("musepro.v1")) || {}).theme || "";
+      } catch (e) {
+      }
       $("whatsBtn").onclick = function() {
         var o = $("diagOut");
         o.style.display = "block";
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 3.1:\n• 🐍 «تشغيل كود»: جوجل تشغّل بايثون وترجعلك الكود والناتج\n• 🆘 وضع «مساعد التطبيق»: أسئلة عن التطبيق بتتجاوب فوراً من غير نت ولا حصة، والباقي بالذكاء الاصطناعي\n• 🛡 «فحص السلامة» في الإعدادات: بيقارن بصمة التطبيق بالنسخة الرسمية وبيحذّرك من النسخ المقلدة أو المعدّلة\n• (من 3.0) البحث بمصادر";
+        o.textContent = "الجديد في 4.0:\n• 🔬 بحث معمّق: تخطيط + 3 عمليات بحث + تقرير بمصادر (حوالي 5 طلبات للسؤال)\n• 🎨 توليد صور: اكتب «ارسم ...» (خدمة مجانية خارجية)\n• ⏱ مهلة ذكية: لو جوجل اتأخرت 45 ثانية بيحوّل لنموذج تاني لوحده\n• 🎨 5 ثيمات في الإعدادات\n• دمج زرارين حجم الخط في زرار Aa واحد\n• (من 3.1) تشغيل كود، مساعد التطبيق، فحص السلامة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
