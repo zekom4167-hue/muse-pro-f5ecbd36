@@ -2138,7 +2138,7 @@ button {
       <div class="inbox">
         <textarea id="input" rows="2" placeholder="اكتب رسالتك هنا… أو دوس المايك واتكلم"></textarea>
         <div class="toolrow">
-          <button class="round tool" id="imgBtn" title="صورة">📷</button>
+          <button class="round tool" id="imgBtn" title="صورة">📷</button><button class="round tool" id="vnBtn" title="ملاحظة صوتية">🎙️</button>
           <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
           <button class="round tool" id="toolsBtn" title="أدوات سريعة">✨</button>
           <button class="round tool" id="micBtn" title="تكلم">🎤</button>
@@ -3196,7 +3196,7 @@ async function callGemini(msgs, onTok, opts) {
   };
   const body = {
     systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
-    contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
+    contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...window.__aud && window.__aud[m.ts] ? [{ inlineData: { mimeType: "audio/wav", data: window.__aud[m.ts] } }] : [], ...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: window.__aud && window.__aud[m.ts] ? "دي ملاحظة صوتية مني. اكتب الأول التفريغ الحرفي للي اتقال تحت عنوان «📝 التفريغ:» وبعدين رد عليها بالتفصيل." : m.text || " " }] })),
     generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
   if (!fast && !(opts && opts.noTools)) {
@@ -3418,6 +3418,10 @@ async function regen() {
     } });
     am.text = full;
     bumpUsage();
+    try {
+      delete window.__aud[um.ts];
+    } catch (x) {
+    }
     if (S.voiceReply) speak(full);
   } catch (e) {
     am.text = errText(e);
@@ -3555,6 +3559,140 @@ function branchFrom(ix) {
 window.__editUser = editUserMsg;
 window.__branch = branchFrom;
 window.__suggest = suggestFollow;
+window.__aud = window.__aud || {};
+async function blobToWav16k(blob) {
+  var buf = await blob.arrayBuffer();
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ac = new AC();
+  var dec = await new Promise(function(res, rej) {
+    ac.decodeAudioData(buf, res, rej);
+  });
+  try {
+    ac.close();
+  } catch (e) {
+  }
+  var n = Math.max(1, Math.ceil(dec.duration * 16e3));
+  var oc = new OfflineAudioContext(1, n, 16e3);
+  var src = oc.createBufferSource();
+  src.buffer = dec;
+  src.connect(oc.destination);
+  src.start();
+  var r = await oc.startRendering();
+  var f = r.getChannelData(0);
+  var out = new DataView(new ArrayBuffer(44 + f.length * 2));
+  function w(o, s2) {
+    for (var i2 = 0; i2 < s2.length; i2++) out.setUint8(o + i2, s2.charCodeAt(i2));
+  }
+  w(0, "RIFF");
+  out.setUint32(4, 36 + f.length * 2, true);
+  w(8, "WAVE");
+  w(12, "fmt ");
+  out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true);
+  out.setUint16(22, 1, true);
+  out.setUint32(24, 16e3, true);
+  out.setUint32(28, 32e3, true);
+  out.setUint16(32, 2, true);
+  out.setUint16(34, 16, true);
+  w(36, "data");
+  out.setUint32(40, f.length * 2, true);
+  for (var i = 0; i < f.length; i++) {
+    var v = Math.max(-1, Math.min(1, f[i]));
+    out.setInt16(44 + i * 2, v < 0 ? v * 32768 : v * 32767, true);
+  }
+  var u = new Uint8Array(out.buffer), s = "";
+  for (var k = 0; k < u.length; k += 8192) s += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+  return { b64: btoa(s), secs: Math.round(dec.duration) };
+}
+window.__wav = blobToWav16k;
+var _vn = null;
+function vnStop(send) {
+  if (!_vn) return;
+  var v = _vn;
+  _vn = null;
+  v.send = send;
+  clearInterval(v.t);
+  try {
+    v.rec.stop();
+  } catch (e) {
+  }
+}
+async function vnStart() {
+  if (_vn) {
+    vnStop(true);
+    return;
+  }
+  if (!S.key) {
+    toast("محتاج مفتاح Gemini الأول من الإعدادات");
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    toast("التسجيل مش مدعوم على الجهاز ده");
+    return;
+  }
+  var st;
+  try {
+    st = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    toast("محتاج إذن الميكروفون — اسمح بيه من إعدادات الموبايل");
+    return;
+  }
+  var chunks = [], rec2 = new MediaRecorder(st), t0 = Date.now();
+  var v = { rec: rec2, send: false };
+  _vn = v;
+  var bar = document.getElementById("vnBar");
+  if (bar) bar.remove();
+  bar = document.createElement("div");
+  bar.id = "vnBar";
+  bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:9400;background:var(--card2);color:var(--txt);border:1px solid var(--bad);border-radius:18px;padding:10px 14px;display:flex;gap:10px;align-items:center;direction:rtl;font-family:inherit;box-shadow:0 8px 30px rgba(0,0,0,.45)";
+  bar.innerHTML = '<span style="color:var(--bad)">🔴</span><b id="vnT">0:00</b><button id="vnOk" style="border:0;border-radius:10px;padding:7px 14px;background:var(--acc);color:#fff;font-family:inherit;cursor:pointer">إرسال ⏹</button><button id="vnNo" style="border:0;border-radius:10px;padding:7px 12px;background:var(--card);color:var(--txt);font-family:inherit;cursor:pointer;border:1px solid var(--line)">إلغاء ✕</button>';
+  document.body.appendChild(bar);
+  bar.querySelector("#vnOk").onclick = function() {
+    vnStop(true);
+  };
+  bar.querySelector("#vnNo").onclick = function() {
+    vnStop(false);
+  };
+  v.t = setInterval(function() {
+    var s = Math.round((Date.now() - t0) / 1e3);
+    var el = document.getElementById("vnT");
+    if (el) el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    if (s >= 120) vnStop(true);
+  }, 500);
+  rec2.ondataavailable = function(e) {
+    if (e.data && e.data.size) chunks.push(e.data);
+  };
+  rec2.onstop = async function() {
+    try {
+      st.getTracks().forEach(function(x) {
+        x.stop();
+      });
+    } catch (e) {
+    }
+    var b = document.getElementById("vnBar");
+    if (b) b.remove();
+    if (!v.send) return;
+    var secs = (Date.now() - t0) / 1e3;
+    if (secs < 1) {
+      toast("التسجيل قصير أوي");
+      return;
+    }
+    try {
+      toast("⏳ بجهّز التسجيل…");
+      var w = await blobToWav16k(new Blob(chunks, { type: rec2.mimeType || "audio/webm" }));
+      window.__pa = w.b64;
+      var inp = $("input");
+      inp.value = "🎙 ملاحظة صوتية (" + w.secs + " ث)";
+      await sendMsg();
+    } catch (e) {
+      window.__pa = null;
+      toast("معرفتش أجهّز التسجيل");
+    }
+  };
+  rec2.start();
+}
+window.__vnStart = vnStart;
+window.__vnStop = vnStop;
 function _stream(last, f) {
   last._f = f;
   if (last._p) return;
@@ -3802,8 +3940,12 @@ async function sendMsg() {
   if (!c.mode) c.mode = curMode;
   const docsBlock = docCtx();
   const fullText = docsBlock ? (text ? text + "\n\n" : "") + docsBlock : text;
-  const um = { role: "user", text: fullText, imgs: pendingImgs.slice(), ts: Date.now() };
-  c.msgs.push(um);
+  const um2 = { role: "user", text: fullText, imgs: pendingImgs.slice(), ts: Date.now() };
+  c.msgs.push(um2);
+  if (window.__pa) {
+    window.__aud[um2.ts] = window.__pa;
+    window.__pa = null;
+  }
   if (c.title === "محادثة جديدة" && text) c.title = text.slice(0, 34);
   pendingImgs = [];
   pendingDocs = [];
@@ -3855,6 +3997,10 @@ async function sendMsg() {
     } });
     am.text = full;
     bumpUsage();
+    try {
+      delete window.__aud[um2.ts];
+    } catch (x) {
+    }
     if (S.voiceReply) speak(full);
   } catch (e) {
     am.text = errText(e);
@@ -4460,6 +4606,10 @@ async function callAsk(text) {
     }, { fast: true });
     am.text = full;
     bumpUsage();
+    try {
+      delete window.__aud[um.ts];
+    } catch (x) {
+    }
     save();
     renderChat();
     $("callSub").textContent = text;
@@ -5231,6 +5381,7 @@ async function shareOrCopy(name, text, mime) {
 }
 function bindStage1() {
   $("toolsBtn").onclick = openTools;
+  $("vnBtn").onclick = vnStart;
   $("convQ").oninput = (e) => {
     window._cq = e.target.value;
     renderDrawer();
@@ -5362,7 +5513,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.5";
+  var VER = "4.6";
   window.__VER = VER;
   setTimeout(function() {
     try {
@@ -5579,7 +5730,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.5:\n• 🆕 مفتّش تحديثات: بانر «في نسخة جديدة — حدّث دلوقتي» بيظهر لوحده، وزر «🔄 دوّر على تحديث» في الإعدادات.\n• ✏️ تعديل رسالتك: بتشيلها هي وردها وتكتبها تاني، ولو غلطت تتراجع.\n• 🌿 فرع من أي رد: بيفتح محادثة جديدة بنسخة من الكلام لحد هنا والأصلية متتغيرش.\n• 💡 «كمّل» تحت آخر رد: 3 أسئلة متابعة تدوس عليها وتتبعت (بتصرف رسالة واحدة من الحصة لما تدوس بس).\n• اتجرب في متصفح تجريبي؛ لسه ما اتجربش على موبايلك الفعلي.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.6:\n• 🎙️ ملاحظة صوتية: دوس الزر، اتكلم لحد دقيقتين، وإرسال. Gemini بيفرّغ كلامك بالنص ويرد عليه (بدون الاعتماد على سمع المتصفح اللي مش شغال عندك).\n• التسجيل بيتحوّل لصوت WAV خفيف جوه التطبيق قبل الإرسال، ومبيتخزنش على الجهاز (بيتخزن التفريغ بس).\n• بتصرف رسالة واحدة من الحصة المجانية.\n• اتجرب بميكروفون وهمي؛ جودة التفريغ للعامية المصرية على موبايلك لسه ما اتجربتش.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
