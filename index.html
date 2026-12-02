@@ -262,12 +262,8 @@
 :root[data-theme=light] .composer {
   background: rgba(246, 244, 255, .933);
 }
-:root[data-theme=light] .bub pre,
 :root[data-theme=light] .bub code.inline {
   background: #f0ecfc;
-}
-:root[data-theme=light] .bub pre .codehd {
-  background: #e6e0fa;
 }
 :root[data-theme=light] .toast {
   background: #fff;
@@ -291,6 +287,99 @@
 :root[data-theme=light] .drawer .scrim,
 :root[data-theme=light] .modal .scrim {
   background: rgba(0, 0, 0, .467);
+}
+:root[data-theme=white] {
+  --bg:#ffffff;
+  --bg2:#f4f6fa;
+  --card:#ffffff;
+  --card2:#f1f4f9;
+  --line:#e1e6ef;
+  --txt:#111827;
+  --mut:#5b6678;
+  --acc:#4f46e5;
+  --acc2:#4338ca;
+  --good:#0f9f74;
+  --warn:#b86e00;
+  --bad:#d13c3c;
+}
+:root[data-theme=white] .hd,
+:root[data-theme=white] .composer {
+  background: rgba(255, 255, 255, .933);
+  box-shadow: 0 1px 0 #e1e6ef;
+}
+:root[data-theme=white] .bub code.inline {
+  background: #eef1f7;
+}
+:root[data-theme=white] .bub pre,
+:root[data-theme=light] .bub pre {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:root[data-theme=white] .bub pre .codehd,
+:root[data-theme=light] .bub pre .codehd {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+:root[data-theme=white] .bub pre .codehd button,
+:root[data-theme=light] .bub pre .codehd button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+:root[data-theme=white] .msg.me .bub,
+:root[data-theme=light] .msg.me .bub {
+  color: #fff;
+}
+:root[data-theme=white] .msg.me .bub button,
+:root[data-theme=light] .msg.me .bub button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .533);
+  background: rgba(255, 255, 255, .133);
+}
+:root[data-theme=white] .bub {
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .05);
+}
+:root[data-theme=white] .welcome h1 .hl {
+  background:
+    linear-gradient(
+      90deg,
+      #4f46e5,
+      #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme=white] .toast {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 6px 24px rgba(17, 24, 39, .12);
+}
+:root[data-theme=white] #aboutBox button,
+:root[data-theme=white] #toBottom {
+  background: #f1f4f9;
+  color: #111827;
+}
+:root[data-theme=white] #convQ {
+  background: rgba(0, 0, 0, .04);
+}
+:root[data-theme=white] .fsbtn,
+:root[data-theme=white] .errbtn,
+:root[data-theme=white] .pill.webpill {
+  background: rgba(79, 70, 229, .1);
+}
+:root[data-theme=white] #pasteKey {
+  background: #eef0fb !important;
+  color: #3730a3;
+  border: 1px solid #c7cdf5 !important;
+}
+:root[data-theme=white] body {
+  background: #fff;
+}
+:root[data-theme=white] #diagOut {
+  background: rgba(0, 0, 0, .05);
+}
+:root[data-theme=white] .drawer .scrim,
+:root[data-theme=white] .modal .scrim {
+  background: rgba(0, 0, 0, .4);
 }
 :root {
   --bg:#0d0a1f;
@@ -2179,7 +2268,7 @@ button {
     <div class="box">
       <h3>الإعدادات ⚙</h3>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
-      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">بنفسجي (الأصلي)</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
+      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">⚪ أبيض احترافي (الافتراضي)</option><option value="violet">بنفسجي داكن</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
       <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
       <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
@@ -5710,11 +5799,18 @@ window.addEventListener("load", () => {
   try {
     window.__applyTheme = function(v) {
       var e = v;
+      if (!v) e = "white";
+      if (v === "violet") e = "";
       if (v === "auto") {
         var h = (/* @__PURE__ */ new Date()).getHours();
         e = h >= 7 && h < 18 ? "light" : "";
       }
       document.documentElement.dataset.theme = e || "";
+      try {
+        var tc = document.querySelector("meta[name=theme-color]");
+        if (tc) tc.content = e === "white" ? "#ffffff" : e === "light" ? "#f6f4ff" : "#0d0a1f";
+      } catch (x) {
+      }
     };
     window.__onb = function(force) {
       var steps = [["👋", "أهلاً في MUSE PRO", "مساعدك الذكي بالعربي المصري. اسأل، اكتب، لخّص، حلّل صور وملفات PDF، وكمان ابحث على النت وشغّل كود."], ["🎛", "اختار الوضع الأنسب", "من الأيقونات اللي فوق غيّر الوضع (محادثة، برمجة، بحث عميق، رسم…). ولو عايز ردود أسرع شغّل وضع السرعة من الإعدادات."], ["🔑", "مفتاحك المجاني", "التطبيق بيشتغل بمفتاح Gemini مجاني بتعمله من Google AI Studio وبتحطه في الإعدادات. المفتاح بيفضل على جهازك بس."], ["🗂", "نظّم محادثاتك", "من قايمة المحادثات: ثبّت 📌 وفضّل ⭐ وغيّر الاسم ✏️ وحط في مجلد 🗂، وأي مسح تقدر تتراجع عنه."]];
@@ -5760,7 +5856,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.8";
+  var VER = "4.8.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -5988,7 +6084,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
