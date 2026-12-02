@@ -2646,6 +2646,124 @@ button {
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .533);
 }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+body {
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+.welcome h1,
+.hd .t b {
+  letter-spacing: 0;
+}
+.welcome p,
+.welcome .sub {
+  text-wrap: balance;
+  max-width: 32ch;
+  margin-inline: auto;
+  line-height: 1.85;
+}
+.bub {
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.pill.webpill {
+  color: var(--txt) !important;
+  opacity: 1 !important;
+  border: 1px solid var(--acc) !important;
+  background-clip: padding-box;
+}
+#toBottom {
+  bottom: calc(var(--cmpH,170px) + 12px);
+  left: 12px;
+  width: 38px;
+  height: 38px;
+}
+@media (max-width: 480px) {
+  .hd {
+    gap: 5px;
+    padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+  }
+  .hd .logo,
+  .hd .t small {
+    display: none;
+  }
+  .hd .t b {
+    font-size: 16px;
+  }
+  .hd .icobtn {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+    border-radius: 11px;
+    flex: none;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    flex: none;
+  }
+  .modes {
+    padding: 8px 10px 4px;
+    gap: 6px;
+  }
+  .chip {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .welcome {
+    padding: 14px 16px 6px;
+  }
+  .welcome .mascotsvg,
+  .heroico .mascotsvg {
+    width: 84px;
+    height: 84px;
+  }
+  .welcome h1 {
+    font-size: 23px;
+  }
+  .welcome h1 .hl {
+    font-size: 27px;
+  }
+  .toolrow {
+    gap: 5px;
+  }
+  .toolrow .round {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+  .pill {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .round.send {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .usage {
+    font-size: 11px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .inbox textarea {
+    font-size: 16px;
+    min-height: 48px;
+  }
+}
+.mob #app {
+  max-width: 430px;
+  border-inline: 1px solid var(--line);
+  box-shadow: 0 0 60px rgba(0, 0, 0, .2);
+}
+.mob body,
+html.mob {
+  background: #0b0b12;
+}
 #aboutBox {
   margin-top: 14px;
   border-top: 1px solid #ffffff18;
@@ -2769,6 +2887,7 @@ button {
     <div class="box">
       <h3>الإعدادات ⚙</h3>
       <div class="switch"><span>🟢 الوضع البسيط (أزرار أقل، أسهل)</span><div class="tgl" id="simpTgl"><i></i></div></div>
+      <div class="switch"><span>📱 عرض الموبايل (إطار تليفون على الشاشة الكبيرة)</span><div class="tgl" id="mobTgl"><i></i></div></div>
       <div class="switch"><span>🔎 أزرار وخط كبير</span><div class="tgl" id="bigTgl"><i></i></div></div>
       <div class="switch"><span>✂️ ردود مختصرة</span><div class="tgl" id="briefTgl"><i></i></div></div>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
@@ -3928,9 +4047,15 @@ async function callGemini(msgs, onTok, opts) {
         const u = window.__rpmUntil[k + x.id];
         if (u && u > now && !pairOut(k, x.id)) rem = Math.min(rem, u - now);
       }));
-      if (!sawRpm || rem > 25e3 || rem >= 1e12) break;
-      st("كل النماذج مزحومة… بستنى " + Math.ceil(rem / 1e3) + " ثانية وببعت تاني");
-      await wait(rem + 300);
+      if (!sawRpm || rem > 65e3 || rem >= 1e12) break;
+      {
+        const until = Date.now() + rem + 300;
+        while (Date.now() < until) {
+          if (sig.aborted) throw { kind: "abort" };
+          st("⏳ حد جوجل المجاني للدقيقة… هبعت تاني تلقائي بعد " + Math.ceil((until - Date.now()) / 1e3) + " ثانية (دوس ⏹ لو عايز توقف)");
+          await wait(Math.min(1e3, until - Date.now() + 5));
+        }
+      }
     }
     for (const k of keys) {
       const first = S.speed && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
@@ -4745,14 +4870,18 @@ function errText(e) {
   } catch (x) {
   }
   if (e.kind === "abort") return "⏹ وقفت التوليد.";
-  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج جرّب كل النماذج المتاحة. استنى نص دقيقة وابعت تاني." + (window.__last429 ? "\n\nتفاصيل فنية (ابعتها لو المشكلة مستمرة): " + window.__last429 : "");
+  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد المفتاح المجاني في الدقيقة). البرنامج جرّب كل النماذج المتاحة وانتظر وأعاد المحاولة. استنى شوية وبعدين دوس «إعادة».";
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
   if (e.kind === "key") return "⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.";
   if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
   if (e.kind === "empty") return "⚠️ الرد رجع فاضي من جوجل. دوس «إعادة» وجرب تاني.";
   if (e.kind === "net") return "⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.";
   if (e.kind === "http" && e.status === 503) return "⏳ الخدمة مضغوطة دلوقتي عند جوجل — جربت كذا مرة تلقائي. دوس إعادة بعد ثواني.";
-  return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (".concat(e.status, ")") : "") + (e.msg ? " — " + String(e.msg).slice(0, 140) : "") + ". دوس «إعادة» وجرب تاني، ولو تكرر ابعت الرسالة دي لمحمد.";
+  try {
+    window.__lastRaw = String(e && e.msg || "").slice(0, 300);
+  } catch (x) {
+  }
+  return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (كود ".concat(e.status, ")") : "") + ". دوس «إعادة» وجرب تاني، ولو تكرر ابعت «تقرير مشكلة» من الإعدادات.";
 }
 function setSendStop() {
   $("sendBtn").textContent = "⏹";
@@ -5063,7 +5192,7 @@ function renderProj() {
 }
 function openSettings() {
   $("speedTgl").classList.toggle("on", !!S.speed);
-  ["simp", "big", "brief"].forEach(function(k) {
+  ["simp", "big", "brief", "mob"].forEach(function(k) {
     var e = $(k + "Tgl");
     if (e) e.classList.toggle("on", !!S[k]);
   });
@@ -5150,7 +5279,7 @@ function bindSettings() {
     $("webBtn").classList.toggle("on", S.web);
     toast(S.web ? "🌐 البحث على النت شغال: الردود بمصادر (بيستهلك من الحصة أكتر وأبطأ شوية)" : "البحث على النت اتقفل");
   };
-  ["simp", "big", "brief"].forEach(function(k) {
+  ["simp", "big", "brief", "mob"].forEach(function(k) {
     var e = $(k + "Tgl");
     if (e) e.onclick = function() {
       window.__setUi(k, !S[k]);
@@ -5471,6 +5600,7 @@ window.__applyUi = function() {
   var r = document.documentElement;
   r.classList.toggle("simp", !!S.simp);
   r.classList.toggle("big", !!S.big);
+  r.classList.toggle("mob", !!S.mob);
 };
 window.__setUi = function(k, v) {
   S[k] = !!v;
@@ -5478,7 +5608,7 @@ window.__setUi = function(k, v) {
   window.__applyUi();
   var e = $(k + "Tgl");
   if (e) e.classList.toggle("on", !!S[k]);
-  toast({ simp: v ? "🟢 الوضع البسيط شغال" : "رجعت كل الأزرار", big: v ? "🔎 الأزرار والخط اتكبّروا" : "رجّعت الحجم العادي", brief: v ? "✂️ الردود هتبقى مختصرة" : "الردود عادية" }[k]);
+  toast({ simp: v ? "🟢 الوضع البسيط شغال" : "رجعت كل الأزرار", mob: v ? "📱 عرض الموبايل شغال" : "رجع العرض العادي", big: v ? "🔎 الأزرار والخط اتكبّروا" : "رجّعت الحجم العادي", brief: v ? "✂️ الردود هتبقى مختصرة" : "الردود عادية" }[k]);
 };
 const TIPS = ["جرّب تدوس 📞 مكالمة وتقول «ارسم قطة في الفضاء».", "الصق نص طويل أو ملف PDF واكتب «لخّص».", "قول «ثيم داكن» في المكالمة لتغيير المظهر.", "🎙️ ابعت ملاحظة صوتية وهتتحوّل لنص.", "اضغط مطولًا على أي رد للنسخ أو المشاركة.", "فعّل «الوضع البسيط» من ⚙ لو عايز أزرار أقل.", "«ابحث عن …» بالصوت بيدوّر في النت بمصادر."];
 (function() {
@@ -7061,7 +7191,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.11.1";
+  var VER = "4.12.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7142,6 +7272,10 @@ window.addEventListener("load", () => {
   try {
     var chat = $("chat");
     if (chat) {
+      let setH2 = function() {
+        if (cp) document.documentElement.style.setProperty("--cmpH", cp.offsetHeight + "px");
+      };
+      var setH = setH2;
       var b = document.createElement("button");
       b.id = "toBottom";
       b.textContent = "⬇";
@@ -7150,8 +7284,15 @@ window.addEventListener("load", () => {
       b.onclick = function() {
         chat.scrollTop = chat.scrollHeight;
       };
+      var cp = document.querySelector(".composer");
+      setH2();
+      try {
+        if (window.ResizeObserver && cp) new ResizeObserver(setH2).observe(cp);
+      } catch (x) {
+      }
+      window.addEventListener("resize", setH2);
       chat.addEventListener("scroll", function() {
-        b.style.display = chat.scrollHeight - chat.scrollTop - chat.clientHeight > 240 ? "block" : "none";
+        b.style.display = !chat.querySelector(".welcome") && chat.scrollHeight - chat.scrollTop - chat.clientHeight > 240 ? "block" : "none";
       });
     }
   } catch (e) {
@@ -7303,7 +7444,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.11.1: مراجعة شاملة: إصلاح خلفية ثيمات نعناع/سماوي/خوخي (كانت بيضاء)، وفحص كل الثيمات بالعربي والإنجليزي من غير أخطاء أو خروج عن الشاشة.\n\nالجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.12 (٦ تغييرات): 📱 شريط علوي بيتحط كله على شاشة الموبايل الصغيرة (كان الزرار الأخير بيتقص)، ✍️ خط ومسافات أوضح للعربي (من غير تباعد حروف يبوّظ الوصل)، 🔘 أزرار بحث/تشغيل كود/معمّق بتباين أوضح وأصغر شوية عشان تدخل في صفين، ⬇ زرار النزول للأسفل مبقاش فوق صندوق الكتابة، 📲 عرض موبايل (⚙) بإطار تليفون على الشاشات الكبيرة، ⏳ لما حد جوجل المجاني للدقيقة يتعدّى: عدّاد وإعادة تلقائية بعد ثواني، ورسالة الخطأ من غير نص إنجليزي تقني.\n\nالجديد في 4.11.1: مراجعة شاملة: إصلاح خلفية ثيمات نعناع/سماوي/خوخي (كانت بيضاء)، وفحص كل الثيمات بالعربي والإنجليزي من غير أخطاء أو خروج عن الشاشة.\n\nالجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
