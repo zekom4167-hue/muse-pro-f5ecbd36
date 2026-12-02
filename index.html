@@ -98,6 +98,7 @@ button{font-family:inherit}
 .welcome .mascotsvg{animation:floaty 4s ease-in-out infinite}
 .welcome h1 .hl{background:linear-gradient(90deg,#c4b5fd,#38e0ff);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:30px;letter-spacing:1px}
 @media (prefers-reduced-motion:reduce){.welcome .mascotsvg{animation:none}}
+.hsteps{margin:0 0 12px;padding:0 20px 0 0;line-height:1.9;font-size:14px}.hsteps li{margin-bottom:6px}.hbtn{text-align:right;width:100%;padding:12px}
 /* ===== welcome ===== */
 .welcome{text-align:center;padding:36px 20px 10px}
 .welcome .spark{width:74px;height:74px;margin:0 auto 14px;filter:drop-shadow(0 0 22px #8b5cf6aa)}
@@ -865,7 +866,8 @@ const LAB=[
  {id:'enc',n:'🔤 ترميز',exp:'الترميز (Encoding) مش تشفير: ده مجرد تغيير شكل البيانات عشان تتنقل بسهولة (Base64 للملفات في النصوص، URL للروابط، Hex للبايتات). أي حد يقدر يفكّه، فمتستخدموش لإخفاء أسرار.'},
  {id:'pw',n:'🔑 كلمة السر',exp:'قوة كلمة السر بتتحدد بطولها وتنوعها وعشوائيتها. هنا بنحسب تقدير تقريبي (Entropy) ونقولك نقاط الضعف. استخدم مولّد العشوائي تحت وخلّي كل حساب بكلمة سر مختلفة ومدير كلمات سر.'},
  {id:'code',n:'🧰 أدوات كود',exp:'أدوات سريعة للمبرمج: تنسيق JSON وفحصه، توليد UUID، تحويل التواريخ (Unix Timestamp)، واختبار Regex مع النتايج. كلها بتشتغل على جهازك.'},
- {id:'types',n:'💻 أنواع البرمجة',exp:'اختار مجال وهيفتحلك المحادثة بوضع البرمجة ومعاها طلب جاهز تكمله.'}
+ {id:'types',n:'💻 أنواع البرمجة',exp:'اختار مجال وهيفتحلك المحادثة بوضع البرمجة ومعاها طلب جاهز تكمله.'},
+ {id:'help',n:'📱 أدوات المالك',exp:'دليل صيانة الموبايل والآيكلاود: خطوات رسمية من أبل لحسابك وجهازك.'}
 ];
 let labTab='aes';
 const labEl=id=>document.getElementById(id);
@@ -879,6 +881,50 @@ function pwScore(p){let pool=0;if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))po
  return{bits,tips}}
 function labOut(id,t){labEl(id).textContent=t}
 function labCopy(id){const t=labEl(id).textContent;if(t)navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('اتنسخ ✅'))}
+const HELP=[
+{id:'acct',i:'🔑',t:'استرجاع حساب Apple بتاعك',s:'نسيت الباسورد أو مش قادر تدخل',
+ steps:['من الجهاز أو من أي تطبيق أبل اختار "Forgot password?" (نسيت كلمة السر) واتبع الخطوات اللي بتظهر.','لو عندك جهاز تاني داخل بنفس حسابك (جهاز موثوق)، غيّر كلمة السر منه مباشرة من إعدادات الحساب. دي أسهل طريقة.','لو مفيش جهاز موثوق: افتح iforgot.apple.com في المتصفح، اكتب الإيميل أو رقم الموبايل المرتبط بالحساب.','استخدم رقم الهاتف الموثوق عشان يوصلك كود تحقق، وكمّل الخطوات.','لو معندكش جهاز ولا رقم تقدر تستخدمه، أبل ممكن تطلب منك تستنى فترة قبل ما ترجع الحساب. ده إجراء أمان عندهم.','لو مش فاكر الإيميل نفسه، جرّب كل إيميل أو رقم ممكن تكون استخدمته مع خدمات أبل.'],
+ tip:'استنى لحد ما يبقى معاك الجهاز أو الرقم الموثوق لو قريب، لأن ده بيرجّع الحساب أسرع. وخلّي بياناتك محدّثة في صفحة حسابك عشان ماتتقفلش عليك مستقبلاً.',
+ src:[['دليل أبل: نسيت كلمة سر Apple Account','https://support.apple.com/en-us/102656'],['صفحة الاسترجاع الرسمية','https://iforgot.apple.com']]},
+{id:'own',i:'🧾',t:'جهازك وفاتورة الشراء: مسار دعم أبل الرسمي',s:'لو الجهاز بتاعك ومحتاج مساعدة من أبل',
+ steps:['جهّز فاتورة الشراء الأصلية والصندوق لو متاح.','دوّر على الرقم التسلسلي (Serial) أو IMEI: الإعدادات > عام > حول (Settings > General > About). ولو الجهاز مش بيفتح، موجود على صينية الشريحة أو الظهر حسب الموديل.','اتأكد من حالة الضمان على checkcoverage.apple.com بالرقم التسلسلي.','اطلب الدعم من getsupport.apple.com أو روح مركز خدمة أبل المعتمد، واحكي المشكلة بالظبط وقدّم الفاتورة.','أبل هي اللي تفحص الحالة وتقرر الإجراء المناسب. مفيش حد غير أبل يقدر يضمنلك نتيجة.'],
+ tip:'لو الجهاز "Locked to Owner" ومربوط بحساب شخص تاني، الطريق الوحيد الصحيح إن صاحبه الأصلي يشيل الجهاز من حسابه. ومحدش غيره، حتى أبل، بيفتحه من غير ما يثبت ملكيته.',
+ src:[['اعرف الرقم التسلسلي أو IMEI','https://support.apple.com/en-us/108037'],['فحص الضمان','https://checkcoverage.apple.com'],['طلب الدعم','https://getsupport.apple.com']]},
+{id:'icl',i:'☁️',t:'مساحة iCloud ممتلئة',s:'التنبيه "مساحة iCloud ممتلئة"',
+ steps:['افتح الإعدادات واضغط على اسمك ثم iCloud، وشوف المساحة المستخدمة فوق.','اضغط Manage Account Storage (إدارة مساحة الحساب) وشوف مين واخد المساحة: الصور والنسخ الاحتياطية والتطبيقات.','احذف النسخ القديمة أو الملفات اللي مش محتاجها. خد بالك: لو حذفت حاجة من iCloud وانت داخل بنفس الحساب، بتتحذف من كل أجهزتك.','ولو محتاج مساحة أكتر، رقّي خطة iCloud+ من نفس الشاشة.'],
+ tip:'مساحة iCloud غير مساحة تخزين الموبايل نفسه. تقدر تعمل نسخة احتياطية على الكمبيوتر بدل iCloud لو مش عايز تدفع.',
+ src:[['إدارة مساحة iCloud','https://support.apple.com/en-us/108922'],['ترقية خطة التخزين','https://support.apple.com/en-us/108349']]},
+{id:'pass',i:'🔢',t:'نسيت كود قفل الموبايل',s:'ظهرت "Unavailable" أو Security Lockout',
+ steps:['تحذير مهم: الخطوات دي بتمسح كل بيانات الجهاز. لو عندك نسخة احتياطية تقدر ترجّعها بعدين.','الأول جرّب Passcode Reset لو متاح عندك.','اكتب الكود غلط لحد ما تظهر شاشة "Unavailable"، واضغط Forgot Passcode? (لازم الإنترنت شغال وFind My متفعّل قبل كده).','اضغط Start Reset وأدخل كلمة سر حساب Apple بتاعك، وبعدين Erase.','لما الجهاز يشتغل تاني، اعمل الإعداد وارجّع النسخة الاحتياطية وحط كود جديد.','لو الخيار مش ظاهر، أبل عندها طريقة بالكمبيوتر (وضع الاسترداد) مشروحة في الرابط تحت.'],
+ tip:'لازم تعرف كلمة سر حساب Apple بتاعك. لو مش فاكرها اتبع مقال استرجاع الحساب الأول. والجهاز بيتحمي بقفل التنشيط، وده مقصود لحماية صاحبه.',
+ src:[['إعادة الضبط بدون كمبيوتر','https://support.apple.com/en-us/105090'],['إعادة الضبط بالكمبيوتر','https://support.apple.com/en-us/118430']]},
+{id:'bak',i:'⏳',t:'النسخة الاحتياطية واقفة أو فاشلة',s:'iCloud Backup مش بيكمل',
+ steps:['اتأكد إنك على Wi-Fi: الإعدادات > Wi-Fi.','حدّث الجهاز: الإعدادات > عام > تحديث البرنامج.','جرّب شبكة Wi-Fi تانية.','اتأكد إن مساحة iCloud كفاية للنسخة (الإعدادات > اسمك > iCloud > Manage Account Storage > Backups).','لو النسخة بتاخد وقت طويل: سيب الجهاز على الشاحن والواي فاي لحد 24 ساعة.','لو خيار iCloud Backup رمادي: اتأكد إن مفيش استرجاع شغال، ومفيش ملف تعريف بيقيّده في عام > VPN وإدارة الجهاز.'],
+ tip:'الصبر مهم: أول نسخة بتبقى ثقيلة وبتحتاج إنترنت كويس.',
+ src:[['لو مش قادر تعمل نسخة على iCloud','https://support.apple.com/en-us/102563']]},
+{id:'bat',i:'🔋',t:'البطارية والسخونة',s:'نصايح رسمية من أبل',
+ steps:['الجهاز بيسخن طبيعي مع أول إعداد أو استرجاع نسخة أو تحديث كبير أو ألعاب تقيلة أو فيديو بجودة عالية. وبيبرد لما تخلص.','درجة الحرارة المثالية للاستخدام من 0 إلى 35 درجة مئوية. تجنب الشمس المباشرة وماتسيبوش في العربية.','لو ظهر تحذير حرارة: شيله من الشمس واقفل التطبيقات التقيلة، وفصله عن الشاحن لحد ما يبرد.','ماتحطش الجهاز تحت المخدة أو في غطاء سميك وهو بيشحن.','فعّل الشحن المحسّن (Optimized Battery Charging) وشوف صحة البطارية: الإعدادات > البطارية > صحة البطارية.','لو البطارية ضعيفة جداً، روح مركز خدمة معتمد.'],
+ tip:'الحرارة العالية ممكن تقلل عمر البطارية بشكل دائم، فاحميه منها.',
+ src:[['لو الجهاز سخن أو برد قوي','https://support.apple.com/en-us/118431'],['الشحن وصيانة البطارية','https://support.apple.com/en-us/105105']]},
+{id:'used',i:'🛒',t:'قايمة شراء آيفون مستعمل',s:'قبل ما تدفع أي فلوس',
+ steps:['اتقابل مع البايع في مكان آمن وشغّل الجهاز قدامك.','لو شفت شاشة "iPhone Locked to Owner" يبقى مقفول بحساب صاحبه: ماتشتريهوش.','لو الجهاز عليه قفل الشاشة: اطلب من البايع يمسح الجهاز قدامك (الإعدادات > اسمه > Sign Out ثم Erase، أو Erase All Content and Settings).','لازم يوصل لشاشة "Hello". لو بدأت الإعداد وطلب حساب وباسورد البايع، رجّعه له ليدخلها بنفسه. ماتشتريش غير لما يتشال الجهاز من حسابه.','اتأكد إن Find My مقفول: الجهاز المقفول عليه مش هيطلب حساب البايع وقت الإعداد.','قارن الـ IMEI: الإعدادات > عام > حول، مع الموجود على الصينية أو الصندوق أو الفاتورة. لازم يتطابقوا. وجرّب الاتصال بـ *#06#.','اعمل إعداد كامل للجهاز وخليه يوصل الشاشة الرئيسية قبل ما تدفع.','افحص: الشاشة، الأزرار، الكاميرا، السماعات، الشحن، Face ID، وصحة البطارية. وفي الإعدادات > عام > حول شوف تاريخ القطع (Parts and Service History).','شوف إذا كان مقفول على شركة محمول: عام > حول > Carrier Lock.','اطلب فاتورة أو إيصال كتابي بالرقم التسلسلي.'],
+ tip:'القاعدة الذهبية: ماتدفعش قبل ما الجهاز يوصل شاشة Hello ويتعمله إعداد كامل. قفل التنشيط مصمم لحماية المالك، وجهاز مربوط بحساب حد تاني مش ملكك.',
+ src:[['دليل أبل لشراء آيفون مستعمل','https://support.apple.com/en-us/104999'],['قفل التنشيط','https://support.apple.com/en-us/108794'],['قبل البيع أو التسليم','https://support.apple.com/en-us/109511']]}
+];
+let helpArt=null;
+function helpHTML(){
+  if(!helpArt)return '<div class="cg" style="grid-template-columns:1fr">'+HELP.map(a=>`<button class="go alt hbtn" data-h="${a.id}"><span style="font-size:22px">${a.i}</span> <b>${a.t}</b><br><small style="color:var(--mut)">${a.s}</small></button>`).join('')+'</div><div class="exp" style="margin-top:12px">أدلة رسمية من دعم أبل فقط، لحسابك وجهازك. مفيش هنا أي طريقة لتجاوز حماية أبل أو الدخول لحساب أو جهاز حد تاني.</div>';
+  const a=HELP.find(x=>x.id===helpArt);
+  return `<button class="go alt" id="hBack" style="margin-bottom:10px">→ رجوع</button><h3 style="margin:0 0 4px">${a.i} ${a.t}</h3><div style="color:var(--mut);font-size:13px;margin-bottom:10px">${a.s}</div>
+  <ol class="hsteps">${a.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  <div class="exp">💡 ${a.tip}</div>
+  <div style="margin-top:10px;font-size:13px"><b>المصادر الرسمية:</b><br>${a.src.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener" style="color:#a78bfa;display:block;padding:3px 0">${x[0]} ↗</a>`).join('')}</div>`;
+}
+function bindHelp(){
+  labEl('labBody').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{helpArt=b.dataset.h;renderLab()});
+  const bk=labEl('hBack');if(bk)bk.onclick=()=>{helpArt=null;renderLab()};
+}
+
 function renderLab(){
   if(!labAuthed())return renderGate();
   const LABT=labAuth.mode==='owner'?LAB.concat([{id:'req',n:'🛂 طلبات الدخول',exp:'لما حد يطلب يدخل المعمل بيبعتلك كود طلب. الصقه هنا وانت تقرر: موافقة بترجعلك كود ببعته للطالب، أو رفض.'}]):LAB;
@@ -895,7 +941,8 @@ function renderLab(){
   if(labTab==='types'){const L=[['🌐','تطوير الويب','HTML/CSS/JS و React'],['📱','تطبيقات موبايل','Flutter و Kotlin'],['🐍','Python','سكريبتات وأتمتة وبيانات'],['🗄','قواعد البيانات','SQL وتصميم الجداول'],['🤖','ذكاء اصطناعي','نماذج وAPIs'],['🎮','ألعاب','JavaScript وUnity'],['⚙️','Backend وAPIs','Node و FastAPI'],['🛡','أمن دفاعي','حماية وتأمين تطبيقاتك']];
    body+='<div class="cg">'+L.map((x,i)=>`<button class="go alt" data-ty="${i}">${x[0]}<br><b>${x[1]}</b><br><small style="color:var(--mut)">${x[2]}</small></button>`).join('')+'</div>';window._ty=L}
   if(labTab==='req')body+=labReqTab();
-  labEl('labBody').innerHTML=body;bindLab();if(labTab==='req')bindReq();
+  if(labTab==='help')body+=helpHTML();
+  labEl('labBody').innerHTML=body;bindLab();if(labTab==='req')bindReq();if(labTab==='help')bindHelp();
 }
 function bindLab(){
   const $l=id=>labEl(id);
