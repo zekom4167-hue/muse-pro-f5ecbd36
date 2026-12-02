@@ -2524,6 +2524,75 @@ button {
   font-size: 13px;
   text-align: center;
 }
+.msg.pinned .bub {
+  box-shadow: 0 0 0 2px rgba(245, 185, 74, .6);
+}
+.msg.flash .bub {
+  animation: pflash 1.2s;
+}
+@keyframes pflash {
+  0%, 60% {
+    box-shadow: 0 0 0 4px #f5b94a;
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+.pinbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 6px;
+  background: var(--bg,#0b0a14);
+  padding: 4px 0;
+}
+.pinbar button {
+  font: inherit;
+  font-size: 12px;
+  text-align: right;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #f5b94a88;
+  background: rgba(245, 185, 74, .1);
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sumcard {
+  position: relative;
+  border: 1px solid #7c5cff88;
+  background: rgba(124, 92, 255, .1);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.sumcard #sumX {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+}
+.conv .fold {
+  border-radius: 8px;
+  padding: 0 6px;
+  margin-inline-start: 6px;
+}
+.chip .fdot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-inline-end: 5px;
+}
 </style>
 <style>@media (max-width: 480px) {
   .hd {
@@ -3278,10 +3347,16 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools).concat(sg, "</div></div>");
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools).concat(sg, "</div></div>");
   }).join("");
+  try {
+    var _pb = pinBarHTML(c);
+    if (_pb) el.insertAdjacentHTML("afterbegin", _pb);
+    bindPinBar(el, c);
+  } catch (e) {
+  }
   bindBubbles(el);
   el.querySelectorAll(".sugg button").forEach((b) => b.onclick = () => {
     if (b.dataset.q === "⏳") return;
@@ -3302,6 +3377,50 @@ function renderChat() {
     $("imgview").classList.remove("hidden");
   });
   el.scrollTop = el.scrollHeight;
+}
+function pinBarHTML(c) {
+  var h = "";
+  if (c.summary) h += '<div class="sumcard"><b>📝 ملخص المحادثة</b><button id="sumX" title="اقفل">✕</button><div>' + esc(c.summary).replace(/\n/g, "<br>") + "</div></div>";
+  var pins = [];
+  c.msgs.forEach(function(m, i) {
+    if (m.pinned && m.text) pins.push(i);
+  });
+  if (pins.length) {
+    var open = window._pinOpen === c.id;
+    h += '<div class="pinbar"><button id="pinTog">📌 ' + pins.length + " رسالة مثبتة " + (open ? "▴" : "▾") + "</button>" + (open ? pins.map(function(i) {
+      var t = String(c.msgs[i].text).replace(/\s+/g, " ").slice(0, 70);
+      return '<button class="pinit" data-go="' + i + '">' + (c.msgs[i].role === "user" ? "🧑 " : "🤖 ") + esc(t) + "</button>";
+    }).join("") : "") + "</div>";
+  }
+  return h;
+}
+function bindPinBar(el, c) {
+  var t = el.querySelector("#pinTog");
+  if (t) t.onclick = function() {
+    window._pinOpen = window._pinOpen === c.id ? null : c.id;
+    renderChat();
+  };
+  el.querySelectorAll(".pinit").forEach(function(b) {
+    b.onclick = function() {
+      var n = el.querySelector('.msg[data-mi="' + b.dataset.go + '"]');
+      if (n) {
+        n.scrollIntoView({ block: "center", behavior: "smooth" });
+        n.classList.add("flash");
+        setTimeout(function() {
+          n.classList.remove("flash");
+        }, 1600);
+      } else {
+        window._showAll = c.id;
+        renderChat();
+      }
+    };
+  });
+  var x = el.querySelector("#sumX");
+  if (x) x.onclick = function() {
+    c.summary = "";
+    save();
+    renderChat();
+  };
 }
 function bindBubbles(root) {
   root.querySelectorAll("pre").forEach((pre) => {
@@ -3332,6 +3451,13 @@ function bindBubbles(root) {
     if (b.dataset.act === "share") {
       const c = curConv();
       showShare(c.title, [m]);
+    }
+    if (b.dataset.act === "pinm") {
+      m.pinned = !m.pinned;
+      save();
+      renderChat();
+      toast(m.pinned ? "اتثبتت 📌" : "اتشال التثبيت");
+      return;
     }
     if (b.dataset.act === "regen") {
       regen();
@@ -3968,6 +4094,7 @@ function memCtx() {
   if (S.cinst && S.cinst.trim()) t += " [تعليمات دائمة من المستخدم، التزم بيها: " + S.cinst.trim().slice(0, 1500) + "]";
   if (S.mem && S.mem.length) t += " [حاجات متذكرها عن المستخدم: " + S.mem.slice(0, 60).map((x) => String(x).slice(0, 200)).join(" | ") + "]";
   const c = curConv();
+  if (c && c.persona) t += " [شخصية المحادثة دي بس: " + String(c.persona).slice(0, 300) + "]";
   const pr = c && c.proj && (S.projects || []).find((x) => x.id === c.proj);
   if (pr) t += " [المشروع الحالي «" + pr.name + "»: " + String(pr.inst || "").slice(0, 1500) + "]";
   return t;
@@ -4129,7 +4256,8 @@ async function callGemini(msgs, onTok, opts) {
     }
     for (const k of keys) {
       const first = S.speed && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
-      const models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
+      let models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
+      if (sawRpm && k !== keys[0]) models = [first];
       for (const m of models) {
         if (pairOut(k, m)) continue;
         if ((window.__rpmUntil[k + m] || 0) > Date.now() && pass === 0) continue;
@@ -5177,6 +5305,51 @@ async function sendMsg() {
   resetSend();
   save();
   renderChat();
+  try {
+    if (!c.named && !c.autoT && c.msgs.length === 2 && am.text && !am.err) {
+      c.autoT = 1;
+      setTimeout(function() {
+        autoTitleSum(c, false);
+      }, 2500);
+    }
+  } catch (e) {
+  }
+}
+async function autoTitleSum(c, manual) {
+  if (!c || !c.msgs || c.msgs.length < 2) return manual && toast("المحادثة قصيرة");
+  if (busy && manual) return toast("استنى الرد يخلص");
+  var now = Date.now(), lim = Object.keys(window.__rpmUntil || {}).some(function(k) {
+    return window.__rpmUntil[k] > now;
+  });
+  if (!manual && lim) return;
+  if (manual) toast("بجهز العنوان والملخص…");
+  var tr = c.msgs.filter(function(m2) {
+    return m2.text;
+  }).slice(-10).map(function(m2) {
+    return (m2.role === "user" ? "أنا: " : "MUSE: ") + String(m2.text).slice(0, 500);
+  }).join("\n");
+  try {
+    var out = await callGemini([{ role: "user", text: "المحادثة:\n" + tr + '\n\nرجّع بالظبط: سطر أول "العنوان: " وبعده عنوان قصير (4 كلمات تقريبًا) بنفس لغة المحادثة، وبعدين 3 أسطر ملخص، كل سطر يبدأ بـ "- ". من غير أي كلام تاني.', ts: Date.now() }], function() {
+    }, { noTools: true, sys: "أنت بتلخص محادثات بإيجاز ودقة." });
+    var m = out.match(/العنوان\s*[:：]\s*(.+)/);
+    var lines = out.split("\n").filter(function(l) {
+      return /^\s*[-•*]/.test(l);
+    }).slice(0, 3).map(function(l) {
+      return l.replace(/^\s*[-•*]\s*/, "").trim();
+    });
+    if (m && !c.named) c.title = m[1].replace(/[*#"«»]/g, "").trim().slice(0, 40) || c.title;
+    if (manual && lines.length) {
+      c.summary = lines.map(function(l) {
+        return "• " + l;
+      }).join("\n");
+    }
+    save();
+    renderDrawer();
+    renderChat();
+    if (manual) toast("تمام ✓");
+  } catch (e) {
+    if (manual) toast("ما قدرتش دلوقتي (الحد المجاني). جرب بعد دقيقة");
+  }
 }
 function autosize(t) {
   t.style.height = "auto";
@@ -5198,7 +5371,7 @@ window._cf = window._cf || "";
 function askText(title, val, cb, ph) {
   var o = document.createElement("div");
   o.id = "askBox";
-  o.innerHTML = '<div class="in"><b></b><input type="text" maxlength="60"><div class="r"><button class="ok">حفظ</button><button class="no">إلغاء</button></div></div>';
+  o.innerHTML = '<div class="in"><b></b><input type="text" maxlength="300"><div class="r"><button class="ok">حفظ</button><button class="no">إلغاء</button></div></div>';
   o.querySelector("b").textContent = title;
   var i = o.querySelector("input");
   i.value = val || "";
@@ -5254,6 +5427,10 @@ function convSorted() {
     return x[0];
   });
 }
+var FPAL = ["#ef4444", "#f59e0b", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899"];
+function fcol(f) {
+  return S.fcol && S.fcol[f] || "";
+}
 function folderList() {
   var f = [];
   S.convs.forEach(function(c) {
@@ -5268,7 +5445,7 @@ function renderDrawer() {
     cf = window._cf = "";
   }
   var chips = '<button class="chip ' + (!cf ? "on" : "") + '" data-f="">الكل</button><button class="chip ' + (cf === "*star" ? "on" : "") + '" data-f="*star">⭐ المفضلة</button>' + fl.map(function(f) {
-    return '<button class="chip ' + (cf === f ? "on" : "") + '" data-f="' + esc(f) + '">🗂 ' + esc(f) + "</button>";
+    return '<button class="chip ' + (cf === f ? "on" : "") + '" data-f="' + esc(f) + '">' + (fcol(f) ? '<span class="fdot" style="background:' + fcol(f) + '"></span>' : "🗂 ") + esc(f) + "</button>";
   }).join("");
   var ch = $("convChips");
   if (!ch) {
@@ -5290,7 +5467,7 @@ function renderDrawer() {
   $("convList").innerHTML = list.length ? list.map(function(c) {
     return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span>' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + esc(c.title) + "<br><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
       return m.role === "user";
-    }).length + " رسالة" + (c.folder ? '<span class="fold">🗂 ' + esc(c.folder) + "</span>" : "") + '</small></span><span class="cact"><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
+    }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + '</small></span><span class="cact"><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
   }).join("") : '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">مفيش محادثات هنا</div>';
   function byId(id) {
     return S.convs.find(function(c) {
@@ -5344,6 +5521,33 @@ function renderDrawer() {
         save();
         renderDrawer();
       }, "مثال: شغل، دراسة");
+    };
+  });
+  $("convList").querySelectorAll(".col").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      if (!c.folder) return toast("حط المحادثة في مجلد الأول (🗂)");
+      S.fcol = S.fcol || {};
+      var i = FPAL.indexOf(S.fcol[c.folder]);
+      S.fcol[c.folder] = i + 1 >= FPAL.length ? "" : FPAL[i + 1];
+      save();
+      renderDrawer();
+    };
+  });
+  $("convList").querySelectorAll(".per").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      askText("شخصية المحادثة دي (فاضي = عادي)", c.persona || "", function(v) {
+        c.persona = v.slice(0, 300) || void 0;
+        save();
+        renderDrawer();
+        toast(c.persona ? "الشخصية اتحطت للمحادثة دي بس" : "اتشالت الشخصية");
+      }, "مثال: مدرس صبور، مترجم رسمي");
+    };
+  });
+  $("convList").querySelectorAll(".sm").forEach(function(b) {
+    b.onclick = function() {
+      autoTitleSum(byId(b.dataset.id), true);
     };
   });
   $("convList").querySelectorAll(".del").forEach(function(b) {
@@ -6747,7 +6951,10 @@ function bindLab() {
     $("input").focus();
   });
 }
-const LABKEY = { "s": "4GaxsJigmmbnfXEJ0PQzjg==", "i": "dswP0SI8Hfv9R4A6", "c": "lXzav/fySmWChdH75qCEYEzgABUXu3BQAPzkCf1BqivzpY3SchGs6DDcgl5Q+67QOA6Ip/dklEn5igIugiKAq/g38bHXBEdq8jrmo4ovJkNI8ATyRZANX1+vKxPlDqtSbeiM4TRi3MN26qRm6W11gG7/ccgr9bbscpuf0kzwVdh0Ru+0S9EHcEXneFDzxZAOyNd6rfeilv2pNw==", "p": "BKKrkkUlUEtBG2WU+n+jpw4sKYOmZDQ19sNEZsxNaDxQjBGcREnINGKt+L6usqX1Sx4Dl85wHQKIBMWo+tFQanU=" };
+const LABKEY = (
+  /*LABKEY*/
+  null
+);
 let labAuth = null;
 const u8s = (s) => new TextEncoder().encode(s);
 const b64u = (u) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -7379,7 +7586,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.12.1";
+  var VER = "4.13.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7632,7 +7839,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.12.1: 🔍 بحث جوه المحادثة (زرار 🔍 جنب Aa)، ↩ اقتبس أي رد، ⌨️ أوامر: /sum ملخص المحادثة و/tr ترجمة و/help، وأزرار الأقسام الفرعية بتختفي لما المحادثة تبدأ عشان مساحة الرسايل تكبر.\n\nالجديد في 4.12 (٦ تغييرات): 📱 شريط علوي بيتحط كله على شاشة الموبايل الصغيرة (كان الزرار الأخير بيتقص)، ✍️ خط ومسافات أوضح للعربي (من غير تباعد حروف يبوّظ الوصل)، 🔘 أزرار بحث/تشغيل كود/معمّق بتباين أوضح وأصغر شوية عشان تدخل في صفين، ⬇ زرار النزول للأسفل مبقاش فوق صندوق الكتابة، 📲 عرض موبايل (⚙) بإطار تليفون على الشاشات الكبيرة، ⏳ لما حد جوجل المجاني للدقيقة يتعدّى: عدّاد وإعادة تلقائية بعد ثواني، ورسالة الخطأ من غير نص إنجليزي تقني.\n\nالجديد في 4.11.1: مراجعة شاملة: إصلاح خلفية ثيمات نعناع/سماوي/خوخي (كانت بيضاء)، وفحص كل الثيمات بالعربي والإنجليزي من غير أخطاء أو خروج عن الشاشة.\n\nالجديد في 4.11 (٤ تغييرات): 🌐 واجهة إنجليزي كاملة (⚙ > اللغة)، 🎨 ثيمات جديدة (محيط، جرافيت، غروب، ذهبي، نعناع، سماوي، خوخي، تباين عالي) + لون مميز تختاره، 👑 بطاقة ترحيب للمالك/المطوّر عند الدخول، ⚡ عدّاد سرعة حقيقي (أول رد بالثواني ومتوسط آخر 20 رد).\n\nالجديد في 4.10.2: 🛠 إصلاح الشريط الأحمر الغلط «ملف التطبيق مش مطابق»: الفحص كان بيدوّر على اسم المالك في نص ظاهر على الشاشة بس، فكان بيفشل لما المفتاح يكون محفوظ. دلوقتي بيقرا النص كله، وفحص السلامة بيعرض تفاصيل لو في حاجة.\n\nالجديد في 4.10.1: صياغة التحقق من المالك بقت «تم التحقق من المالك عبر MOIEG-PASS» (Owner verified through MOIEG-PASS) — من غير أي ادعاء بختم رسمي.\n\nالجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.13.0: 📌 تثبيت أي رسالة (وشريط المثبتات فوق)، 🎨 ألوان للمجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص 3 سطور (من القايمة)، وتقليل محاولات الحد المجاني لما أكتر من مفتاح.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
