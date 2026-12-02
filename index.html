@@ -645,6 +645,24 @@ button {
   display: flex;
   gap: 6px;
   margin-top: 6px;
+  flex-wrap: wrap;
+}
+.sugg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sugg button {
+  text-align: right;
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--txt);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
 }
 .mtools button {
   border: 1px solid var(--line);
@@ -2475,10 +2493,16 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools, "</div></div>");
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools).concat(sg, "</div></div>");
   }).join("");
   bindBubbles(el);
+  el.querySelectorAll(".sugg button").forEach((b) => b.onclick = () => {
+    if (b.dataset.q === "⏳") return;
+    $("input").value = b.dataset.q;
+    sendMsg();
+  });
   const ob = $("olderBtn");
   if (ob) ob.onclick = () => {
     window._showAll = c.id;
@@ -2527,6 +2551,9 @@ function bindBubbles(root) {
     if (b.dataset.act === "regen") {
       regen();
     }
+    if (b.dataset.act === "branch") branchFrom(+b.dataset.ix);
+    if (b.dataset.act === "edit") editUserMsg(+b.dataset.ix);
+    if (b.dataset.act === "sugg") suggestFollow(+b.dataset.ix);
   });
 }
 function copyTxt(t) {
@@ -3401,6 +3428,133 @@ async function regen() {
   save();
   renderChat();
 }
+function _vnum(v) {
+  return String(v || "0").split(".").map(function(x) {
+    return parseInt(x) || 0;
+  });
+}
+function _vnewer(a, b) {
+  var x = _vnum(a), y = _vnum(b);
+  for (var i = 0; i < 3; i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
+window.__checkUpdate = async function(manual) {
+  try {
+    var u = new URL("integrity.json", location.href);
+    if (u.protocol === "file:") {
+      if (manual) toast("النسخة المحلية الاحتياطية — مفيش فحص تحديثات");
+      return null;
+    }
+    var r = await fetch(u.href + "?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw 0;
+    var j = await r.json();
+    var cur = window.__VER || "";
+    if (j.v && _vnewer(j.v, cur)) {
+      showUpdateBar(j.v);
+      return j.v;
+    }
+    if (manual) toast("أنت على آخر نسخة ✅ (" + cur + ")");
+    return "";
+  } catch (e) {
+    if (manual) toast("معرفتش أفحص — اتأكد من النت");
+    return null;
+  }
+};
+function showUpdateBar(v) {
+  if (document.getElementById("updBar")) return;
+  var b = document.createElement("div");
+  b.id = "updBar";
+  b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9500;background:var(--acc);color:#fff;padding:9px 12px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:13.5px;direction:rtl;font-family:inherit";
+  b.innerHTML = "<span>🆕 في نسخة جديدة " + String(v).replace(/[^0-9.]/g, "") + '</span><button style="border:0;border-radius:9px;padding:5px 12px;background:#fff;color:#4c1d95;font-family:inherit;cursor:pointer">حدّث دلوقتي</button><button style="border:0;background:transparent;color:#fff;font-size:16px;cursor:pointer">✕</button>';
+  document.body.appendChild(b);
+  b.querySelectorAll("button")[0].onclick = async function() {
+    try {
+      var ks = await caches.keys();
+      await Promise.all(ks.map(function(k) {
+        return caches.delete(k);
+      }));
+      var rg = await navigator.serviceWorker.getRegistrations();
+      rg.forEach(function(x) {
+        x.unregister();
+      });
+    } catch (e) {
+    }
+    location.reload();
+  };
+  b.querySelectorAll("button")[1].onclick = function() {
+    b.remove();
+  };
+}
+async function suggestFollow(ix) {
+  var c = curConv(), m = c.msgs[ix];
+  if (!m || busy) return;
+  m.sugg = ["⏳"];
+  renderChat();
+  try {
+    var hist = c.msgs.slice(Math.max(0, ix - 3), ix + 1).map(function(x) {
+      return { role: x.role, text: (x.text || "").slice(0, 1500) };
+    });
+    hist.push({ role: "user", text: "اقترح عليا 3 أسئلة متابعة قصيرة (أقل من 9 كلمات) أقدر أسألها بعد الرد ده. اكتب كل سؤال في سطر لوحده بدون ترقيم أو شرح." });
+    var out = await callGemini(hist, function() {
+    }, { fast: true, sys: "أنت بتقترح أسئلة متابعة مفيدة بنفس لغة المحادثة." });
+    var q = String(out || "").split("\n").map(function(l) {
+      return l.replace(/^[\s\-*•\d.)]+/, "").replace(/[*`"]/g, "").trim();
+    }).filter(function(l) {
+      return l.length > 3 && l.length < 90;
+    }).slice(0, 3);
+    m.sugg = q.length ? q : null;
+    if (!q.length) toast("مفيش اقتراحات دلوقتي");
+  } catch (e) {
+    m.sugg = null;
+    toast("معرفتش أجيب اقتراحات (الحصة أو النت)");
+  }
+  bumpUsage();
+  save();
+  renderChat();
+}
+function editUserMsg(ix) {
+  var c = curConv(), m = c.msgs[ix];
+  if (!m || busy) return;
+  var cut = c.msgs.splice(ix);
+  var t = String(m.text || "");
+  var k = t.indexOf("[ملف مرفق:");
+  if (k > 0) t = t.slice(0, k).trim();
+  else if (k === 0) t = "";
+  save();
+  renderChat();
+  renderDrawer();
+  var inp = $("input");
+  inp.value = t;
+  autosize(inp);
+  try {
+    inp.focus();
+  } catch (e) {
+  }
+  showUndo("اتشالت الرسالة وما بعدها للتعديل", function() {
+    curConv().msgs.splice.apply(curConv().msgs, [curConv().msgs.length, 0].concat(cut));
+    inp.value = "";
+    save();
+    renderChat();
+    renderDrawer();
+  });
+}
+function branchFrom(ix) {
+  var c = curConv();
+  if (!c) return;
+  var n = JSON.parse(JSON.stringify(c.msgs.slice(0, ix + 1)));
+  var nc = { id: "c" + Date.now() + Math.random().toString(36).slice(2, 5), title: "🌿 " + String(c.title || "").slice(0, 40), mode: c.mode, msgs: n, ts: Date.now(), proj: c.proj, folder: c.folder };
+  S.convs.unshift(nc);
+  S.cur = nc.id;
+  save();
+  renderChat();
+  renderDrawer();
+  toast("🌿 فتحت فرع جديد من هنا — المحادثة الأصلية زي ما هي");
+}
+window.__editUser = editUserMsg;
+window.__branch = branchFrom;
+window.__suggest = suggestFollow;
 function _stream(last, f) {
   last._f = f;
   if (last._p) return;
@@ -5208,7 +5362,25 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.4";
+  var VER = "4.5";
+  window.__VER = VER;
+  setTimeout(function() {
+    try {
+      if (!navigator.webdriver && !window.__noUpd) window.__checkUpdate(false);
+    } catch (e) {
+    }
+  }, 4e3);
+  try {
+    var _ub = document.createElement("button");
+    _ub.id = "updBtn";
+    _ub.textContent = "🔄 دوّر على تحديث";
+    var _ib = document.getElementById("integBtn");
+    if (_ib) _ib.parentNode.insertBefore(_ub, _ib);
+    _ub.onclick = function() {
+      window.__checkUpdate(true);
+    };
+  } catch (e) {
+  }
   function $(i) {
     return document.getElementById(i);
   }
@@ -5407,7 +5579,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.4:\n• ⚡ ردود أخف على الموبايل: الرد وهو بيتكتب بيتحدّث كل 0.09 ثانية بدل كل حرف، فالشاشة متهنجش مع الردود الطويلة.\n• 📜 المحادثات الطويلة: بيعرض آخر 60 رسالة بس، وزر «عرض الأقدم» يفتح الباقي، فتفضل سريعة.\n• 🎙 المكالمة: تقدر تقاطع ميمو بالدوس على الدب أو المايك، وزر 🔁 بيعيد السمع لوحده لحد 3 مرات لو محدش اتكلم.\n• ملاحظة صريحة: مفيش كلمة تنبيه دايمة (زي «يا ميمو») لأن الموبايل مش بيسمح بسمع دايم من تطبيق ويب من غير ما يستهلك البطارية. السرعة اتقاسست في متصفح تجريبي، مش على موبايلك.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.5:\n• 🆕 مفتّش تحديثات: بانر «في نسخة جديدة — حدّث دلوقتي» بيظهر لوحده، وزر «🔄 دوّر على تحديث» في الإعدادات.\n• ✏️ تعديل رسالتك: بتشيلها هي وردها وتكتبها تاني، ولو غلطت تتراجع.\n• 🌿 فرع من أي رد: بيفتح محادثة جديدة بنسخة من الكلام لحد هنا والأصلية متتغيرش.\n• 💡 «كمّل» تحت آخر رد: 3 أسئلة متابعة تدوس عليها وتتبعت (بتصرف رسالة واحدة من الحصة لما تدوس بس).\n• اتجرب في متصفح تجريبي؛ لسه ما اتجربش على موبايلك الفعلي.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
