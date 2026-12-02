@@ -2531,7 +2531,7 @@ function speakThen(text, cb) {
 }
 function setCallState(st, sub) {
   $("callbox").classList.remove("talking", "listening");
-  if (st) $("callbox").classList.add(st);
+  if (st && typeof st === "string") $("callbox").classList.add(st);
   if (sub !== void 0) $("callSub").textContent = sub;
 }
 function startCall() {
@@ -2581,7 +2581,7 @@ function callListen() {
       }
     };
     callRec.onend = () => {
-      if (callOn) setCallState((s) => s, "");
+      if (callOn && $("callbox").classList.contains("listening")) setCallState("");
     };
   }
   try {
