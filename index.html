@@ -3358,7 +3358,7 @@ async function callGemini(msgs, onTok, opts) {
   aborter = new AbortController();
   const sig = aborter.signal;
   let sawRpm = false, sawDay = false;
-  const WD = window.__WD || 45e3;
+  const WD = window.__WD || 22e3;
   const go = async (m, k) => {
     const f = () => {
       const ac = new AbortController();
@@ -3412,123 +3412,138 @@ async function callGemini(msgs, onTok, opts) {
       return "";
     }
   };
-  for (const k of keys) {
-    const first = S.speed && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
-    const models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
-    for (const m of models) {
-      if (pairOut(k, m)) continue;
-      let res = await go(m, k);
-      if (res.status === 503) {
-        st("جوجل مضغوطة… بحاول تاني");
-        for (const d of [1500, 3e3, 6e3]) {
-          await wait(d);
-          res = await go(m, k);
-          if (res.status !== 503) break;
+  window.__rpmUntil = window.__rpmUntil || {};
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass === 1) {
+      const now = Date.now();
+      let rem = 1e12;
+      keys.forEach((k) => MODELS.forEach((x) => {
+        const u = window.__rpmUntil[k + x.id];
+        if (u && u > now && !pairOut(k, x.id)) rem = Math.min(rem, u - now);
+      }));
+      if (!sawRpm || rem > 25e3 || rem >= 1e12) break;
+      st("كل النماذج مزحومة… بستنى " + Math.ceil(rem / 1e3) + " ثانية وببعت تاني");
+      await wait(rem + 300);
+    }
+    for (const k of keys) {
+      const first = S.speed && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+      const models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
+      for (const m of models) {
+        if (pairOut(k, m)) continue;
+        if ((window.__rpmUntil[k + m] || 0) > Date.now() && pass === 0) continue;
+        let res = await go(m, k);
+        if (res.status === 503) {
+          st("جوجل مضغوطة… بحاول تاني");
+          for (const d of [1200]) {
+            await wait(d);
+            res = await go(m, k);
+            if (res.status !== 503) break;
+          }
         }
-      }
-      if (res.status === 429) {
-        const emsg = await readErr(res);
-        if (/per[_ -]?day|PerDay|daily/i.test(emsg)) {
-          sawDay = true;
-          markOut(k, m);
-          st("حصة النموذج خلصت… بحوّل على نموذج/مفتاح تاني");
+        if (res.status === 429) {
+          const emsg = await readErr(res);
+          if (/per[_ -]?day|PerDay|daily/i.test(emsg)) {
+            sawDay = true;
+            markOut(k, m);
+            st("حصة النموذج خلصت… بحوّل على نموذج/مفتاح تاني");
+            continue;
+          }
+          sawRpm = true;
+          window.__last429 = m + ": " + String(emsg).slice(0, 200);
+          const mt = emsg.match(/retry in ([\d.]+)s/i);
+          window.__rpmUntil[k + m] = Date.now() + (mt ? Math.ceil(parseFloat(mt[1]) * 1e3) + 300 : /limit:\s*0\b/.test(emsg) ? 6e5 : 2e4);
+          st("النموذج مزحوم… بجرب نموذج تاني فورًا");
           continue;
         }
-        sawRpm = true;
-        st("الطلبات كتير في الدقيقة… بستنى ثواني وببعت تاني");
-        const mt = emsg.match(/retry in ([\d.]+)s/i);
-        await wait(mt ? Math.min(25e3, Math.ceil(parseFloat(mt[1]) * 1e3) + 500) : 12e3);
-        res = await go(m, k);
-        if (res.status === 429) continue;
-      }
-      if (res.status === 404) {
-        continue;
-      }
-      if (res.status === 400 && body.tools) {
-        const b0 = await readErr(res.clone());
-        if (!/api key|key not valid|expired|permission/i.test(b0)) {
-          delete body.tools;
-          if (opts) opts.webOff = true;
-          st("الأدوات (بحث/تشغيل كود) مش متاحة على المفتاح أو النموذج ده دلوقتي… برد من غير أدوات");
-          res = await go(m, k);
+        if (res.status === 404) {
+          continue;
         }
-      }
-      if (res.status === 400 || res.status === 403) {
-        const bm = await readErr(res);
-        if (res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
-          markBad(k);
-          break;
+        if (res.status === 400 && body.tools) {
+          const b0 = await readErr(res.clone());
+          if (!/api key|key not valid|expired|permission/i.test(b0)) {
+            delete body.tools;
+            if (opts) opts.webOff = true;
+            st("الأدوات (بحث/تشغيل كود) مش متاحة على المفتاح أو النموذج ده دلوقتي… برد من غير أدوات");
+            res = await go(m, k);
+          }
         }
-        throw { kind: "http", status: 400, msg: bm };
-      }
-      if (res.status === 599) continue;
-      if (!res.ok) {
-        if (res.status === 503) continue;
-        throw { kind: "http", status: res.status };
-      }
-      if (m !== S.model) {
-        S.model = m;
-        save();
-        try {
-          renderUsage();
-        } catch (e) {
+        if (res.status === 400 || res.status === 403) {
+          const bm = await readErr(res);
+          if (res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
+            markBad(k);
+            break;
+          }
+          throw { kind: "http", status: 400, msg: bm };
         }
-      }
-      const rd = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "", full = "";
-      for (; ; ) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let ix;
-        while ((ix = buf.indexOf("\n")) >= 0) {
-          const line = buf.slice(0, ix).trim();
-          buf = buf.slice(ix + 1);
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (data === "[DONE]") continue;
+        if (res.status === 599) continue;
+        if (!res.ok) {
+          if (res.status === 503) continue;
+          throw { kind: "http", status: res.status };
+        }
+        if (m !== S.model) {
+          S.model = m;
+          save();
           try {
-            const j = JSON.parse(data);
-            const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(partTxt).join("");
-            const gm = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
-            if (gm && gm.groundingChunks) {
-              gm.groundingChunks.forEach((g) => {
-                const w = g.web;
-                if (w && /^https?:\/\//.test(w.uri || "") && !srcSet.some((x) => x.uri === w.uri)) srcSet.push({ uri: w.uri, title: String(w.title || w.uri).slice(0, 60) });
-              });
-              try {
-                opts && opts.onSources && opts.onSources(srcSet.slice(0, 8));
-              } catch (e) {
-              }
-            }
-            if (t) {
-              full += t;
-              onTok(full);
-            }
+            renderUsage();
           } catch (e) {
           }
         }
-      }
-      if (!full) {
-        st("الرد رجع فاضي… بجرب طريقة تانية");
-        try {
-          const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":generateContent?key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
-          if (r2.ok) {
-            const j = await r2.json();
-            const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(partTxt).join("");
-            if (t) {
-              onTok(t);
-              return t;
+        const rd = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "", full = "";
+        for (; ; ) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let ix;
+          while ((ix = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, ix).trim();
+            buf = buf.slice(ix + 1);
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (data === "[DONE]") continue;
+            try {
+              const j = JSON.parse(data);
+              const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(partTxt).join("");
+              const gm = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
+              if (gm && gm.groundingChunks) {
+                gm.groundingChunks.forEach((g) => {
+                  const w = g.web;
+                  if (w && /^https?:\/\//.test(w.uri || "") && !srcSet.some((x) => x.uri === w.uri)) srcSet.push({ uri: w.uri, title: String(w.title || w.uri).slice(0, 60) });
+                });
+                try {
+                  opts && opts.onSources && opts.onSources(srcSet.slice(0, 8));
+                } catch (e) {
+                }
+              }
+              if (t) {
+                full += t;
+                onTok(full);
+              }
+            } catch (e) {
             }
-            if (j.promptFeedback && j.promptFeedback.blockReason) throw { kind: "blocked" };
           }
-        } catch (e) {
-          if (e && e.kind) throw e;
         }
-        throw { kind: "empty" };
+        if (!full) {
+          st("الرد رجع فاضي… بجرب طريقة تانية");
+          try {
+            const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":generateContent?key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
+            if (r2.ok) {
+              const j = await r2.json();
+              const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(partTxt).join("");
+              if (t) {
+                onTok(t);
+                return t;
+              }
+              if (j.promptFeedback && j.promptFeedback.blockReason) throw { kind: "blocked" };
+            }
+          } catch (e) {
+            if (e && e.kind) throw e;
+          }
+          throw { kind: "empty" };
+        }
+        return full;
       }
-      return full;
     }
   }
   if (sawRpm && !sawDay) throw { kind: "quota-rpm" };
@@ -4223,7 +4238,7 @@ function errText(e) {
   } catch (x) {
   }
   if (e.kind === "abort") return "⏹ وقفت التوليد.";
-  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج أعاد المحاولة لوحده — استنى دقيقة وابعت تاني.";
+  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج جرّب كل النماذج المتاحة. استنى نص دقيقة وابعت تاني." + (window.__last429 ? "\n\nتفاصيل فنية (ابعتها لو المشكلة مستمرة): " + window.__last429 : "");
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
   if (e.kind === "key") return "⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.";
   if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
@@ -5856,7 +5871,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.8.1";
+  var VER = "4.8.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -6084,7 +6099,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
