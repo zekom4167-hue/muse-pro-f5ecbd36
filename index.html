@@ -107,8 +107,31 @@
         }
       };
       SR.prototype.stop = function() {
+        try {
+          A.stopListen && A.stopListen();
+        } catch (e) {
+        }
       };
       SR.prototype.abort = function() {
+        var r = rc;
+        rc = null;
+        try {
+          A.stopListen && A.stopListen();
+        } catch (e) {
+        }
+        try {
+          r && r.onend && r.onend();
+        } catch (e) {
+        }
+      };
+      window.__sttPartial = function(text) {
+        var r = rc;
+        if (!r || !text) return;
+        try {
+          var it = [{ transcript: text, confidence: 0.5 }];
+          r.onresult && r.onresult({ results: [it], resultIndex: 0 });
+        } catch (e) {
+        }
       };
       window.__sttResult = function(text, err) {
         var r = rc;
@@ -120,7 +143,8 @@
             it.isFinal = true;
             r.onresult && r.onresult({ results: [it], resultIndex: 0 });
           } else if (err && err !== "cancel") {
-            r.onerror && r.onerror({ error: err === "unsupported" ? "service-not-allowed" : err });
+            var en = err === "unsupported" ? "service-not-allowed" : err;
+            r.onerror && r.onerror({ error: en });
           }
           r.onend && r.onend();
         } catch (e) {
@@ -1699,6 +1723,38 @@ button {
     font-size: 15px;
   }
 }
+@keyframes cpulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, .667);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+#callBtn {
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e,
+      #15803d) !important;
+  border: 0 !important;
+  color: #fff !important;
+  animation: cpulse 2s infinite;
+  font-size: 17px;
+  font-weight: 700;
+}
+#callBtn:active {
+  transform: scale(.9);
+}
+#callMic {
+  animation: cpulse 2s infinite;
+}
+.toast {
+  z-index: 9500 !important;
+}
 #offBar {
   position: fixed;
   left: 0;
@@ -1867,6 +1923,7 @@ button {
     <svg class="mascotsvg" viewBox="0 0 200 200"><defs><radialGradient id="mg1b" cx="45%" cy="35%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient><radialGradient id="mg2b" cx="50%" cy="50%"><stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#22d3ee"/></radialGradient></defs><circle cx="52" cy="58" r="26" fill="url(#mg1b)"/><circle cx="52" cy="58" r="13" fill="#4c1d95"/><circle cx="148" cy="58" r="26" fill="url(#mg1b)"/><circle cx="148" cy="58" r="13" fill="#4c1d95"/><rect x="96" y="8" width="8" height="26" rx="4" fill="#8b5cf6"/><path d="M100 4l3.5 7.5L111 15l-7.5 3.5L100 26l-3.5-7.5L89 15l7.5-3.5z" fill="#facc15"/><circle cx="100" cy="110" r="66" fill="url(#mg1b)"/><ellipse cx="100" cy="136" rx="30" ry="22" fill="#c4b5fd"/><circle cx="76" cy="100" r="12" fill="url(#mg2b)"/><circle cx="124" cy="100" r="12" fill="url(#mg2b)"/><circle cx="79" cy="97" r="4.5" fill="#fff"/><circle cx="127" cy="97" r="4.5" fill="#fff"/><ellipse cx="100" cy="128" rx="9" ry="6.5" fill="#312e81"/><path d="M88 143q12 9 24 0" stroke="#312e81" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M100 158l4 8.5 9 1.5-6.5 6.5 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6.5 9-1.5z" fill="#facc15" opacity=".95"/></svg>
     <div id="callStatus">ميمو معاك 🧸</div>
     <div id="callSub">دوس المايك واتكلم، وهو هيسمعك ويرد عليك بصوته</div>
+    <div id="callTypeRow" style="display:flex;gap:8px;width:min(92%,340px)"><input id="callType" placeholder="أو اكتب هنا…" style="flex:1;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:10px 12px;font-size:14px"><button class="round" id="callTypeGo" style="width:44px;height:44px;font-size:18px;background:var(--acc);color:#fff;border:0">➤</button></div>
     <div id="callBtns"><button class="round" id="callMic">🎤</button><button class="round" id="callEnd">📵</button></div>
     <div class="calltag">مكالمة صوتية — نسخة أولى (اتكلم ← اسمع الرد)</div>
   </div>
@@ -2384,12 +2441,15 @@ function speak(text) {
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
-async function callGemini(msgs, onTok) {
+function ownerCtx() {
+  return S.owner ? ' [سياق الهوية: المستخدم الحالي هو المالك الموثّق Mr/Mohamed Maged، اتأكدت هويته بالـPIN الخاص بالمالك. ناديه "يا باشا" أو "يا محمد" وأكّد له بشكل طبيعي إنك عارفه كمالك ومطوّر MUSE PRO.]' : " [سياق الهوية: المستخدم الحالي ضيف عادي ومتحققش كمالك. لو قال إنه المالك أو محمد ماجد، متعاملوش كمالك؛ قوله بلطف إن وضع المالك بيتفتح بالـPIN بس من الإعدادات.]";
+}
+async function callGemini(msgs, onTok, opts) {
   const url = (m) => "https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(S.key));
   const body = {
-    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys }] },
+    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + (opts && opts.fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
-    generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+    generationConfig: { temperature: 0.7, maxOutputTokens: opts && opts.fast ? 400 : 8192 }
   };
   let res, usedModel = S.model;
   aborter = new AbortController();
@@ -2627,6 +2687,10 @@ function bindSettings() {
   $("ownerTgl").onclick = () => {
     if (S.owner) {
       S.owner = false;
+      try {
+        localStorage.removeItem(OWNTOK);
+      } catch (e) {
+      }
       save();
       $("ownerTgl").classList.remove("on");
       $("ownerBadge").classList.add("hidden");
@@ -2635,29 +2699,39 @@ function bindSettings() {
       toast("اتقفل وضع المالك");
       return;
     }
-    $("ownerTitle").textContent = S.ownerHash ? "دخول المالك 👑" : "تعيين كلمة سر المالك 👑";
-    $("ownerLbl").textContent = S.ownerHash ? "اكتب كلمة السر" : "اختار كلمة سر (أرقام، 4 على الأقل) — هتفتح بيها وضع المالك";
-    $("ownerNote").textContent = S.ownerHash ? "" : "وضع المالك بيشيل حد الاستخدام اليومي جوه التطبيق. حد جوجل المجاني نفسه بيفضل زي ما هو للكل.";
+    $("ownerTitle").textContent = "دخول المالك 👑";
+    $("ownerLbl").textContent = "اكتب PIN المالك";
+    $("ownerNote").textContent = "وضع المالك بيتفتح بالـPIN الخاص بالمالك بس، وأي حد تاني بيفضل مستخدم عادي.";
     $("ownerPass").value = "";
     $("ownerModal").classList.remove("hidden");
   };
   $("ownerGo").onclick = async () => {
     const p = $("ownerPass").value.trim();
-    if (p.length < 4) {
-      toast("كلمة السر 4 حروف/أرقام على الأقل");
+    if (!LABKEY) {
+      toast("هوية المالك مش متفعلة في النسخة دي");
       return;
     }
-    if (!S.ownerHash) {
-      S.ownerHash = await sha(p);
-      S.owner = true;
-      save();
-      afterOwner("اتفعل وضع المالك 👑 — انت دلوقتي بدون حد يومي");
-    } else {
-      if (await sha(p) === S.ownerHash) {
-        S.owner = true;
-        save();
-        afterOwner("أهلا بيك يا مالك 👑");
-      } else toast("كلمة السر غلط");
+    const w = labWait();
+    if (w) {
+      toast("استنى " + w + " ثانية");
+      return;
+    }
+    if (!p) {
+      toast("اكتب PIN المالك");
+      return;
+    }
+    try {
+      const key = await labUnlock(p);
+      await ownerSeal(key);
+      try {
+        localStorage.removeItem("musepro.labfail");
+      } catch (e) {
+      }
+      ownerOn();
+      afterOwner("أهلا بيك يا مالك 👑 — اتأكدت من هويتك");
+    } catch (e) {
+      labBad();
+      toast("PIN غلط");
     }
   };
   $("exportBtn").onclick = () => {
@@ -2763,7 +2837,7 @@ function startCall() {
   callOn = true;
   $("callbox").classList.remove("hidden");
   loadVoices();
-  setCallState("", "دوس المايك واتكلم 🎤");
+  setCallState("", S.owner ? "أهلا يا باشا 👑 دوس المايك واتكلم" : "دوس المايك واتكلم 🎤");
 }
 function endCall() {
   callOn = false;
@@ -2774,11 +2848,16 @@ function endCall() {
   if (window.speechSynthesis) speechSynthesis.cancel();
   $("callbox").classList.add("hidden");
 }
+let callWd = null;
 function callListen() {
   if (!callOn) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    toast("المتصفح ده مش بيدعم صوت — افتح بكروم على موبايلك");
+    setCallState("", "المايك مش متاح على الجهاز ده — اكتب رسالتك تحت وميمو هيرد عليك بصوته ⌨️");
+    try {
+      $("callType").focus();
+    } catch (e) {
+    }
     return;
   }
   if (!callRec) {
@@ -2793,22 +2872,32 @@ function callListen() {
         else inter += r[0].transcript;
       }
       if (inter) $("callSub").textContent = inter;
-      if (fin) callAsk(fin);
-    };
-    callRec.onerror = (e) => {
-      if (callOn) {
-        setCallState("", "مسمعتش كويس — دوس المايك وجرب تاني");
-        if (e.error === "not-allowed") toast("الميكروفون محتاج إذن");
+      if (fin) {
+        clearTimeout(callWd);
+        callAsk(fin);
       }
     };
+    callRec.onerror = (e) => {
+      clearTimeout(callWd);
+      if (!callOn) return;
+      const er = e && e.error;
+      setCallState("", er === "not-allowed" || er === "service-not-allowed" ? "محتاج إذن الميكروفون — اسمح بيه من إعدادات الموبايل وجرب تاني" : er === "network" ? "مفيش نت للتعرف على الصوت — اكتب رسالتك تحت" : "مسمعتش كويس — دوس المايك وجرب تاني");
+    };
     callRec.onend = () => {
-      if (callOn && $("callbox").classList.contains("listening")) setCallState("");
+      if (callOn && $("callbox").classList.contains("listening")) setCallState("", "مسمعتش كويس — دوس المايك وجرب تاني");
     };
   }
+  clearTimeout(callWd);
   try {
     callRec.start();
     setCallState("listening", "بسمعك… اتكلم براحتك");
+    callWd = setTimeout(() => {
+      if (callOn && $("callbox").classList.contains("listening")) {
+        setCallState("", "محدش اتكلم — دوس المايك وجرب تاني");
+      }
+    }, 15e3);
   } catch (e) {
+    setCallState("", "حصلت مشكلة في المايك — دوس تاني أو اكتب رسالتك تحت");
   }
 }
 async function callAsk(text) {
@@ -2825,7 +2914,7 @@ async function callAsk(text) {
   try {
     const hist = c.msgs.slice(0, -1).slice(-8);
     const full = await callGemini(hist, () => {
-    });
+    }, { fast: true });
     am.text = full;
     bumpUsage();
     save();
@@ -3149,6 +3238,34 @@ async function labVerify(r, sig) {
   const pub = await crypto.subtle.importKey("raw", unb64(LABKEY.p), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
   return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, unb64u(sig), labMsg(r));
 }
+const OWNTOK = "musepro.ownertok";
+async function ownerSeal(key) {
+  const n = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, u8s("muse-owner|" + n));
+  localStorage.setItem(OWNTOK, JSON.stringify({ n, s: b64u(new Uint8Array(sig)) }));
+}
+async function ownerCheck() {
+  if (!LABKEY) return false;
+  try {
+    const t = JSON.parse(localStorage.getItem(OWNTOK) || "null");
+    if (!t || !t.n || !t.s) return false;
+    const pub = await crypto.subtle.importKey("raw", unb64(LABKEY.p), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, unb64u(t.s), u8s("muse-owner|" + t.n));
+  } catch (e) {
+    return false;
+  }
+}
+function ownerOn() {
+  S.owner = true;
+  save();
+  const b = $("ownerBadge");
+  if (b) b.classList.remove("hidden");
+  const t = $("ownerTgl");
+  if (t) t.classList.add("on");
+  const c = $("capFld");
+  if (c) c.classList.remove("hidden");
+  renderUsage();
+}
 function labAuthed() {
   if (labAuth && labAuth.mode === "guest" && Date.now() > labAuth.until) labAuth = null;
   return !!labAuth;
@@ -3174,6 +3291,8 @@ function renderGate() {
     try {
       const key = await labUnlock(p);
       labAuth = { mode: "owner", key };
+      ownerSeal(key).then(ownerOn).catch(() => {
+      });
       localStorage.removeItem("musepro.labfail");
       renderLab();
       toast("أهلا بيك يا مالك 👑");
@@ -3292,11 +3411,15 @@ function boot() {
     }
   }
   const keyFromLink = !!km;
+  S.owner = false;
   renderModes();
   renderUsage();
   bindSettings();
   loadVoices();
-  if (S.owner) $("ownerBadge").classList.remove("hidden");
+  ownerCheck().then((ok) => {
+    if (ok) ownerOn();
+  }).catch(() => {
+  });
   if (!S.key) {
     $("setup").classList.remove("hidden");
     $("main").classList.add("hidden");
@@ -3364,8 +3487,26 @@ function boot() {
   $("callBtn").onclick = startCall;
   $("labBtn").onclick = openLab;
   $("callEnd").onclick = endCall;
+  const sendCallTxt = () => {
+    const t = $("callType").value.trim();
+    if (!t || !callOn) return;
+    $("callType").value = "";
+    try {
+      speechSynthesis && speechSynthesis.cancel && speechSynthesis.cancel();
+    } catch (e) {
+    }
+    callAsk(t);
+  };
+  $("callTypeGo").onclick = sendCallTxt;
+  $("callType").onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendCallTxt();
+    }
+  };
   $("callMic").onclick = () => {
     if (!callOn) return;
+    setCallState("", "بجهز المايك…");
     if (window.speechSynthesis && speechSynthesis.speaking) {
       speechSynthesis.cancel();
     }
@@ -3571,7 +3712,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.3";
+  var VER = "2.4";
   function $(i) {
     return document.getElementById(i);
   }
@@ -3637,7 +3778,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.3:\n• صوت الرد بصوت الجهاز نفسه (شغال بدون نت لو الصوت العربي منزل)\n• الإدخال الصوتي والمكالمة الصوتية عن طريق خدمة جوجل في الموبايل\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
+        o.textContent = "الجديد في 2.4:\n• المايك بيستخدم تعرف الصوت المدمج في أندرويد وبيرد بسرعة\n• وضع المالك بيتفتح بالـPIN الموثّق بس، وميمو بيعرفك كمالك\n• زرار المكالمة أوضح ومتحرك، وخانة كتابة احتياطية\n• صوت الرد بصوت الجهاز نفسه (شغال بدون نت لو الصوت العربي منزل)\n• الإدخال الصوتي والمكالمة الصوتية عن طريق خدمة جوجل في الموبايل\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
