@@ -1544,6 +1544,72 @@ button {
   text-align: center;
 }
 </style>
+<style>#offBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 9000;
+  background: #3b2a05;
+  color: #ffd978;
+  text-align: center;
+  font-size: 13px;
+  padding: 6px 10px;
+  transform: translateY(-110%);
+  transition: transform .3s;
+}
+#offBar.on {
+  transform: none;
+}
+#toBottom {
+  position: fixed;
+  left: 16px;
+  bottom: 96px;
+  z-index: 50;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #8b5cf666;
+  background: #1d1740;
+  color: #fff;
+  font-size: 18px;
+  display: none;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .533);
+}
+#aboutBox {
+  margin-top: 14px;
+  border-top: 1px solid #ffffff18;
+  padding-top: 12px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--mut);
+}
+#aboutBox b {
+  color: #fff;
+}
+#aboutBox button {
+  margin: 6px 0 0 6px;
+  background: #1d1740;
+  color: #fff;
+  border: 1px solid #8b5cf6;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#diagOut {
+  white-space: pre-wrap;
+  direction: ltr;
+  text-align: left;
+  font: 12px/1.6 monospace;
+  background: rgba(0, 0, 0, .4);
+  border-radius: 10px;
+  padding: 8px;
+  margin-top: 8px;
+  display: none;
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -3347,6 +3413,106 @@ window.addEventListener("load", () => {
       d.remove();
     };
   }, 2500));
+})();
+</script>
+<script>(function() {
+  var VER = "2.2";
+  function $(i) {
+    return document.getElementById(i);
+  }
+  try {
+    let net2 = function() {
+      if (bar) bar.className = navigator.onLine === false ? "on" : "";
+    };
+    var net = net2;
+    var bar = document.createElement("div");
+    bar.id = "offBar";
+    bar.textContent = "📡 مفيش إنترنت — التطبيق شغال بالنسخة المحفوظة، والردود هترجع أول ما النت يرجع";
+    document.body.appendChild(bar);
+    window.addEventListener("online", net2);
+    window.addEventListener("offline", net2);
+    net2();
+  } catch (e) {
+  }
+  try {
+    var chat = $("chat");
+    if (chat) {
+      var b = document.createElement("button");
+      b.id = "toBottom";
+      b.textContent = "⬇";
+      b.setAttribute("aria-label", "للأسفل");
+      document.body.appendChild(b);
+      b.onclick = function() {
+        chat.scrollTop = chat.scrollHeight;
+      };
+      chat.addEventListener("scroll", function() {
+        b.style.display = chat.scrollHeight - chat.scrollTop - chat.clientHeight > 240 ? "block" : "none";
+      });
+    }
+  } catch (e) {
+  }
+  try {
+    var box = document.querySelector("#settings .box");
+    if (box) {
+      let applyFz2 = function() {
+        if (chat) chat.style.zoom = fz;
+        try {
+          localStorage.setItem("musepro.fz", String(fz));
+        } catch (e) {
+        }
+      };
+      var applyFz = applyFz2;
+      var a = document.createElement("div");
+      a.id = "aboutBox";
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><br>حجم الخط: <button id="fzM">A−</button><button id="fzP">A+</button><div id="diagOut"></div>';
+      box.appendChild(a);
+      var fz = parseFloat(localStorage.getItem("musepro.fz") || "1") || 1;
+      applyFz2();
+      $("fzP").onclick = function() {
+        fz = Math.min(1.5, Math.round((fz + 0.1) * 10) / 10);
+        applyFz2();
+      };
+      $("fzM").onclick = function() {
+        fz = Math.max(0.8, Math.round((fz - 0.1) * 10) / 10);
+        applyFz2();
+      };
+      $("whatsBtn").onclick = function() {
+        var o = $("diagOut");
+        o.style.display = "block";
+        o.style.direction = "rtl";
+        o.style.textAlign = "right";
+        o.style.fontFamily = "inherit";
+        o.textContent = "الجديد في 2.2:\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
+      };
+      $("diagBtn").onclick = function() {
+        var o = $("diagOut");
+        o.style.display = "block";
+        o.style.direction = "ltr";
+        o.style.textAlign = "left";
+        o.style.fontFamily = "monospace";
+        var ua = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || "?";
+        function y(v) {
+          return v ? "yes" : "NO";
+        }
+        o.textContent = ["version     : " + VER, "webview     : " + ua, "online      : " + y(navigator.onLine !== false), "speechSynth : " + y(window.speechSynthesis), "speechRecog : " + y(window.SpeechRecognition || window.webkitSpeechRecognition), "clipboard   : " + y(navigator.clipboard && navigator.clipboard.readText), "storage     : " + y((function() {
+          try {
+            localStorage.setItem("_t", "1");
+            localStorage.removeItem("_t");
+            return 1;
+          } catch (e) {
+            return 0;
+          }
+        })()), "serviceWkr  : " + y("serviceWorker" in navigator), "crypto.subtle: " + y(window.crypto && crypto.subtle)].join("\n");
+      };
+    }
+  } catch (e) {
+  }
+  try {
+    document.addEventListener("click", function(e) {
+      if (navigator.vibrate && e.target.closest && e.target.closest("button")) navigator.vibrate(8);
+    }, true);
+  } catch (e) {
+  }
 })();
 </script>
 </body>
