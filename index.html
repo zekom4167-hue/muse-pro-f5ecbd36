@@ -953,23 +953,6 @@ button {
   cursor: pointer;
   margin: 0 8px;
 }
-#toBot {
-  position: absolute;
-  left: 14px;
-  bottom: 130px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid var(--acc);
-  background: rgba(27, 23, 54, .933);
-  color: #fff;
-  font-size: 18px;
-  z-index: 6;
-  display: none;
-}
-#toBot.on {
-  display: block;
-}
 .errbtn {
   margin-top: 8px;
   border: 1px solid var(--acc);
@@ -2034,6 +2017,7 @@ button {
     <div class="scrim" data-close="settings"></div>
     <div class="box">
       <h3>الإعدادات ⚙</h3>
+      <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
       <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
       <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
@@ -2123,7 +2107,7 @@ button {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -2180,14 +2164,17 @@ const MODES = [
   { id: "sec", n: "الأمن السيبراني", i: "🛡", sys: BRAND + " أنت خبير أمن سيبراني تعليمي ودفاعي: تشرح مفاهيم الحماية من الصفر، تعلّم كيف يؤمّن المستخدم تطبيقاته ومواقعه وحساباته، تشرح الثغرات الشهيرة (OWASP) وكيف تُسد، تحلل رسائل وروابط الاحتيال وتوعّي منها، وترشد لأدوات الحماية. كل المحتوى تعليمي ودفاعي ولأنظمة يملكها المستخدم فقط.", subs: ["علّمني الأمن السيبراني", "أمّن موقعي", "ده احتيال ولا لأ", "ثغرات المواقع وإصلاحها"] },
   { id: "trans", n: "الترجمة", i: "🌐", sys: BRAND + " أنت مترجم محترف بين العربي والإنجليزي وأي لغة: ترجمة دقيقة تحافظ على المعنى والأسلوب، وتصحح الأخطاء اللغوية.", subs: ["عربي ← إنجليزي", "إنجليزي ← عربي", "صحح الإنجليزي ده"] },
   { id: "biz", n: "البيزنس", i: "💼", sys: BRAND + " أنت مستشار بيزنس وتسويق عملي للسوق المصري: أفكار دخل، خطط بيع، تسعير، ورسائل إقناع للعملاء — بأرقام واقعية وممنوع المبالغة.", subs: ["فكرة دخل", "خطة بيع", "رسالة لعميل"] },
+  { id: "lab", n: "مختبر المطور", i: "🧪", owner: true, sys: BRAND + " أنت في «مختبر المطور» (وضع المالك فقط). أنت مهندس برمجيات ومعماري أنظمة وخبير أمن دفاعي على مستوى عالٍ جداً، في كل لغات ومجالات البرمجة: ويب (frontend/backend)، موبايل (Android/iOS/Flutter)، API، قواعد بيانات وSQL، DevOps وDocker وCI/CD، سحابة، ذكاء اصطناعي وبيانات، سكريبتات وأتمتة، أنظمة مدمجة، وألعاب. القاعدة: فكّر في المشكلة، وضّح الافتراضات، اكتب كود كامل وشغّال ومنظم مع اختبارات وتعليقات مختصرة، ونبّه للحالات الحدّية. في الأمن: كل المحتوى تعليمي ودفاعي ولأنظمة ومعامل يملكها المستخدم فقط: كتابة كود آمن، مراجعة ثغرات الكود، تقوية (hardening) وفحص أنظمته هو، تعلّم CTF ومعامل التدريب القانونية، شرح كيف تعمل أنواع الهجمات (OWASP وغيرها) وكيف تُكتشف وتُسد، ومنهجية اختبار الاختراق على بيئة المستخدم أو معمل مرخّص. ممنوع تماماً: أدوات أو خطوات جاهزة لاختراق أنظمة أو حسابات أشخاص أو جهات آخرين، البرمجيات الخبيثة والفدية والتجسس وسرقة البيانات وتخطي الحماية على أنظمة مش بتاعته، والتصيّد. لو الطلب خارج النطاق ده، ارفض بإيجاز واعرض البديل الدفاعي أو التعليمي.", subs: ["اكتب مشروع كامل من الصفر", "راجع الكود ده وحسّنه", "دوّر على الخطأ في الكود", "اكتب اختبارات للكود", "صمّم معمارية النظام", "حوّل الكود للغة تانية", "اشرح الكود سطر بسطر", "اكتب استعلام SQL", "صمّم قاعدة بيانات", "اكتب API كامل", "اعمل Dockerfile وCI", "اكتب سكريبت أتمتة", "حسّن الأداء", "راجع الكود أمنياً (ثغرات)", "اشرح ثغرة OWASP وإزاي تتسد", "قوّي أمان سيرفري (hardening)", "خطة فحص أمني لنظامي أنا", "علّمني CTF خطوة بخطوة", "جهّز معمل تدريب محلي آمن", "منهجية pentest على معملي", "اكتب كود آمن لتسجيل الدخول", "اشرح التشفير والمفاتيح عملياً", "حلل لوج مشبوه على سيرفري", "اعمل checklist أمان قبل النشر"] },
   { id: "general", n: "كل حاجة", i: "✨", sys: BRAND + " جاوب على أي سؤال في أي مجال بشكل مفيد ومباشر.", subs: [] }
 ];
 let curMode = "code";
 function modeOf(id) {
-  return MODES.find((m) => m.id === id) || MODES[0];
+  const m = MODES.find((m2) => m2.id === id) || MODES[0];
+  return m.owner && !S.owner ? MODES.find((x) => x.id === "general") : m;
 }
 function renderModes() {
-  $("modes").innerHTML = MODES.map((m) => '<button class="chip '.concat(m.id === curMode ? "on" : "", '" data-mode="').concat(m.id, '">').concat(m.i, " ").concat(m.n, "</button>")).join("");
+  if (modeOf(curMode).id !== curMode && MODES.find((x) => x.id === curMode)) curMode = "code";
+  $("modes").innerHTML = MODES.filter((m) => !m.owner || S.owner).map((m) => '<button class="chip '.concat(m.id === curMode ? "on" : "", '" data-mode="').concat(m.id, '">').concat(m.i, " ").concat(m.n, "</button>")).join("");
   $("modes").querySelectorAll(".chip").forEach((b) => b.onclick = () => {
     curMode = b.dataset.mode;
     renderModes();
@@ -2676,7 +2663,8 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   for (const k of keys) {
-    const models = [S.model, ...MODELS.map((x) => x.id).filter((m) => m !== S.model)];
+    const first = S.speed && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+    const models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
     for (const m of models) {
       if (pairOut(k, m)) continue;
       let res = await go(m, k);
@@ -2790,7 +2778,7 @@ async function regen() {
   busy = true;
   setSendStop();
   try {
-    const hist = c.msgs.slice(0, -1).slice(-12);
+    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
     const full = await callGemini(hist, (f) => {
       am.text = f;
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
@@ -2879,7 +2867,7 @@ async function sendMsg() {
   busy = true;
   setSendStop();
   try {
-    const hist = c.msgs.slice(0, -1).slice(-12);
+    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
     const full = await callGemini(hist, (f) => {
       am.text = f;
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
@@ -2945,6 +2933,7 @@ function renderProj() {
   $("projDel").disabled = !pr;
 }
 function openSettings() {
+  $("speedTgl").classList.toggle("on", !!S.speed);
   $("cinstEd").value = S.cinst || "";
   $("memEd").value = (S.mem || []).join("\n");
   renderProj();
@@ -2960,6 +2949,12 @@ function openSettings() {
   $("settings").classList.remove("hidden");
 }
 function bindSettings() {
+  $("speedTgl").onclick = () => {
+    S.speed = !S.speed;
+    save();
+    $("speedTgl").classList.toggle("on", !!S.speed);
+    toast(S.speed ? "⚡ وضع السرعة شغال" : "وضع الجودة: النموذج اللي اخترته");
+  };
   $("cinstEd").onchange = (e) => {
     S.cinst = e.target.value.slice(0, 1500);
     save();
@@ -3047,6 +3042,10 @@ function bindSettings() {
       } catch (e) {
       }
       save();
+      try {
+        renderModes();
+      } catch (e) {
+      }
       $("ownerTgl").classList.remove("on");
       $("ownerBadge").classList.add("hidden");
       $("capFld").classList.add("hidden");
@@ -3620,6 +3619,10 @@ function ownerOn() {
   const c = $("capFld");
   if (c) c.classList.remove("hidden");
   renderUsage();
+  try {
+    renderModes();
+  } catch (e) {
+  }
 }
 function labAuthed() {
   if (labAuth && labAuth.mode === "guest" && Date.now() > labAuth.until) labAuth = null;
@@ -4092,7 +4095,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.8";
+  var VER = "2.9";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4117,16 +4120,6 @@ window.addEventListener("load", () => {
       }
       applyFs2();
     };
-    var ch = $("chat"), tb = document.createElement("button");
-    tb.id = "toBot";
-    tb.textContent = "⬇";
-    document.body.appendChild(tb);
-    tb.onclick = function() {
-      ch.scrollTo({ top: ch.scrollHeight, behavior: "smooth" });
-    };
-    ch.addEventListener("scroll", function() {
-      tb.className = ch.scrollHeight - ch.scrollTop - ch.clientHeight > 240 ? "on" : "";
-    });
   } catch (e) {
   }
   try {
@@ -4191,7 +4184,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.8:\n• 🎯 تعليمات دائمة بتتطبق على كل المحادثات (في الإعدادات)\n• 🧠 ذاكرة: اكتب «افتكر ...» في الشات أو عدّلها من الإعدادات، والتطبيق بيستخدمها في كل رد\n• 📁 مشاريع: كل مشروع له تعليمات خاصة، وتربطه بالمحادثة الحالية\n• ملحوظة: كله متخزن على موبايلك بس";
+        o.textContent = "الجديد في 2.9:\n• 🧪 «مختبر المطور» (للمالك بس بعد الـPIN): كل لغات البرمجة + أمن دفاعي وتعليمي، و24 برومبت جاهز\n• ⚡ وضع السرعة (شغال افتراضياً): نموذج Flash-Lite الأسرع + سياق أقصر؛ تقدر توقفه من الإعدادات للجودة الأعلى\n• الأمن في المختبر: تعليمي ودفاعي ولأنظمتك أنت بس";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
