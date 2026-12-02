@@ -2144,7 +2144,7 @@ function startListen() {
 }
 let voices = [];
 function loadVoices() {
-  voices = speechSynthesis ? speechSynthesis.getVoices() : [];
+  voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
   const ar = voices.filter((v) => v.lang && v.lang.startsWith("ar"));
   $("voiceSel").innerHTML = (ar.length ? ar : voices.slice(0, 20)).map((v) => '<option value="'.concat(v.voiceURI, '" ').concat(v.voiceURI === S.voiceURI ? "selected" : "", ">").concat(v.name, "</option>")).join("") || '<option value="">صوت الجهاز الافتراضي</option>';
 }
