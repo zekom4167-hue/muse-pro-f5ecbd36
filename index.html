@@ -2149,7 +2149,7 @@ button {
     <div class="panel">
       <div class="phd"><b>محادثاتك</b><button class="icobtn" data-close="drawer">✕</button></div>
       <div style="padding:8px 10px 0"><input type="search" id="convQ" placeholder="🔎 ابحث في محادثاتك" style="width:100%"></div>
-      <div class="dr-act"><button id="expOne">⬇️ تصدير المحادثة</button><button id="expAll">💾 نسخة احتياطية</button><button id="impAll">📥 استرجاع</button><input type="file" id="impFile" accept=".json,application/json" class="hidden"></div>
+      <div class="dr-act"><button id="expOne">⬇️ تصدير المحادثة</button><button id="shareConv">📤 مشاركة / PDF</button><button id="expAll">💾 نسخة احتياطية</button><button id="impAll">📥 استرجاع</button><input type="file" id="impFile" accept=".json,application/json" class="hidden"></div>
       <div class="convlist" id="convList"></div>
     </div>
   </div>
@@ -2245,7 +2245,7 @@ button {
   <div id="imgview" class="hidden"><img id="imgviewImg"></div>
   <div class="toast hidden" id="toast"></div>
   <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
-  <input type="file" id="docInput" accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.css,.js,.ts,.py,.java,.dart,.kt,.swift,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.sh,.pdf,.docx" multiple class="hidden">
+  <input type="file" id="docInput" accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.css,.js,.ts,.py,.java,.dart,.kt,.swift,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.sh,.pdf,.docx,.xlsx" multiple class="hidden">
 </div>
 <script>"use strict";
 const LS_KEY = "musepro.v1";
@@ -2473,7 +2473,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools, "</div></div>");
   }).join("");
   bindBubbles(el);
@@ -2511,6 +2511,10 @@ function bindBubbles(root) {
       copyTxt(m.text);
       b.textContent = "اتنسخ ✓";
       setTimeout(() => b.textContent = "📋 نسخ الرد", 1500);
+    }
+    if (b.dataset.act === "share") {
+      const c = curConv();
+      showShare(c.title, [m]);
     }
     if (b.dataset.act === "regen") {
       regen();
@@ -2571,6 +2575,13 @@ function handleFiles(files) {
 }
 function renderPending() {
   $("pending").innerHTML = pendingImgs.map((s, i) => '<div class="pimg"><img src="'.concat(s, '"><button data-i="').concat(i, '">✕</button></div>')).join("") + pendingDocs.map((d, i) => '<div class="pimg pdoc">'.concat(d.loading ? "⏳" : "📄", " ").concat(d.name.length > 18 ? d.name.slice(0, 16) + "…" : d.name, '<button data-d="').concat(i, '">✕</button></div>')).join("");
+  if (pendingDocs.some((d) => !d.loading) && !($("input") && $("input").value.trim())) {
+    $("pending").insertAdjacentHTML("beforeend", '<div class="docact" style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:4px"><button class="chip" data-q="لخّصلي الملف ده بشكل منظم وواضح: الفكرة العامة، أهم النقاط، وأي أرقام أو قرارات مهمة.">📝 لخّص الملف</button><button class="chip" data-q="طلّعلي أهم النقاط والأرقام والتواريخ من الملف ده في قايمة قصيرة.">🔑 أهم النقاط</button><button class="chip" data-q="اسألني 5 أسئلة اختبار على محتوى الملف ده مع الإجابات في الآخر.">❓ اسألني عليه</button></div>');
+    $("pending").querySelectorAll(".docact .chip").forEach((b) => b.onclick = () => {
+      $("input").value = b.dataset.q;
+      sendMsg();
+    });
+  }
   $("pending").querySelectorAll("button[data-i]").forEach((b) => b.onclick = () => {
     pendingImgs.splice(+b.dataset.i, 1);
     renderPending();
@@ -2580,6 +2591,341 @@ function renderPending() {
     renderPending();
   });
 }
+window.__makePdf = async function(title, msgs) {
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  } catch (e) {
+  }
+  var W = 1240, H = 1754, M = 90, LH = 46, FS = 30, F = 'Cairo, "Noto Naskh Arabic", sans-serif';
+  var pages = [], cv, cx, y;
+  function np() {
+    cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    cx = cv.getContext("2d");
+    cx.fillStyle = "#fff";
+    cx.fillRect(0, 0, W, H);
+    cx.fillStyle = "#6d3df0";
+    cx.fillRect(0, 0, W, 10);
+    cx.fillStyle = "#7a7396";
+    cx.font = "22px " + F;
+    cx.direction = "rtl";
+    cx.textAlign = "center";
+    cx.fillText("MUSE PRO — Mr/Mohamed Maged — © جميع الحقوق محفوظة   |   " + (pages.length + 1), W / 2, H - 40);
+    y = M + 10;
+    pages.push(cv);
+  }
+  function wrap(t, font, maxw) {
+    cx.font = font;
+    var out = [], words = String(t).split(/(\s+)/), cur = "";
+    words.forEach(function(w) {
+      var test = cur + w;
+      if (cx.measureText(test).width > maxw && cur.trim()) {
+        out.push(cur.trimEnd());
+        cur = w.trimStart();
+      } else cur = test;
+    });
+    if (cur.trim() || !out.length) out.push(cur.trimEnd());
+    return out;
+  }
+  function line(text, opt) {
+    opt = opt || {};
+    var font = (opt.bold ? "700 " : "400 ") + (opt.fs || FS) + "px " + (opt.mono ? "monospace" : F);
+    var ls = wrap(text, font, W - 2 * M);
+    ls.forEach(function(l) {
+      if (y + LH > H - 90) np();
+      cx.font = font;
+      cx.fillStyle = opt.color || "#1b1736";
+      if (opt.mono) {
+        cx.direction = "ltr";
+        cx.textAlign = "left";
+        cx.fillText(l, M, y + 30);
+      } else {
+        cx.direction = "rtl";
+        cx.textAlign = "right";
+        cx.fillText(l, W - M, y + 30);
+      }
+      y += opt.lh || LH;
+    });
+  }
+  np();
+  line(title || "MUSE PRO", { bold: true, fs: 40, lh: 62, color: "#4c1d95" });
+  y += 6;
+  var inCode = false;
+  msgs.forEach(function(m) {
+    y += 14;
+    line(m.role === "user" ? "أنت" : "MUSE PRO", { bold: true, fs: 26, color: m.role === "user" ? "#6d3df0" : "#0f9f74", lh: 40 });
+    String(m.text || "").split("\n").forEach(function(raw) {
+      if (/^```/.test(raw.trim())) {
+        inCode = !inCode;
+        return;
+      }
+      if (inCode) {
+        line(raw.slice(0, 120), { mono: true, fs: 24, lh: 36, color: "#333" });
+        return;
+      }
+      var t = raw.replace(/^#{1,6}\s*/, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^\s*[-*]\s+/, "• ");
+      if (!t.trim()) {
+        y += 14;
+        return;
+      }
+      line(t);
+    });
+    y += 10;
+    cx.strokeStyle = "#e4def8";
+    cx.lineWidth = 2;
+    cx.beginPath();
+    cx.moveTo(M, y);
+    cx.lineTo(W - M, y);
+    cx.stroke();
+    y += 10;
+  });
+  var jpgs = await Promise.all(pages.map(function(c) {
+    return new Promise(function(r) {
+      c.toBlob(function(b2) {
+        b2.arrayBuffer().then(function(a) {
+          r(new Uint8Array(a));
+        });
+      }, "image/jpeg", 0.85);
+    });
+  }));
+  var parts = [], offs = [], len = 0, enc = new TextEncoder();
+  function put(x) {
+    var u = typeof x === "string" ? enc.encode(x) : x;
+    parts.push(u);
+    len += u.length;
+  }
+  function obj(n2, body) {
+    offs[n2] = len;
+    put(n2 + " 0 obj\n");
+    put(body);
+    put("\nendobj\n");
+  }
+  put("%PDF-1.4\n");
+  var n = jpgs.length, kids = [];
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  for (var i = 0; i < n; i++) kids.push(5 + i * 3 + " 0 R");
+  obj(2, "<< /Type /Pages /Count " + n + " /Kids [" + kids.join(" ") + "] >>");
+  obj(3, "<< /Title (MUSE PRO) /Producer (MUSE PRO - Mohamed Maged) >>");
+  for (var i = 0; i < n; i++) {
+    var b = 5 + i * 3;
+    offs[b] = len;
+    put(b + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im" + i + " " + (b + 1) + " 0 R >> >> /Contents " + (b + 2) + " 0 R >>\nendobj\n");
+    offs[b + 1] = len;
+    put(b + 1 + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + W + " /Height " + H + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpgs[i].length + " >>\nstream\n");
+    put(jpgs[i]);
+    put("\nendstream\nendobj\n");
+    var cs = "q 595 0 0 842 0 0 cm /Im" + i + " Do Q";
+    offs[b + 2] = len;
+    put(b + 2 + " 0 obj\n<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream\nendobj\n");
+  }
+  var xr = len, total = 5 + n * 3;
+  put("xref\n0 " + total + "\n0000000000 65535 f \n");
+  for (var k = 1; k < total; k++) {
+    var o = offs[k];
+    put(o !== void 0 ? String(o).padStart(10, "0") + " 00000 n \n" : "0000000000 65535 f \n");
+  }
+  put("trailer\n<< /Size " + total + " /Root 1 0 R /Info 3 0 R >>\nstartxref\n" + xr + "\n%%EOF");
+  return { blob: new Blob(parts, { type: "application/pdf" }), pages: n };
+};
+async function shareBlob(name, blob) {
+  try {
+    var f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: name });
+      return "shared";
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return "cancel";
+  }
+  try {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 4e3);
+    return "saved";
+  } catch (e) {
+    return "fail";
+  }
+}
+function plainText(t) {
+  return String(t || "").replace(/```[a-z]*\n?/gi, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/`([^`]+)`/g, "$1");
+}
+function showShare(title, msgs) {
+  var old = document.getElementById("shareBox");
+  if (old) old.remove();
+  var txt = msgs.map(function(m) {
+    return m.text || "";
+  }).join("\n\n");
+  var o = document.createElement("div");
+  o.id = "shareBox";
+  o.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit";
+  o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px 24px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>مشاركة وتصدير</b><button id="shX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div><div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div>';
+  document.body.appendChild(o);
+  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  var g = o.querySelector("#shG");
+  items.forEach(function(it) {
+    var b = document.createElement("button");
+    b.textContent = it[1];
+    b.dataset.k = it[0];
+    b.style.cssText = "border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:14px;padding:14px 8px;font-family:inherit;font-size:15px;cursor:pointer";
+    g.appendChild(b);
+    b.onclick = async function() {
+      var base = "MUSE-PRO-" + String(title || "chat").replace(/[^\w\u0600-\u06FF]+/g, "-").slice(0, 30);
+      var r;
+      if (it[0] === "wa") {
+        var t = plainText(txt);
+        if (t.length > 3e3) t = t.slice(0, 3e3) + "…";
+        window.__lastShare = "wa:" + t.length;
+        try {
+          window.open("https://wa.me/?text=" + encodeURIComponent(t + "\n\n— MUSE PRO"), "_blank");
+        } catch (e) {
+        }
+        toast("فتحت واتساب");
+        o.remove();
+        return;
+      }
+      if (it[0] === "copy") {
+        try {
+          await navigator.clipboard.writeText(plainText(txt));
+          toast("اتنسخ ✅");
+        } catch (e) {
+          toast("معرفتش أنسخ");
+        }
+        o.remove();
+        return;
+      }
+      if (it[0] === "md") {
+        r = await shareBlob(base + ".md", new Blob([txt], { type: "text/markdown" }));
+      }
+      if (it[0] === "txt") {
+        r = await shareBlob(base + ".txt", new Blob([plainText(txt)], { type: "text/plain" }));
+      }
+      if (it[0] === "pdf") {
+        b.textContent = "⏳ بجهّز الـPDF…";
+        try {
+          var p = await window.__makePdf(title, msgs);
+          r = await shareBlob(base + ".pdf", p.blob);
+          window.__lastShare = "pdf:" + p.pages;
+        } catch (e) {
+          r = "fail";
+        }
+      }
+      toast(r === "shared" ? "تم ✅" : r === "saved" ? "اتحفظ/اتنزّل ✅" : r === "cancel" ? "اتلغى" : "معرفتش أجهّز الملف");
+      o.remove();
+    };
+  });
+  o.querySelector("#shX").onclick = function() {
+    o.remove();
+  };
+  o.onclick = function(e) {
+    if (e.target === o) o.remove();
+  };
+}
+window.__showShare = showShare;
+async function inflateRaw(u8) {
+  var ds = new DecompressionStream("deflate-raw");
+  var w = ds.writable.getWriter();
+  w.write(u8);
+  w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+async function readXlsx(buf) {
+  var u = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  var e = -1;
+  for (var i = u.length - 22; i >= Math.max(0, u.length - 7e4); i--) {
+    if (dv.getUint32(i, true) === 101010256) {
+      e = i;
+      break;
+    }
+  }
+  if (e < 0) throw new Error("zip");
+  var n = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true), files = {};
+  for (var k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 33639248) break;
+    var meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true), name = td.decode(u.subarray(p + 46, p + 46 + nl));
+    files[name] = { meth, csz, off };
+    p += 46 + nl + el + cl;
+  }
+  async function get(name2) {
+    var f = files[name2];
+    if (!f) return null;
+    var lo = f.off, l2 = dv.getUint16(lo + 26, true), e2 = dv.getUint16(lo + 28, true), st = lo + 30 + l2 + e2, data = u.subarray(st, st + f.csz);
+    var out2 = f.meth === 0 ? data : await inflateRaw(data);
+    return td.decode(out2);
+  }
+  var dp = new DOMParser();
+  function xml(s2) {
+    return dp.parseFromString(s2, "application/xml");
+  }
+  var ss = [];
+  var sst = await get("xl/sharedStrings.xml");
+  if (sst) {
+    xml(sst).querySelectorAll("si").forEach(function(si) {
+      ss.push([].map.call(si.querySelectorAll("t"), function(t) {
+        return t.textContent;
+      }).join(""));
+    });
+  }
+  var wb = xml(await get("xl/workbook.xml") || "<a/>");
+  var names = [].map.call(wb.querySelectorAll("sheet"), function(s2) {
+    return s2.getAttribute("name");
+  });
+  function col(r) {
+    var m = /^([A-Z]+)/.exec(r || "");
+    if (!m) return 0;
+    var c = 0;
+    for (var i2 = 0; i2 < m[1].length; i2++) c = c * 26 + m[1].charCodeAt(i2) - 64;
+    return c - 1;
+  }
+  var out = "", sheets = Math.min(names.length || 1, 4);
+  for (var s = 1; s <= sheets; s++) {
+    var sx = await get("xl/worksheets/sheet" + s + ".xml");
+    if (!sx) continue;
+    var d = xml(sx), rows = d.querySelectorAll("sheetData > row"), lines = [], total = rows.length;
+    for (var ri = 0; ri < rows.length && ri < 800; ri++) {
+      var cells = [];
+      rows[ri].querySelectorAll("c").forEach(function(c) {
+        var t = c.getAttribute("t"), v = c.querySelector("v"), val = "";
+        if (t === "s" && v) val = ss[+v.textContent] || "";
+        else if (t === "inlineStr") val = [].map.call(c.querySelectorAll("t"), function(x) {
+          return x.textContent;
+        }).join("");
+        else if (v) val = v.textContent;
+        cells[col(c.getAttribute("r"))] = String(val).replace(/[\r\n,]+/g, " ");
+      });
+      var a = [];
+      for (var q = 0; q < cells.length; q++) a.push(cells[q] || "");
+      lines.push(a.join(","));
+    }
+    out += "\n## ورقة: " + (names[s - 1] || "Sheet" + s) + " (" + total + " صف" + (total > 800 ? " — أول 800 بس" : "") + ")\n" + lines.join("\n") + "\n";
+  }
+  return out;
+}
+window.__readXlsx = readXlsx;
+async function pdfScanToImages(pdf, maxp) {
+  var n = 0;
+  for (var p = 1; p <= Math.min(pdf.numPages, maxp); p++) {
+    var pg = await pdf.getPage(p), vp = pg.getViewport({ scale: 1.5 }), cv = document.createElement("canvas");
+    cv.width = vp.width;
+    cv.height = vp.height;
+    await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+    pendingImgs.push(cv.toDataURL("image/jpeg", 0.8));
+    n++;
+  }
+  renderPending();
+  return n;
+}
+window.__docChips = function() {
+  return pendingDocs.some(function(d) {
+    return !d.loading;
+  });
+};
 let pendingDocs = [];
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -2597,7 +2943,7 @@ function loadScript(src) {
 async function extractDoc(f) {
   const name = f.name, ext = (name.split(".").pop() || "").toLowerCase();
   if (/^(txt|md|csv|json|log|xml|yaml|yml|html|css|js|ts|py|java|dart|kt|swift|c|cpp|cs|php|rb|go|rs|sql|sh)$/.test(ext)) {
-    return (await f.text()).slice(0, 4e4);
+    return (await f.text()).slice(0, 9e4);
   }
   if (ext === "pdf") {
     try {
@@ -2609,15 +2955,19 @@ async function extractDoc(f) {
     const buf = await f.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
     let out = "";
-    const pages = Math.min(pdf.numPages, 30);
+    const pages = Math.min(pdf.numPages, 60);
     for (let p = 1; p <= pages; p++) {
       const pg = await pdf.getPage(p);
       const tc = await pg.getTextContent();
       out += "\n--- صفحة " + p + " ---\n" + tc.items.map((i) => i.str).join(" ");
-      if (out.length > 4e4) break;
+      if (out.length > 9e4) break;
     }
     if (pdf.numPages > pages) out += "\n(تم قراءة أول " + pages + " صفحة من " + pdf.numPages + ")";
-    return out.slice(0, 4e4);
+    if (out.replace(/--- صفحة \d+ ---|\s/g, "").length < 30) {
+      const k = await pdfScanToImages(pdf, 4);
+      return "[PDF ممسوح ضوئياً بدون نص: اتحوّل أول " + k + " صفحة لصور والمساعد هيقراها بالنظر. الدقة على الخط اليدوي أو الصور الضعيفة مش مضمونة.]";
+    }
+    return out.slice(0, 9e4);
   }
   if (ext === "docx") {
     try {
@@ -2627,14 +2977,17 @@ async function extractDoc(f) {
     }
     const buf = await f.arrayBuffer();
     const r = await mammoth.extractRawText({ arrayBuffer: buf });
-    return (r.value || "").slice(0, 4e4);
+    return (r.value || "").slice(0, 9e4);
+  }
+  if (ext === "xlsx") {
+    return (await readXlsx(await f.arrayBuffer())).slice(0, 9e4);
   }
   return null;
 }
 async function handleDocFiles(files) {
-  for (const f of [...files].slice(0, 2)) {
-    if (f.size > 8 * 1024 * 1024) {
-      toast('الملف "' + f.name + '" كبير أوي — الحد 8 ميجا');
+  for (const f of [...files].slice(0, 3)) {
+    if (f.size > 15 * 1024 * 1024) {
+      toast('الملف "' + f.name + '" كبير أوي — الحد 15 ميجا');
       continue;
     }
     const tmp = { name: f.name, text: "", loading: true };
@@ -2644,7 +2997,7 @@ async function handleDocFiles(files) {
       const t = await extractDoc(f);
       if (t === null) {
         pendingDocs = pendingDocs.filter((d) => d !== tmp);
-        toast("نوع الملف ده لسه مش مدعوم — PDF أو Word أو نصوص بس (الفيديو مش متاح في النسخة المجانية)");
+        toast("نوع الملف ده لسه مش مدعوم — PDF أو Word أو Excel (xlsx) أو نصوص بس (الفيديو مش متاح في النسخة المجانية)");
       } else if (!t.trim()) {
         pendingDocs = pendingDocs.filter((d) => d !== tmp);
         toast('مقدرتش أطلع نص من "' + f.name + '" — ممكن يكون سكان/صور بس');
@@ -4696,6 +5049,11 @@ function bindStage1() {
     const r = await shareOrCopy("MUSE-PRO-" + (c.title || "chat").replace(/[^\w\u0600-\u06FF]+/g, "-").slice(0, 30) + ".md", convText(c), "text/markdown");
     toast(r === "copied" ? "اتنسخت المحادثة — الصقها في أي مكان ✅" : r === "shared" ? "تم ✅" : r === "cancel" ? "اتلغى" : "اتحفظت ✅");
   };
+  $("shareConv").onclick = () => {
+    const c = curConv();
+    if (!c || !c.msgs.length) return toast("مفيش محادثة تتصدّر");
+    showShare(c.title, c.msgs.filter((m) => m.text));
+  };
   $("expAll").onclick = async () => {
     const data = JSON.stringify({ app: "MUSE PRO", v: 1, at: Date.now(), convs: S.convs }, null, 1);
     const r = await shareOrCopy("MUSE-PRO-backup.json", data, "application/json");
@@ -4812,7 +5170,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.2";
+  var VER = "4.3";
   function $(i) {
     return document.getElementById(i);
   }
@@ -5011,7 +5369,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.2:\n• 🗂 تنظيم المحادثات: تثبيت 📌، مفضلة ⭐، تغيير الاسم ✏️، مجلدات 🗂 مع فلتر سريع، والمحادثات المثبتة بتطلع فوق.\n• ↩ التراجع عن المسح: أي محادثة تتمسح بالغلط ترجعها خلال ٧ ثواني.\n• ☀️ ثيم فاتح + 🌓 تلقائي (فاتح بالنهار من ٧ص لـ٦م، وداكن بالليل).\n• 👋 جولة تعريفية أول مرة بتفتح التطبيق (وتقدر تعيدها من الإعدادات).\n• اتجربت كلها في متصفح تجريبي؛ لسه ما اتجربتش على موبايلك الفعلي.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.3:\n• 📤 زر «شارك» تحت كل رد: واتساب، نسخ، ملف PDF، Markdown أو نص.\n• 📕 تصدير المحادثة كلها PDF (بالعربي سليم، لكنه صور مش نص قابل للتحديد).\n• 📊 ملفات Excel (xlsx) بتتقرا كجداول، والـCSV زي ما هو.\n• 📄 PDF لحد 60 صفحة وملفات لحد 15 ميجا، والـPDF الممسوح ضوئياً بيتحوّل لصور ويتقرا بالنظر.\n• 📝 أزرار سريعة بعد رفع ملف: لخّص، أهم النقاط، اسألني عليه.\n• اتجربت في متصفح تجريبي؛ مشاركة الملفات على موبايلك الفعلي لسه ما اتجربتش.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
