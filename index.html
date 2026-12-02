@@ -2953,8 +2953,52 @@ async function callGemini(msgs, onTok, opts) {
   if (sawDay) throw { kind: "quota" };
   throw { kind: "key" };
 }
+async function regen() {
+  const c = curConv();
+  if (!c || busy) return;
+  while (c.msgs.length && c.msgs[c.msgs.length - 1].role === "ai") c.msgs.pop();
+  if (!c.msgs.length) return;
+  const am = { role: "ai", text: "", ts: Date.now() };
+  c.msgs.push(am);
+  save();
+  renderChat();
+  busy = true;
+  setSendStop();
+  try {
+    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
+    const lu = hist.length ? hist[hist.length - 1] : null;
+    const imgm2 = lu && lu.role === "user" && String(lu.text || "").match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
+    const full = imgm2 ? await genImage(am, imgm2[1]) : await callGemini(hist, (f) => {
+      am.text = f;
+      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+      const last = bubs[bubs.length - 1];
+      if (last) {
+        last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
+        $("chat").scrollTop = $("chat").scrollHeight;
+      }
+    }, { onSources: (sr) => {
+      am.src = sr;
+    }, onStatus: (t) => {
+      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+      const last = bubs[bubs.length - 1];
+      if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
+    } });
+    am.text = full;
+    bumpUsage();
+    if (S.voiceReply) speak(full);
+  } catch (e) {
+    am.text = errText(e);
+    am.err = e.kind !== "abort";
+  }
+  busy = false;
+  resetSend();
+  save();
+  renderChat();
+}
 let busy = false;
 let aborter = null;
+window.__curConv = () => curConv();
+window.__regen = () => regen();
 async function deepResearch(am, q) {
   const upd = (t) => {
     const bubs = $("chat").querySelectorAll(".msg.ai .bub");
@@ -3001,6 +3045,108 @@ async function deepResearch(am, q) {
     }
   }, { noTools: true });
 }
+function toDataUrl(blob) {
+  return new Promise(async (res) => {
+    try {
+      const bm = await createImageBitmap(blob);
+      const sc = Math.min(1, 640 / Math.max(bm.width, bm.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(bm.width * sc));
+      cv.height = Math.max(1, Math.round(bm.height * sc));
+      cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height);
+      res(cv.toDataURL("image/jpeg", 0.85));
+    } catch (e) {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => res(null);
+      fr.readAsDataURL(blob);
+    }
+  });
+}
+const IMGST = "musepro.imgroute";
+function imgState() {
+  try {
+    const x = JSON.parse(localStorage.getItem(IMGST)) || {};
+    return x.day === quotaDay() ? x : { day: quotaDay() };
+  } catch (e) {
+    return { day: quotaDay() };
+  }
+}
+function setImgState(x) {
+  try {
+    localStorage.setItem(IMGST, JSON.stringify(x));
+  } catch (e) {
+  }
+}
+async function geminiImage(prompt, key) {
+  const st = imgState();
+  if (st.gfail) return null;
+  try {
+    let list = st.models;
+    if (!list) {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key));
+      if (!r.ok) {
+        st.gfail = 1;
+        setImgState(st);
+        return null;
+      }
+      const j = await r.json();
+      list = (j.models || []).filter((m) => /image/i.test(m.name) && !/imagen/i.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).slice(0, 2);
+      st.models = list;
+      setImgState(st);
+    }
+    for (const m of list) {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const ps = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
+      const im = ps.find((x) => x.inlineData && /^image\//.test(x.inlineData.mimeType || ""));
+      if (im) {
+        const b = await (await fetch("data:" + im.inlineData.mimeType + ";base64," + im.inlineData.data)).blob();
+        const d = await toDataUrl(b);
+        if (d) return { url: d, src: "Gemini (" + m + ")" };
+      }
+    }
+  } catch (e) {
+  }
+  st.gfail = 1;
+  setImgState(st);
+  return null;
+}
+async function pollImage(prompt, onWait) {
+  for (let a = 0; a < 3; a++) {
+    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 1e6);
+    let err = null;
+    try {
+      const r = await fetch(url);
+      const ct = r.headers.get("content-type") || "";
+      if (r.ok && /^image\//.test(ct)) {
+        const b = await r.blob();
+        if (b.size > 4e3) {
+          const d = await toDataUrl(b);
+          if (d) return { url: d, src: "Pollinations" };
+        }
+        err = { msg: "busy" };
+      } else {
+        let j = null;
+        try {
+          j = await r.json();
+        } catch (e) {
+        }
+        err = { msg: j && j.error && j.error.message || "HTTP " + r.status };
+      }
+    } catch (e) {
+      err = { msg: "net" };
+    }
+    const mm = String(err.msg).match(/retry after (\d+)s/i);
+    if (a < 2) {
+      const w = Math.min(60, (mm ? parseInt(mm[1]) : 8) + 2);
+      onWait(w);
+      await new Promise((r) => setTimeout(r, window.__IMGWAIT != null ? window.__IMGWAIT : w * 1e3));
+    } else return { fail: err.msg };
+  }
+  return { fail: "x" };
+}
 async function genImage(am, q) {
   const upd = (t) => {
     const bubs = $("chat").querySelectorAll(".msg.ai .bub");
@@ -3015,54 +3161,36 @@ async function genImage(am, q) {
   } catch (e) {
     if (e && e.kind === "abort") throw e;
   }
-  const seed = Math.floor(Math.random() * 1e6);
-  am.genimg = "https://image.pollinations.ai/prompt/" + encodeURIComponent(en) + "?width=768&height=768&nologo=true&seed=" + seed;
-  am.text = "🎨 الصورة اللي طلبتها جاهزة (من خدمة مجانية خارجية. لو ظهرت صورة مكتوب عليها Busy يبقى الخدمة مزحومة: دوس ↻ إعادة). الوصف اللي اتولدت منه: «" + en + "»";
+  upd("🎨 بولّد الصورة…");
+  let res = await geminiImage(en, S.key);
+  if (!res) {
+    res = await pollImage(en, (w) => upd("الخدمة المجانية مزحومة… بحاول تاني بعد " + w + " ثانية"));
+  }
+  if (res.fail) {
+    am.err = true;
+    am.text = "⚠️ معرفتش أولّد الصورة دلوقتي. الخدمة المجانية للصور بتسمح بصورة كل ~45 ثانية وبتتزحم. دوس «حاول تاني» بعد دقيقة.";
+    return am.text;
+  }
+  am.err = false;
+  am.genimg = res.url;
+  am.text = "🎨 الصورة جاهزة (المصدر: " + res.src + "). الوصف اللي اتولدت منه: «" + en + "»";
+  try {
+    const all = [];
+    S.convs.forEach((cc) => cc.msgs.forEach((x) => {
+      if (x.genimg && x.genimg.startsWith("data:")) all.push(x);
+    }));
+    if (all.length > 10) all.slice(0, all.length - 10).forEach((x) => {
+      x.genimg = "";
+    });
+  } catch (e) {
+  }
   return am.text;
 }
-async function regen() {
-  const c = curConv();
-  if (!c || busy) return;
-  while (c.msgs.length && c.msgs[c.msgs.length - 1].role === "ai") c.msgs.pop();
-  if (!c.msgs.length) return;
-  const am = { role: "ai", text: "", ts: Date.now() };
-  c.msgs.push(am);
-  save();
-  renderChat();
-  busy = true;
-  setSendStop();
-  try {
-    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
-    const lu = hist.length ? hist[hist.length - 1] : null;
-    const imgm2 = lu && lu.role === "user" && String(lu.text || "").match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
-    const full = imgm2 ? await genImage(am, imgm2[1]) : await callGemini(hist, (f) => {
-      am.text = f;
-      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
-      const last = bubs[bubs.length - 1];
-      if (last) {
-        last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
-        $("chat").scrollTop = $("chat").scrollHeight;
-      }
-    }, { onSources: (sr) => {
-      am.src = sr;
-    }, onStatus: (t) => {
-      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
-      const last = bubs[bubs.length - 1];
-      if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
-    } });
-    am.text = full;
-    bumpUsage();
-    if (S.voiceReply) speak(full);
-  } catch (e) {
-    am.text = errText(e);
-    am.err = e.kind !== "abort";
-  }
-  busy = false;
-  resetSend();
-  save();
-  renderChat();
-}
 function errText(e) {
+  try {
+    window.__lastErr = (e && e.kind || "?") + (e && e.status ? ":" + e.status : "") + " @" + (/* @__PURE__ */ new Date()).toISOString().slice(11, 19);
+  } catch (x) {
+  }
   if (e.kind === "abort") return "⏹ وقفت التوليد.";
   if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج أعاد المحاولة لوحده — استنى دقيقة وابعت تاني.";
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
@@ -3130,6 +3258,14 @@ async function sendMsg() {
       renderChat();
       return;
     }
+  }
+  if (navigator.onLine === false) {
+    am.text = "📡 مفيش نت دلوقتي. رسالتك محفوظة وهتتبعت لوحدها أول ما النت يرجع.";
+    am.err = true;
+    am.offq = true;
+    save();
+    renderChat();
+    return;
   }
   busy = true;
   setSendStop();
@@ -3218,6 +3354,28 @@ function openSettings() {
   loadVoices();
   $("settings").classList.remove("hidden");
 }
+function nextResetText() {
+  try {
+    const f = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+    const d0 = f(Date.now());
+    for (let m = 1; m <= 1500; m++) {
+      const t = Date.now() + m * 6e4;
+      if (f(t) !== d0) return new Date(t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    }
+  } catch (e) {
+  }
+  return "—";
+}
+function keyHealthText() {
+  const ks = [S.key, ...S.extraKeys || []].filter(Boolean);
+  if (!ks.length) return "مفيش مفاتيح.";
+  return ks.map((k, i) => {
+    const bad = keyBad(k);
+    const outs = MODELS.filter((m) => pairOut(k, m.id)).map((m) => m.label.split("—")[0].trim());
+    return (i ? "مفتاح احتياطي " : "المفتاح الأساسي ") + "…" + k.slice(-4) + ": " + (bad ? "❌ مش شغال (اتأكد منه)" : outs.length === MODELS.length ? "⛔ كل النماذج خلصت حصة النهاردة" : outs.length ? "⚠️ خلصت: " + outs.join("، ") : "✅ شغال");
+  }).join("\n") + "\n\nالحصة بتتجدد الساعة " + nextResetText() + " تقريباً (توقيت جوجل). عدد الرسايل النهاردة: " + usedToday();
+}
+window.__keyHealth = keyHealthText;
 function bindSettings() {
   $("deepBtn").classList.toggle("on", !!S.deep);
   $("deepBtn").onclick = () => {
@@ -4392,7 +4550,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "4.0";
+  var VER = "4.1";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4430,8 +4588,13 @@ window.addEventListener("load", () => {
     document.body.appendChild(bar);
     window.addEventListener("online", function() {
       try {
-        var c = document.querySelector(".errbtn");
-        if (c && typeof toast === "function") toast("📡 النت رجع. دوس «حاول تاني»");
+        var cv = window.__curConv && window.__curConv();
+        var lm = cv && cv.msgs[cv.msgs.length - 1];
+        if (lm && lm.offq) {
+          lm.offq = false;
+          toast("📡 النت رجع. برسل رسالتك…");
+          window.__regen();
+        } else if (document.querySelector(".errbtn")) toast("📡 النت رجع. دوس «حاول تاني»");
       } catch (e) {
       }
     });
@@ -4463,11 +4626,18 @@ window.addEventListener("load", () => {
       let integText2 = function(r) {
         var m = { ok: "✅ سليم: ملف التطبيق مطابق للنسخة الرسمية " + (r.off ? r.off.v : "") + " وبيانات المالك موجودة.", old: "ℹ️ نسخة رسمية أقدم من الحالية. حدّث من الرابط الرسمي.", mod: "⚠️ الملف مش مطابق لأي نسخة رسمية معروفة (أو بيانات المالك ناقصة). لو انت ما عدّلتهوش، نزّل التطبيق من الرابط الرسمي بس.", fake: "⚠️ التطبيق ده شغال من عنوان مش رسمي (" + location.host + "). ممكن يكون نسخة مقلدة. استخدم الرابط الرسمي بس.", unk: "ℹ️ مقدرتش أتحقق دلوقتي (محتاج نت، أو الجهاز بيمنع القراءة). مش معناها إن في مشكلة." };
         return m[r.state] + "\n\nملحوظة صريحة: الفحص ده بيكشف النسخ المقلدة والمعدّلة بالغلط، لكن مش بيمنع مخترق محترف يعدّل الفحص نفسه. الضمان الحقيقي هو الرابط الرسمي وتوقيع التطبيق.";
+      }, showOut2 = function(t) {
+        var o = $("diagOut");
+        o.style.display = "block";
+        o.style.direction = "rtl";
+        o.style.textAlign = "right";
+        o.style.fontFamily = "inherit";
+        o.textContent = t;
       };
-      var integText = integText2;
+      var integText = integText2, showOut = showOut2;
       var a = document.createElement("div");
       a.id = "aboutBox";
-      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><div id="diagOut"></div>';
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><div id="diagOut"></div>';
       box.appendChild(a);
       var OFFU = "https://zekom4167-hue.github.io/muse-pro-f5ecbd36/";
       async function sha(buf) {
@@ -4501,6 +4671,45 @@ window.addEventListener("load", () => {
         else r.state = "mod";
         if (!r.credit && r.state === "ok") r.state = "mod";
         return r;
+      };
+      $("keyBtn").onclick = function() {
+        showOut2(window.__keyHealth());
+      };
+      window.__report = async function() {
+        var S2 = {};
+        try {
+          S2 = JSON.parse(localStorage.getItem("musepro.v1")) || {};
+        } catch (e) {
+        }
+        var ig = "?";
+        try {
+          ig = (await window.__integ()).state;
+        } catch (e) {
+        }
+        var sz = 0;
+        try {
+          for (var k in localStorage) sz += (localStorage[k] || "").length;
+        } catch (e) {
+        }
+        return ["MUSE PRO تقرير مشكلة (بدون مفاتيح ولا رسايل)", "النسخة: " + VER, "الوقت: " + (/* @__PURE__ */ new Date()).toISOString(), "المتصفح: " + navigator.userAgent, "أونلاين: " + navigator.onLine, "النموذج: " + S2.model, "سرعة/بحث/كود/معمّق: " + [S2.speed, S2.web, S2.exec, S2.deep].join("/"), "ثيم: " + (S2.theme || "default"), "عدد المفاتيح: " + (1 + (S2.extraKeys || []).length), "عدد المحادثات: " + (S2.convs || []).length, "حجم التخزين المحلي: " + Math.round(sz / 1024) + " KB", "آخر خطأ: " + (window.__lastErr || "مفيش"), "سلامة التطبيق: " + ig, "speechSynthesis: " + !!window.speechSynthesis, "SpeechRecognition: " + !!(window.SpeechRecognition || window.webkitSpeechRecognition), "جسر أندرويد: " + !!window.Android, "الشاشة: " + innerWidth + "x" + innerHeight + " @" + devicePixelRatio].join("\n");
+      };
+      $("repBtn").onclick = async function() {
+        showOut2("بجهّز التقرير…");
+        var t = await window.__report();
+        showOut2(t + "\n\n(اتنسخ. ابعته لمحمد بالواتساب)");
+        try {
+          await navigator.clipboard.writeText(t);
+        } catch (e) {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = t;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          } catch (x) {
+          }
+        }
       };
       $("integBtn").onclick = async function() {
         var o = $("diagOut");
@@ -4540,7 +4749,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.0:\n• 🔬 بحث معمّق: تخطيط + 3 عمليات بحث + تقرير بمصادر (حوالي 5 طلبات للسؤال)\n• 🎨 توليد صور: اكتب «ارسم ...» (خدمة مجانية خارجية)\n• ⏱ مهلة ذكية: لو جوجل اتأخرت 45 ثانية بيحوّل لنموذج تاني لوحده\n• 🎨 5 ثيمات في الإعدادات\n• دمج زرارين حجم الخط في زرار Aa واحد\n• (من 3.1) تشغيل كود، مساعد التطبيق، فحص السلامة";
+        o.textContent = "الجديد في 4.1:\n• 🎨 مسار صور أقوى: بيجرب نموذج صور جوجل لو مفتاحك بيسمح، وبعدين الخدمة المجانية مع إعادة محاولة تلقائية، والصورة بتتحفظ جوه الشات\n• 📡 رسالة وانت أوفلاين بتتحفظ وتتبعت لوحدها لما النت يرجع\n• 🔑 «حالة المفاتيح»: مين خلص حصة وإمتى بتتجدد\n• 📋 «تقرير مشكلة»: بيجهز معلومات فنية بدون مفاتيح ولا رسايل تبعتها لمحمد";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
