@@ -32,6 +32,105 @@
     };
   } catch (e) {
   }
+  try {
+    var A = window.Android;
+    if (A && A.hasTts && !window.speechSynthesis) {
+      var cur = null, seq = 0, vs = [{ name: "صوت أندرويد (بيشتغل بدون نت)", lang: "ar-EG", voiceURI: "android-tts", localService: true, default: true }];
+      window.SpeechSynthesisUtterance = function(t) {
+        this.text = t;
+        this.lang = "ar-EG";
+        this.voice = null;
+        this.onend = null;
+        this.onerror = null;
+      };
+      window.__ttsEnd = function(id, ok) {
+        if (!cur || cur.id !== id) return;
+        var u = cur.u;
+        cur = null;
+        ss.speaking = false;
+        try {
+          if (ok) {
+            u.onend && u.onend({});
+          } else {
+            u.onerror && u.onerror({});
+          }
+        } catch (e) {
+        }
+      };
+      var ss = {
+        speaking: false,
+        pending: false,
+        paused: false,
+        onvoiceschanged: null,
+        getVoices: function() {
+          return vs;
+        },
+        cancel: function() {
+          if (cur) {
+            cur = null;
+            try {
+              A.stopSpeak();
+            } catch (e) {
+            }
+          }
+          ss.speaking = false;
+        },
+        speak: function(u) {
+          var id = ++seq;
+          cur = { id, u };
+          ss.speaking = true;
+          try {
+            A.speak(String(u.text || ""), u.lang || "ar-EG", id);
+          } catch (e) {
+            window.__ttsEnd(id, false);
+          }
+        }
+      };
+      window.speechSynthesis = ss;
+    }
+    if (A && A.hasStt && A.hasStt() && !window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      var rc = null;
+      var SR = function() {
+        this.lang = "ar-EG";
+        this.interimResults = false;
+        this.continuous = false;
+        this.onresult = null;
+        this.onend = null;
+        this.onerror = null;
+      };
+      SR.prototype.start = function() {
+        rc = this;
+        try {
+          A.listen(this.lang || "ar-EG");
+        } catch (e) {
+          window.__sttResult(null, "unsupported");
+        }
+      };
+      SR.prototype.stop = function() {
+      };
+      SR.prototype.abort = function() {
+      };
+      window.__sttResult = function(text, err) {
+        var r = rc;
+        rc = null;
+        if (!r) return;
+        try {
+          if (text) {
+            var it = [{ transcript: text, confidence: 1 }];
+            it.isFinal = true;
+            r.onresult && r.onresult({ results: [it], resultIndex: 0 });
+          } else if (err && err !== "cancel") {
+            r.onerror && r.onerror({ error: err === "unsupported" ? "service-not-allowed" : err });
+          }
+          r.onend && r.onend();
+        } catch (e) {
+        }
+      };
+      window.SpeechRecognition = SR;
+      window.webkitSpeechRecognition = SR;
+    }
+  } catch (e) {
+  }
   var shown = false;
   function show(msg) {
     if (shown) return;
@@ -3416,7 +3515,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.2";
+  var VER = "2.3";
   function $(i) {
     return document.getElementById(i);
   }
@@ -3482,7 +3581,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.2:\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
+        o.textContent = "الجديد في 2.3:\n• صوت الرد بصوت الجهاز نفسه (شغال بدون نت لو الصوت العربي منزل)\n• الإدخال الصوتي والمكالمة الصوتية عن طريق خدمة جوجل في الموبايل\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
