@@ -1,4 +1,4 @@
-const CACHE='musepro-v16';
+const CACHE='musepro-v17';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./fonts/cairo-local.css','./fonts/cairo-0.woff2','./fonts/cairo-1.woff2','./fonts/cairo-2.woff2','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/mammoth.browser.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(

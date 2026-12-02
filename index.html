@@ -901,6 +901,22 @@ button {
 .toolrow .sp {
   flex: 1;
 }
+@media (max-width: 430px) {
+  .toolrow {
+    gap: 5px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .toolrow .round {
+    width: 38px;
+    height: 38px;
+  }
+  .pill {
+    height: 38px;
+    padding: 0 11px;
+    font-size: 13.5px;
+  }
+}
 .toolrow .round {
   width: 42px;
   height: 42px;
@@ -932,6 +948,42 @@ button {
       #15803d);
   color: #fff;
   animation: cpulse 2s infinite;
+}
+.pill.webpill {
+  background: rgba(139, 92, 246, .12);
+  color: var(--txt);
+  border: 1px solid var(--line);
+}
+.pill.webpill.on {
+  background:
+    linear-gradient(
+      135deg,
+      #3b82f6,
+      #6d28d9);
+  color: #fff;
+  border-color: transparent;
+}
+.srcs {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.srcs a {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--txt);
+  text-decoration: none;
+  direction: ltr;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 .pill.callmini:active {
   transform: scale(.95);
@@ -1985,6 +2037,7 @@ button {
           <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
           <button class="round tool" id="toolsBtn" title="أدوات سريعة">✨</button>
           <button class="round tool" id="micBtn" title="تكلم">🎤</button>
+          <button class="pill webpill" id="webBtn" title="بحث على الإنترنت مع مصادر">🌐 بحث</button>
           <button class="pill callmini" id="callMini" title="مكالمة صوتية">📞 مكالمة</button>
           <span class="sp"></span>
           <button class="round send" id="sendBtn" title="إرسال">➤</button>
@@ -2107,7 +2160,7 @@ button {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { web: false, speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -2306,8 +2359,9 @@ function renderChat() {
     const thumbs = m.imgs && m.imgs.length ? '<div class="thumbs">'.concat(m.imgs.map((s) => '<img src="'.concat(s, '" class="zoom">')).join(""), "</div>") : "";
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
+    const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
     const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(tools, "</div></div>");
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools, "</div></div>");
   }).join("");
   bindBubbles(el);
   el.querySelectorAll("img.zoom").forEach((im) => im.onclick = () => {
@@ -2632,6 +2686,8 @@ async function callGemini(msgs, onTok, opts) {
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
     generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
+  if (S.web && !fast) body.tools = [{ google_search: {} }];
+  const srcSet = [];
   const keys = [S.key, ...S.extraKeys || []].filter((k) => k && !keyBad(k));
   if (!keys.length) throw { kind: "key" };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2694,6 +2750,15 @@ async function callGemini(msgs, onTok, opts) {
       if (res.status === 404) {
         continue;
       }
+      if (res.status === 400 && body.tools) {
+        const b0 = await readErr(res.clone());
+        if (!/api key|key not valid|expired|permission/i.test(b0)) {
+          delete body.tools;
+          if (opts) opts.webOff = true;
+          st("البحث على النت مش متاح دلوقتي… برد من غير بحث");
+          res = await go(m, k);
+        }
+      }
       if (res.status === 400 || res.status === 403) {
         const bm = await readErr(res);
         if (res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
@@ -2731,6 +2796,17 @@ async function callGemini(msgs, onTok, opts) {
           try {
             const j = JSON.parse(data);
             const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((p) => p.text || "").join("");
+            const gm = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
+            if (gm && gm.groundingChunks) {
+              gm.groundingChunks.forEach((g) => {
+                const w = g.web;
+                if (w && /^https?:\/\//.test(w.uri || "") && !srcSet.some((x) => x.uri === w.uri)) srcSet.push({ uri: w.uri, title: String(w.title || w.uri).slice(0, 60) });
+              });
+              try {
+                opts && opts.onSources && opts.onSources(srcSet.slice(0, 8));
+              } catch (e) {
+              }
+            }
             if (t) {
               full += t;
               onTok(full);
@@ -2787,7 +2863,9 @@ async function regen() {
         last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
         $("chat").scrollTop = $("chat").scrollHeight;
       }
-    }, { onStatus: (t) => {
+    }, { onSources: (sr) => {
+      am.src = sr;
+    }, onStatus: (t) => {
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
       const last = bubs[bubs.length - 1];
       if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
@@ -2876,7 +2954,9 @@ async function sendMsg() {
         last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
         $("chat").scrollTop = $("chat").scrollHeight;
       }
-    }, { onStatus: (t) => {
+    }, { onSources: (sr) => {
+      am.src = sr;
+    }, onStatus: (t) => {
       const bubs = $("chat").querySelectorAll(".msg.ai .bub");
       const last = bubs[bubs.length - 1];
       if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
@@ -2949,6 +3029,13 @@ function openSettings() {
   $("settings").classList.remove("hidden");
 }
 function bindSettings() {
+  $("webBtn").classList.toggle("on", !!S.web);
+  $("webBtn").onclick = () => {
+    S.web = !S.web;
+    save();
+    $("webBtn").classList.toggle("on", S.web);
+    toast(S.web ? "🌐 البحث على النت شغال: الردود بمصادر (بيستهلك من الحصة أكتر وأبطأ شوية)" : "البحث على النت اتقفل");
+  };
   $("speedTgl").onclick = () => {
     S.speed = !S.speed;
     save();
@@ -4095,7 +4182,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.9";
+  var VER = "3.0";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4184,7 +4271,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.9:\n• 🧪 «مختبر المطور» (للمالك بس بعد الـPIN): كل لغات البرمجة + أمن دفاعي وتعليمي، و24 برومبت جاهز\n• ⚡ وضع السرعة (شغال افتراضياً): نموذج Flash-Lite الأسرع + سياق أقصر؛ تقدر توقفه من الإعدادات للجودة الأعلى\n• الأمن في المختبر: تعليمي ودفاعي ولأنظمتك أنت بس";
+        o.textContent = "الجديد في 3.0:\n• 🌐 زرار «بحث» تحت خانة الكتابة: بيخلي الرد يعتمد على بحث جوجل الحي ويعرض المصادر تحت الرد\n• لو البحث مش متاح على مفتاحك بيرد عادي من غير بحث ويقولك\n• البحث أبطأ شوية وبيستهلك من الحصة المجانية أكتر، فخليه مقفول للأسئلة العادية";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
