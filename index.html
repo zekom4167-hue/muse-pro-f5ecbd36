@@ -169,7 +169,7 @@ button{font-family:inherit}
     <div class="welcome">
       <svg class="mascotsvg" viewBox="0 0 200 200"><defs><radialGradient id="mg1" cx="45%" cy="35%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient><radialGradient id="mg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#22d3ee"/></radialGradient></defs><circle cx="52" cy="58" r="26" fill="url(#mg1)"/><circle cx="52" cy="58" r="13" fill="#4c1d95"/><circle cx="148" cy="58" r="26" fill="url(#mg1)"/><circle cx="148" cy="58" r="13" fill="#4c1d95"/><rect x="96" y="8" width="8" height="26" rx="4" fill="#8b5cf6"/><path d="M100 4l3.5 7.5L111 15l-7.5 3.5L100 26l-3.5-7.5L89 15l7.5-3.5z" fill="#facc15"/><circle cx="100" cy="110" r="66" fill="url(#mg1)"/><ellipse cx="100" cy="136" rx="30" ry="22" fill="#c4b5fd"/><circle cx="76" cy="100" r="12" fill="url(#mg2)"/><circle cx="124" cy="100" r="12" fill="url(#mg2)"/><circle cx="79" cy="97" r="4.5" fill="#fff"/><circle cx="127" cy="97" r="4.5" fill="#fff"/><ellipse cx="100" cy="128" rx="9" ry="6.5" fill="#312e81"/><path d="M88 143q12 9 24 0" stroke="#312e81" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M100 158l4 8.5 9 1.5-6.5 6.5 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6.5 9-1.5z" fill="#facc15" opacity=".95"/></svg><svg class="spark" viewBox="0 0 100 100"><defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path fill="url(#g0)" d="M50 2 L58 42 L98 50 L58 58 L50 98 L42 58 L2 50 L42 42 Z"/></svg>
       <h1>MUSE PRO</h1>
-      <p>مساعدك الذكي — برمجة، صور، كتابة، وأكتر</p>
+      <p>مساعدك الذكي — برمجة، صور، ملفات، صوت، وأكتر</p>
     </div>
     <div style="max-width:440px;margin:0 auto;padding:0 18px 30px">
       <div class="card" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px">
@@ -208,6 +208,7 @@ button{font-family:inherit}
       <div class="usage"><span id="usageTxt"></span><span id="modelTxt"></span></div>
       <div class="inrow">
         <button class="round tool" id="imgBtn" title="صورة">📷</button>
+        <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
         <button class="round tool" id="micBtn" title="صوت">🎤</button>
         <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا…"></textarea>
         <button class="round send" id="sendBtn" title="إرسال">➤</button>
@@ -283,6 +284,7 @@ button{font-family:inherit}
   <div id="imgview" class="hidden"><img id="imgviewImg"></div>
   <div class="toast hidden" id="toast"></div>
   <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+  <input type="file" id="docInput" accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.css,.js,.ts,.py,.java,.dart,.kt,.swift,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.sh,.pdf,.docx" multiple class="hidden">
 </div>
 <script>
 "use strict";
@@ -306,7 +308,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),ms||3200)}
 
 /* ================= modes & prompts ================= */
-const BRAND='أنت "MUSE PRO" — مساعد ذكاء اصطناعي عربي من تطوير وملكية Mr/Mohamed Maged (محمد ماجد). شخصيتك: رفيق ودود ومرح اسمه "ميمو" 🧸 — بشوش، محترم، بيشجع المستخدم، وبيجاوب بذكاء واحتراف. تجاوب بالعربي الواضح البسيط (مصري مفهوم) إلا لو المستخدم طلب غير كده. تكون صادق: لو مش متأكد قول، وممنوع تخترع أرقام أو حقائق. الكود بتكتبه صح وكامل وبالإنجليزي، والشرح بالعربي.';
+const BRAND='أنت "MUSE PRO" — مساعد ذكاء اصطناعي عربي من تطوير وملكية Mr/Mohamed Maged (محمد ماجد). شخصيتك: رفيق ودود ومرح اسمه "ميمو" 🧸 — بشوش، محترم، بيشجع المستخدم، وبيجاوب بذكاء واحتراف. تجاوب بالعربي الواضح البسيط (مصري مفهوم) إلا لو المستخدم طلب غير كده. تكون صادق: لو مش متأكد قول، وممنوع تخترع أرقام أو حقائق. جاوب بجودة عالمية: منظم، واضح، مفيد، وبأمثلة عملية لما تنفع. لو المستخدم أرفق ملف، اقرأه وحلله أو لخصه أو جاوب منه حسب طلبه. الكود بتكتبه صح وكامل وبالإنجليزي، والشرح بالعربي.';
 const MODES=[
  {id:'code',n:'البرمجة',i:'💻',sys:BRAND+' أنت مهندس برمجيات خبير جداً في كل لغات ومجالات البرمجة: Python, JavaScript/TypeScript, HTML/CSS, Dart/Flutter, Java, Kotlin, Swift, C, C++, C#, PHP, SQL, Go, Rust, Ruby, Bash، وتطوير الويب والموبايل والألعاب، وقواعد البيانات، والـ APIs، والذكاء الاصطناعي، والأتمتة والسكريبتات، وأدوات المطورين (Git, Linux, Docker, Firebase, Supabase). شغلتك الأساسية: كتابة كود كامل شغال، شرح الكود سطر بسطر ببساطة، تصليح الأخطاء مع شرح السبب، ومراجعة الكود واقتراح أحسن طريقة. الكود دايماً في بلوك ``` مع اسم اللغة. لو الطلب ناقص، اسأل سؤال واحد بس وكمّل بأفضل افتراض.',subs:['اكتب كود','اشرح كود','صلّح خطأ','راجع الكود','علّمني البرمجة']},
  {id:'image',n:'الصور',i:'🖼',sys:BRAND+' أنت خبير تحليل صور بدقة عالية: تصف المحتوى بالتفصيل، تقرأ أي نص في الصورة (OCR عربي وإنجليزي)، تحلل لقطات الشاشة وأكوادها وأخطاءها، تحل المسائل المصوّرة، وتقارن بين صور. اذكر التفاصيل الصغيرة.',subs:['اوصف الصورة','اقرأ النص اللي فيها','حل المسألة دي','إيه الخطأ في الصورة']},
@@ -431,9 +433,55 @@ function handleFiles(files){
   }
 }
 function renderPending(){
-  $('pending').innerHTML=pendingImgs.map((s,i)=>`<div class="pimg"><img src="${s}"><button data-i="${i}">✕</button></div>`).join('');
-  $('pending').querySelectorAll('button').forEach(b=>b.onclick=()=>{pendingImgs.splice(+b.dataset.i,1);renderPending()});
+  $('pending').innerHTML=pendingImgs.map((s,i)=>`<div class="pimg"><img src="${s}"><button data-i="${i}">✕</button></div>`).join('')
+    +pendingDocs.map((d,i)=>`<div class="pimg pdoc">${d.loading?'⏳':'📄'} ${d.name.length>18?d.name.slice(0,16)+'…':d.name}<button data-d="${i}">✕</button></div>`).join('');
+  $('pending').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{pendingImgs.splice(+b.dataset.i,1);renderPending()});
+  $('pending').querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{pendingDocs.splice(+b.dataset.d,1);renderPending()});
 }
+
+/* ================= documents ================= */
+let pendingDocs=[];
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]')){res();return}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function extractDoc(f){
+  const name=f.name,ext=(name.split('.').pop()||'').toLowerCase();
+  if(/^(txt|md|csv|json|log|xml|yaml|yml|html|css|js|ts|py|java|dart|kt|swift|c|cpp|cs|php|rb|go|rs|sql|sh)$/.test(ext)){
+    return (await f.text()).slice(0,40000);
+  }
+  if(ext==='pdf'){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf=await f.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    let out='';const pages=Math.min(pdf.numPages,30);
+    for(let p=1;p<=pages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
+      out+='\n--- صفحة '+p+' ---\n'+tc.items.map(i=>i.str).join(' ');
+      if(out.length>40000)break;}
+    if(pdf.numPages>pages)out+='\n(تم قراءة أول '+pages+' صفحة من '+pdf.numPages+')';
+    return out.slice(0,40000);
+  }
+  if(ext==='docx'){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+    const buf=await f.arrayBuffer();
+    const r=await mammoth.extractRawText({arrayBuffer:buf});
+    return (r.value||'').slice(0,40000);
+  }
+  return null;
+}
+async function handleDocFiles(files){
+  for(const f of [...files].slice(0,2)){
+    if(f.size>8*1024*1024){toast('الملف "'+f.name+'" كبير أوي — الحد 8 ميجا');continue}
+    const tmp={name:f.name,text:'',loading:true};pendingDocs.push(tmp);renderPending();
+    try{
+      const t=await extractDoc(f);
+      if(t===null){pendingDocs=pendingDocs.filter(d=>d!==tmp);toast('نوع الملف ده لسه مش مدعوم — PDF أو Word أو نصوص بس (الفيديو مش متاح في النسخة المجانية)')}
+      else if(!t.trim()){pendingDocs=pendingDocs.filter(d=>d!==tmp);toast('مقدرتش أطلع نص من "'+f.name+'" — ممكن يكون سكان/صور بس')}
+      else{tmp.text=t;tmp.loading=false}
+    }catch(e){pendingDocs=pendingDocs.filter(d=>d!==tmp);toast('حصلت مشكلة في قراءة "'+f.name+'"')}
+    renderPending();
+  }
+}
+function docCtx(){return pendingDocs.map(d=>'[ملف مرفق: '+d.name+']\n'+d.text+'\n[نهاية الملف]').join('\n\n')}
+
 /* ================= voice ================= */
 let rec=null,listening=false;
 function setupSR(){
@@ -519,13 +567,16 @@ function resetSend(){$('sendBtn').textContent='➤';$('sendBtn').disabled=false}
 async function sendMsg(){
   const inp=$('input');const text=inp.value.trim();
   if(busy)return;
-  if(!text&&!pendingImgs.length)return;
+  if(!text&&!pendingImgs.length&&!pendingDocs.length)return;
+  if(pendingDocs.some(d=>d.loading)){toast('لسه بقرا الملف — استنى لحظة');return}
   if(!S.owner&&usedToday()>=S.guestCap){toast(`خلصت رسايل النهاردة (${S.guestCap}). الحد بيتجدد كل يوم — والمالك 👑 بيفتحه من غير حد من الإعدادات.`);return}
   const c=ensureConv();if(!c.mode)c.mode=curMode;
-  const um={role:'user',text,imgs:pendingImgs.slice(),ts:Date.now()};
+  const docsBlock=docCtx();
+  const fullText=docsBlock?((text?text+'\n\n':'')+docsBlock):text;
+  const um={role:'user',text:fullText,imgs:pendingImgs.slice(),ts:Date.now()};
   c.msgs.push(um);
   if(c.title==='محادثة جديدة'&&text)c.title=text.slice(0,34);
-  pendingImgs=[];renderPending();inp.value='';autosize(inp);
+  pendingImgs=[];pendingDocs=[];renderPending();inp.value='';autosize(inp);
   const am={role:'ai',text:'',ts:Date.now()};c.msgs.push(am);save();renderChat();renderDrawer();
   busy=true;setSendStop();
   try{
@@ -681,7 +732,7 @@ async function callAsk(text){
     am.text=full;bumpUsage();save();renderChat();
     $('callSub').textContent=text;
     setCallState('talking','ميمو بيرد…');
-    speakThen(full,()=>{if(callOn){setCallState('','دوس المايك ورد عليه 🎤')}});
+    speakThen(full,()=>{if(callOn){setCallState('','اتكلم… أنا سامعك 🎤');setTimeout(()=>{if(callOn)callListen()},300)}});
   }catch(e){am.text=errText(e);save();renderChat();setCallState('','حصلت مشكلة في الاتصال — جرب تاني')}
 }
 
@@ -705,8 +756,10 @@ function boot(){
   $('promptsBtn').onclick=()=>{renderPrompts();$('prompts').classList.remove('hidden')};
   $('callBtn').onclick=startCall;
   $('callEnd').onclick=endCall;
-  $('callMic').onclick=()=>{if(callOn)callListen()};
+  $('callMic').onclick=()=>{if(!callOn)return;if(window.speechSynthesis&&speechSynthesis.speaking){speechSynthesis.cancel()}callListen()};
   $('imgBtn').onclick=()=>$('fileInput').click();
+  $('docBtn').onclick=()=>$('docInput').click();
+  $('docInput').onchange=e=>{handleDocFiles(e.target.files);e.target.value=''};
   $('fileInput').onchange=e=>{handleFiles(e.target.files);e.target.value=''};
   $('micBtn').onclick=()=>{if(listening){try{rec.stop()}catch(e){}}else startListen()};
   document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>$(el.dataset.close).classList.add('hidden'));
