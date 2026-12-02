@@ -438,7 +438,7 @@ button {
   max-width: 90%;
   padding: 12px 15px;
   border-radius: 18px;
-  font-size: 16.5px;
+  font-size: var(--bfs,16.5px);
   line-height: 1.85;
   word-break: break-word;
 }
@@ -941,6 +941,34 @@ button {
   margin-top: 6px;
   font-size: 13px;
   color: var(--acc2);
+}
+.fsbtn {
+  border: 1px solid var(--line);
+  background: rgba(139, 92, 246, .1);
+  color: var(--txt);
+  border-radius: 8px;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  margin: 0 8px;
+}
+#toBot {
+  position: absolute;
+  left: 14px;
+  bottom: 130px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--acc);
+  background: rgba(27, 23, 54, .933);
+  color: #fff;
+  font-size: 18px;
+  z-index: 6;
+  display: none;
+}
+#toBot.on {
+  display: block;
 }
 .errbtn {
   margin-top: 8px;
@@ -1955,7 +1983,7 @@ button {
     <div id="chat"></div>
     <div class="composer">
       <div class="pending" id="pending"></div>
-      <div class="usage"><span id="usageTxt"></span><span id="modelTxt"></span></div>
+      <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><span id="modelTxt"></span></div>
       <div class="inbox">
         <textarea id="input" rows="2" placeholder="اكتب رسالتك هنا… أو دوس المايك واتكلم"></textarea>
         <div class="toolrow">
@@ -2277,7 +2305,7 @@ function renderChat() {
     const thumbs = m.imgs && m.imgs.length ? '<div class="thumbs">'.concat(m.imgs.map((s) => '<img src="'.concat(s, '" class="zoom">')).join(""), "</div>") : "";
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
-    const tools = m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai", '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(tools, "</div></div>");
   }).join("");
   bindBubbles(el);
@@ -2758,6 +2786,7 @@ async function regen() {
     if (S.voiceReply) speak(full);
   } catch (e) {
     am.text = errText(e);
+    am.err = e.kind !== "abort";
   }
   busy = false;
   resetSend();
@@ -2839,6 +2868,7 @@ async function sendMsg() {
     if (S.voiceReply) speak(full);
   } catch (e) {
     am.text = errText(e);
+    am.err = e.kind !== "abort";
   }
   busy = false;
   resetSend();
@@ -3978,9 +4008,42 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.6";
+  var VER = "2.7";
   function $(i) {
     return document.getElementById(i);
+  }
+  try {
+    let applyFs2 = function() {
+      document.documentElement.style.setProperty("--bfs", fsz[fi] + "px");
+    };
+    var applyFs = applyFs2;
+    var fsz = [15, 16.5, 18.5, 21], fi = 1;
+    try {
+      var q = parseInt(localStorage.getItem("musepro.fsi"));
+      if (q >= 0 && q < 4) fi = q;
+    } catch (x) {
+    }
+    applyFs2();
+    var fb = $("fsBtn");
+    if (fb) fb.onclick = function() {
+      fi = (fi + 1) % 4;
+      try {
+        localStorage.setItem("musepro.fsi", fi);
+      } catch (x) {
+      }
+      applyFs2();
+    };
+    var ch = $("chat"), tb = document.createElement("button");
+    tb.id = "toBot";
+    tb.textContent = "⬇";
+    document.body.appendChild(tb);
+    tb.onclick = function() {
+      ch.scrollTo({ top: ch.scrollHeight, behavior: "smooth" });
+    };
+    ch.addEventListener("scroll", function() {
+      tb.className = ch.scrollHeight - ch.scrollTop - ch.clientHeight > 240 ? "on" : "";
+    });
+  } catch (e) {
   }
   try {
     let net2 = function() {
@@ -4044,7 +4107,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.6:\n• خانة كتابة كبيرة ومنظمة: سطرين على الأقل، خط أكبر، وصف أزرار تحتها (صورة، ملف، أدوات، مايك، مكالمة، إرسال)\n• حل شامل لمشكلة الرد: بيعرض حالة الانتظار (ضغط/حصة/نت) بدل ما يسكت، وبيعيد المحاولة لوحده، وبيجرب طريقة تانية لو الرد رجع فاضي\n• أخطاء الطلب العادية متتحسبش مفتاح بايظ تاني، والمفتاح مبيتقفلش اليوم كله بسببها\n• خط الرسايل أكبر وأوضح\n• مفاتيح احتياطية وتحويل تلقائي بين النماذج\n• المايك والمكالمة بالتعرف الصوتي المدمج";
+        o.textContent = "الجديد في 2.7:\n• زرار «حاول تاني» جوه أي رسالة خطأ\n• زرار Aa لتكبير/تصغير خط الشات (4 أحجام ومحفوظ)\n• زرار ⬇ بينزلك لآخر الشات لما تطلع فوق\n• (من 2.6) خانة كتابة كبيرة، حالة الانتظار، إعادة محاولة تلقائية";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
