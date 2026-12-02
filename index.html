@@ -236,7 +236,7 @@ button{font-family:inherit}
       <span class="badge hidden" id="ownerBadge">المالك 👑</span>
       <button class="icobtn" id="newChatBtn" title="محادثة جديدة">＋</button>
       <button class="icobtn" id="callBtn" title="مكالمة صوتية">📞</button>
-      <button class="icobtn hidden" id="labBtn" title="معمل المالك">🔐</button>
+      <button class="icobtn" id="labBtn" title="معمل المالك">🔐</button>
       <button class="icobtn" id="promptsBtn" title="مكتبة البرومبتات">📚</button>
       <button class="icobtn" id="settingsBtn" title="الإعدادات">⚙</button>
     </div>
@@ -837,9 +837,11 @@ function pwScore(p){let pool=0;if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))po
 function labOut(id,t){labEl(id).textContent=t}
 function labCopy(id){const t=labEl(id).textContent;if(t)navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('اتنسخ ✅'))}
 function renderLab(){
-  labEl('labTabs').innerHTML=LAB.map(t=>`<button class="tab ${t.id===labTab?'on':''}" data-t="${t.id}">${t.n}</button>`).join('');
+  if(!labAuthed())return renderGate();
+  const LABT=labAuth.mode==='owner'?LAB.concat([{id:'req',n:'🛂 طلبات الدخول',exp:'لما حد يطلب يدخل المعمل بيبعتلك كود طلب. الصقه هنا وانت تقرر: موافقة بترجعلك كود ببعته للطالب، أو رفض.'}]):LAB;
+  labEl('labTabs').innerHTML=LABT.map(t=>`<button class="tab ${t.id===labTab?'on':''}" data-t="${t.id}">${t.n}</button>`).join('');
   labEl('labTabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{labTab=b.dataset.t;renderLab()});
-  const T=LAB.find(t=>t.id===labTab);let body=`<div class="exp">${T.exp}</div>`;
+  const T=LABT.find(t=>t.id===labTab)||LABT[0];let body=`<div class="exp">${T.exp}</div>`;
   if(labTab==='aes')body+=`<label>النص</label><textarea id="aIn" placeholder="اكتب النص أو الصق النص المشفر"></textarea><label>كلمة السر</label><input type="password" id="aPw" dir="ltr"><div class="row"><button class="go" id="aE">تشفير</button><button class="go alt" id="aD">فك التشفير</button></div><div class="out" id="aOut"></div><button class="go alt" onclick="labCopy('aOut')">نسخ النتيجة</button>`;
   if(labTab==='hash')body+=`<label>النص</label><textarea id="hIn"></textarea><div class="row"><button class="go" id="hGo">احسب البصمة</button></div><div id="hOut"></div>`;
   if(labTab==='enc')body+=`<label>النص</label><textarea id="eIn"></textarea><div class="row"><button class="go" data-e="b64e">Base64 ←</button><button class="go alt" data-e="b64d">→ Base64</button><button class="go" data-e="urle">URL ←</button><button class="go alt" data-e="urld">→ URL</button><button class="go" data-e="hexe">Hex ←</button><button class="go alt" data-e="hexd">→ Hex</button></div><div class="out" id="eOut"></div><button class="go alt" onclick="labCopy('eOut')">نسخ النتيجة</button>`;
@@ -849,7 +851,8 @@ function renderLab(){
    <label>Regex</label><input type="text" id="rP" dir="ltr" placeholder="\\d+"><textarea id="rT" placeholder="النص للاختبار"></textarea><div class="out" id="rOut"></div>`;
   if(labTab==='types'){const L=[['🌐','تطوير الويب','HTML/CSS/JS و React'],['📱','تطبيقات موبايل','Flutter و Kotlin'],['🐍','Python','سكريبتات وأتمتة وبيانات'],['🗄','قواعد البيانات','SQL وتصميم الجداول'],['🤖','ذكاء اصطناعي','نماذج وAPIs'],['🎮','ألعاب','JavaScript وUnity'],['⚙️','Backend وAPIs','Node و FastAPI'],['🛡','أمن دفاعي','حماية وتأمين تطبيقاتك']];
    body+='<div class="cg">'+L.map((x,i)=>`<button class="go alt" data-ty="${i}">${x[0]}<br><b>${x[1]}</b><br><small style="color:var(--mut)">${x[2]}</small></button>`).join('')+'</div>';window._ty=L}
-  labEl('labBody').innerHTML=body;bindLab();
+  if(labTab==='req')body+=labReqTab();
+  labEl('labBody').innerHTML=body;bindLab();if(labTab==='req')bindReq();
 }
 function bindLab(){
   const $l=id=>labEl(id);
@@ -876,8 +879,65 @@ function bindLab(){
   if(labTab==='types')labEl('labBody').querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const x=window._ty[+b.dataset.ty];
     $('lab').classList.add('hidden');curMode=x[1]==='أمن دفاعي'?'sec':'code';renderModes();newConv(curMode);save();renderChat();renderDrawer();$('input').value='عايز أشتغل في '+x[1]+' ('+x[2]+'). ابدأ بخطة وأول مثال شغال: ';$('input').focus()});
 }
-function openLab(){if(!S.owner){toast('معمل المالك للمالك بس — فعّل وضع المالك 👑 من الإعدادات');return}renderLab();$('lab').classList.remove('hidden')}
-setInterval(()=>{const b=document.getElementById('labBtn');if(b)b.classList.toggle('hidden',!S.owner)},700);
+/* ---- lab access control: PIN (owner) or one-time approval code (guest) ---- */
+const LABKEY=/*LABKEY*/null;
+let labAuth=null;
+const u8s=s=>new TextEncoder().encode(s);
+const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>unb64(s.trim().replace(/-/g,'+').replace(/_/g,'/'));
+const labMsg=r=>u8s('muse-lab|'+r+'|30');
+function labFail(){try{return JSON.parse(localStorage.getItem('musepro.labfail')||'{}')}catch(e){return{}}}
+function labWait(){const f=labFail();return f.until&&f.until>Date.now()?Math.ceil((f.until-Date.now())/1000):0}
+function labBad(){const f=labFail();const n=(f.n||0)+1;const until=n>=5?Date.now()+30000*Math.pow(2,Math.min(n-5,8)):0;localStorage.setItem('musepro.labfail',JSON.stringify({n,until}))}
+async function labUnlock(pin){
+  if(!LABKEY)throw new Error('nokey');
+  const km=await crypto.subtle.importKey('raw',u8s(pin),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(LABKEY.s),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pk8=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(LABKEY.i)},k,unb64(LABKEY.c));
+  return crypto.subtle.importKey('pkcs8',pk8,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+}
+async function labVerify(r,sig){
+  const pub=await crypto.subtle.importKey('raw',unb64(LABKEY.p),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,unb64u(sig),labMsg(r));
+}
+function labAuthed(){if(labAuth&&labAuth.mode==='guest'&&Date.now()>labAuth.until)labAuth=null;return !!labAuth}
+function labReq(){let r=sessionStorage.getItem('musepro.labreq');if(!r){r=[...crypto.getRandomValues(new Uint8Array(6))].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();sessionStorage.setItem('musepro.labreq',r)}return r}
+function renderGate(){
+  labEl('labTabs').innerHTML='';
+  const w=labWait();
+  labEl('labBody').innerHTML=`<div class="exp">🔒 المعمل مقفول. المالك بيدخل بالـ PIN بتاعه. أي حد تاني لازم ياخد إذن من المالك: تبعتله كود الطلب، وهو يوافق أو يرفض ويرجعلك كود.</div>
+  <label>PIN المالك</label><input type="password" id="gPin" inputmode="numeric" dir="ltr" autocomplete="off"><div class="row"><button class="go" id="gGo">دخول</button></div><div id="gMsg" style="font-size:12.5px;color:#f59e0b;min-height:18px">${w?'محاولات كتير غلط. استنى '+w+' ثانية.':''}</div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <b style="font-size:14px">مش المالك؟ اطلب إذن</b>
+  <label>اسمك (اختياري، يظهر للمالك)</label><input type="text" id="gName" maxlength="30">
+  <div class="row"><button class="go alt" id="gReq">طلب إذن</button></div>
+  <div class="out" id="gReqOut" style="display:none"></div>
+  <label>كود الموافقة اللي المالك بعتهولك</label><textarea id="gCode" dir="ltr" placeholder="الصق الكود هنا"></textarea>
+  <div class="row"><button class="go alt" id="gOk">فتح بالكود</button></div>`;
+  const msg=t=>labEl('gMsg').textContent=t;
+  labEl('gGo').onclick=async()=>{const w=labWait();if(w)return msg('استنى '+w+' ثانية.');const p=labEl('gPin').value;if(!p)return;
+    try{const key=await labUnlock(p);labAuth={mode:'owner',key};localStorage.removeItem('musepro.labfail');renderLab();toast('أهلا بيك يا مالك 👑')}
+    catch(e){labBad();msg(LABKEY?'❌ PIN غلط':'المعمل لسه مش متفعّل.')}};
+  labEl('gReq').onclick=()=>{const r=labReq();const n=labEl('gName').value.trim();const code=r+(n?'.'+b64u(u8s(n)):'');const o=labEl('gReqOut');o.style.display='block';o.textContent=code;
+    navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>toast('كود الطلب اتنسخ — ابعته للمالك'))};
+  labEl('gOk').onclick=async()=>{const r=sessionStorage.getItem('musepro.labreq');if(!r)return msg('اطلب إذن الأول.');
+    try{if(await labVerify(r,labEl('gCode').value)){labAuth={mode:'guest',until:Date.now()+30*60000};sessionStorage.removeItem('musepro.labreq');renderLab();toast('اتفتح لمدة 30 دقيقة ✅')}else msg('❌ الكود مش صحيح')}
+    catch(e){msg('❌ الكود مش صحيح')}};
+}
+function labReqTab(){
+  return `<label>كود الطلب اللي جالك</label><textarea id="qIn" dir="ltr" placeholder="الصق كود الطلب"></textarea>
+  <div class="row"><button class="go" id="qOk">✅ موافقة (30 دقيقة)</button><button class="go alt" id="qNo">⛔ رفض</button></div>
+  <div id="qInfo" style="font-size:13px;margin-top:8px"></div><div class="out" id="qOut" style="display:none"></div>
+  <div class="row"><button class="go alt" id="qCp" style="display:none">نسخ الكود</button></div>`}
+function bindReq(){
+  const parse=()=>{const t=labEl('qIn').value.trim();const m=t.match(/^([0-9A-F]{12})(?:\.([A-Za-z0-9_-]+))?$/);if(!m)return null;let n='';try{n=m[2]?new TextDecoder().decode(unb64u(m[2])):''}catch(e){}return{r:m[1],n}};
+  labEl('qOk').onclick=async()=>{const q=parse();if(!q)return labEl('qInfo').textContent='❌ كود الطلب مش صالح';
+    const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},labAuth.key,labMsg(q.r)));
+    labEl('qInfo').textContent='تمت الموافقة'+(q.n?' على طلب: '+q.n:'')+'. ابعت الكود ده للطالب:';
+    const o=labEl('qOut');o.style.display='block';o.textContent=b64u(sig);labEl('qCp').style.display='';labEl('qCp').onclick=()=>labCopy('qOut')};
+  labEl('qNo').onclick=()=>{const q=parse();labEl('qInfo').textContent=q?'⛔ اترفض'+(q.n?' طلب: '+q.n:'')+'. مفيش كود اتعمل.':'❌ كود الطلب مش صالح';labEl('qOut').style.display='none';labEl('qCp').style.display='none'};
+}
+function openLab(){if(labAuthed())renderLab();else renderGate();$('lab').classList.remove('hidden')}
 
 /* ================= key link & test ================= */
 async function testKey(k){
