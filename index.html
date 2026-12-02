@@ -2763,7 +2763,53 @@ window.__makePdf = async function(title, msgs) {
   put("trailer\n<< /Size " + total + " /Root 1 0 R /Info 3 0 R >>\nstartxref\n" + xr + "\n%%EOF");
   return { blob: new Blob(parts, { type: "application/pdf" }), pages: n };
 };
+async function nativeSave(name, blob, share) {
+  if (!(window.Android && Android.saveFile)) return null;
+  try {
+    var u = new Uint8Array(await blob.arrayBuffer()), s = "";
+    for (var k = 0; k < u.length; k += 8192) s += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+    return Android.saveFile(name, blob.type || "application/octet-stream", btoa(s), !!share);
+  } catch (e) {
+    return "fail";
+  }
+}
+window.__nativeSave = nativeSave;
+window.__incoming = function(t) {
+  try {
+    var i = $("input");
+    i.value = (i.value ? i.value + "\n" : "") + t;
+    autosize(i);
+    toast("📥 وصلك نص من تطبيق تاني — اكتب طلبك وابعت");
+    try {
+      Android.ackIncoming();
+    } catch (e) {
+    }
+  } catch (e) {
+  }
+};
+window.__incomingFile = function(name, mime, b64) {
+  try {
+    var b = atob(b64), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    var f = new File([u], name || "shared", { type: mime });
+    if (/^image\//.test(mime)) {
+      handleFiles([f]);
+      toast("📥 وصلتك صورة من تطبيق تاني");
+    } else {
+      handleDocFiles([f]);
+      toast("📥 وصلك ملف من تطبيق تاني");
+    }
+    try {
+      Android.ackIncoming();
+    } catch (e) {
+    }
+  } catch (e) {
+    toast("معرفتش أفتح الملف المشارك");
+  }
+};
 async function shareBlob(name, blob) {
+  var nr = await nativeSave(name, blob, true);
+  if (nr && nr !== "fail") return nr === "shared" ? "shared" : "saved";
   try {
     var f = new File([blob], name, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
@@ -2803,6 +2849,7 @@ function showShare(title, msgs) {
   o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px 24px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>مشاركة وتصدير</b><button id="shX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div><div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div>';
   document.body.appendChild(o);
   var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  if (window.Android && Android.saveFile) items.push(["dl", "💾 حفظ PDF في التنزيلات"]);
   var g = o.querySelector("#shG");
   items.forEach(function(it) {
     var b = document.createElement("button");
@@ -2834,6 +2881,15 @@ function showShare(title, msgs) {
         }
         o.remove();
         return;
+      }
+      if (it[0] === "dl") {
+        b.textContent = "⏳ بجهّز…";
+        try {
+          var pp = await window.__makePdf(title, msgs);
+          r = await nativeSave(base + ".pdf", pp.blob, false);
+        } catch (e) {
+          r = "fail";
+        }
       }
       if (it[0] === "md") {
         r = await shareBlob(base + ".md", new Blob([txt], { type: "text/markdown" }));
@@ -5351,6 +5407,10 @@ function convText(c) {
   return "# " + c.title + "\n" + modeOf(c.mode).n + " · MUSE PRO — Mr/Mohamed Maged\n\n" + c.msgs.map((m) => (m.role === "user" ? "🧑 أنت" : "🤖 MUSE PRO") + ":\n" + (m.text || "") + (m.imgs && m.imgs.length ? "\n[" + m.imgs.length + " صورة]" : "")).join("\n\n---\n\n");
 }
 async function shareOrCopy(name, text, mime) {
+  if (window.Android && Android.saveFile) {
+    const nr = await nativeSave(name, new Blob([text], { type: mime }), true);
+    if (nr && nr !== "fail") return nr === "shared" ? "shared" : "saved";
+  }
   try {
     const f = new File([text], name, { type: mime });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
@@ -5513,7 +5573,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.6";
+  var VER = "4.7";
   window.__VER = VER;
   setTimeout(function() {
     try {
@@ -5730,7 +5790,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.6:\n• 🎙️ ملاحظة صوتية: دوس الزر، اتكلم لحد دقيقتين، وإرسال. Gemini بيفرّغ كلامك بالنص ويرد عليه (بدون الاعتماد على سمع المتصفح اللي مش شغال عندك).\n• التسجيل بيتحوّل لصوت WAV خفيف جوه التطبيق قبل الإرسال، ومبيتخزنش على الجهاز (بيتخزن التفريغ بس).\n• بتصرف رسالة واحدة من الحصة المجانية.\n• اتجرب بميكروفون وهمي؛ جودة التفريغ للعامية المصرية على موبايلك لسه ما اتجربتش.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.7 (محتاج تثبيت APK جديد مرة واحدة):\n• 📤 المشاركة والتصدير بقت حقيقية جوه التطبيق: PDF وMarkdown والنسخة الاحتياطية بتتحفظ في Download/MUSE-PRO وتفتح قايمة المشاركة بتاعة الموبايل (واتساب وغيره).\n• 💾 «حفظ PDF في التنزيلات» في قايمة المشاركة.\n• 📥 استقبال المشاركة: من أي تطبيق (معرض، متصفح، واتساب، ملفات) اختار «شارك» ← MUSE PRO، والنص أو الصورة أو الـPDF بيوصلوا لخانة الكتابة جاهزين.\n• لازم تثبّت الـAPK الجديد عشان الجزء الأصلي ده؛ النسخة القديمة هتكمل شغل عادي من غيره.\n• اتجرب بجسر مزيّف في متصفح تجريبي وبناء الـAPK اتأكد منه؛ على موبايلك الفعلي لسه ما اتجربش.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
