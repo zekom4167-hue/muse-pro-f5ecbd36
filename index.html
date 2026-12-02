@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://image.pollinations.ai https://*.pollinations.ai https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>(function() {
   try {
@@ -3749,6 +3750,184 @@ async function vnStart() {
 }
 window.__vnStart = vnStart;
 window.__vnStop = vnStop;
+var SECLOG = "musepro.seclog";
+function secLogGet() {
+  try {
+    return JSON.parse(localStorage.getItem(SECLOG) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+function secLog(type, detail) {
+  try {
+    var a = secLogGet();
+    a.push({ t: Date.now(), k: type, d: String(detail || "").slice(0, 80) });
+    localStorage.setItem(SECLOG, JSON.stringify(a.slice(-60)));
+  } catch (e) {
+  }
+}
+var _secLast = {};
+function siren() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square";
+    g.gain.value = 0.12;
+    o.connect(g);
+    g.connect(ac.destination);
+    var t = ac.currentTime;
+    for (var i = 0; i < 6; i++) {
+      o.frequency.setValueAtTime(i % 2 ? 980 : 640, t + i * 0.4);
+    }
+    o.start();
+    o.stop(t + 2.4);
+    setTimeout(function() {
+      try {
+        ac.close();
+      } catch (e) {
+      }
+    }, 2800);
+    try {
+      navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 200]);
+    } catch (e) {
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+window.__siren = siren;
+function secAlert(kind, msg, loud) {
+  secLog(kind, msg);
+  var now = Date.now();
+  if (_secLast[kind] && now - _secLast[kind] < 15e3) return;
+  _secLast[kind] = now;
+  var on = S.alarm !== false;
+  var sd = false;
+  if (on && loud) sd = siren();
+  var old = document.getElementById("secBar");
+  if (old) old.remove();
+  var b = document.createElement("div");
+  b.id = "secBar";
+  b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:100001;background:#991b1b;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;direction:rtl;font-family:inherit;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+  b.innerHTML = '<span style="font-size:20px">🚨</span><span style="flex:1"></span><button style="border:0;border-radius:9px;padding:6px 12px;background:#fff;color:#991b1b;font-family:inherit;cursor:pointer">تمام</button>';
+  b.children[1].textContent = msg;
+  b.querySelector("button").onclick = function() {
+    b.remove();
+  };
+  document.body.appendChild(b);
+  setTimeout(function() {
+    if (b.isConnected) b.remove();
+  }, 12e3);
+  window.__lastAlert = { kind, msg, siren: sd };
+}
+window.__secAlert = secAlert;
+window.__secHook = function(kind, a, b) {
+  if (kind === "pin") {
+    secLog("pin_fail", "محاولة " + a);
+    if (a >= 3) secAlert("pin", "⚠️ " + a + " محاولات PIN غلط" + (b ? " — الدخول اتقفل مؤقتاً" : ""), true);
+  }
+  if (kind === "integrity") secAlert("integrity", a === "fake" ? "نسخة مش رسمية من التطبيق — استخدم الرابط الرسمي بس" : "ملفات التطبيق اتعدّلت عن النسخة الرسمية", true);
+};
+var _sp = [/<\s*script/i, /javascript\s*:/i, /\bon(error|load|click)\s*=/i, /document\.cookie/i, /localStorage\s*\.\s*(get|set|remove)Item/i, /\.\.\/\.\.\//, /(union\s+select|drop\s+table)/i];
+window.__secInput = function(t) {
+  try {
+    if (t && t.length < 4e3 && _sp.some(function(r) {
+      return r.test(t);
+    })) {
+      secLog("input", "نمط مشبوه في المدخلات");
+      if (!window.__secSoft || Date.now() - window.__secSoft > 2e4) {
+        window.__secSoft = Date.now();
+        toast("🛡 كشفت نمط شبه سكربت في رسالتك — التطبيق بيعرضه كنص عادي ومش بينفّذه");
+      }
+    }
+  } catch (e) {
+  }
+};
+var _idleT = null, _idleMin = 15;
+function idleReset() {
+  clearTimeout(_idleT);
+  if (S.owner && S.autolock !== false) {
+    _idleT = setTimeout(function() {
+      if (S.owner) {
+        try {
+          $("ownerTgl").onclick();
+        } catch (e) {
+        }
+        secLog("autolock", "قفل تلقائي بعد خمول");
+        toast("🔒 وضع المالك اتقفل تلقائياً بعد " + _idleMin + " دقيقة خمول");
+      }
+    }, _idleMin * 6e4);
+  }
+}
+["pointerdown", "keydown", "touchstart"].forEach(function(ev) {
+  document.addEventListener(ev, idleReset, { passive: true });
+});
+window.__idleForce = function() {
+  clearTimeout(_idleT);
+  if (S.owner) {
+    $("ownerTgl").onclick();
+    secLog("autolock", "قفل تلقائي بعد خمول");
+    return true;
+  }
+  return false;
+};
+function fmtT(t) {
+  var d = new Date(t);
+  return d.toLocaleDateString("ar-EG") + " " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+}
+var KN = { pin_fail: "🔐 PIN غلط", integrity: "🛡 فحص السلامة", input: "⌨️ مدخل مشبوه", autolock: "🔒 قفل تلقائي", pin: "🔐 إنذار PIN" };
+async function openSecCenter() {
+  var old = document.getElementById("secBox");
+  if (old) old.remove();
+  var o = document.createElement("div");
+  o.id = "secBox";
+  o.style.cssText = "position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit";
+  var mic = "غير معروف";
+  try {
+    var q = await navigator.permissions.query({ name: "microphone" });
+    mic = { granted: "مسموح", denied: "مرفوض", prompt: "بيسأل وقت الاستخدام" }[q.state] || q.state;
+  } catch (e) {
+  }
+  var lg = secLogGet().slice(-12).reverse().map(function(e) {
+    return '<div style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span style="color:var(--mut)">' + fmtT(e.t) + "</span> · " + (KN[e.k] || e.k) + ' <span style="color:var(--mut)">' + esc(e.d || "") + "</span></div>";
+  }).join("") || '<div style="color:var(--mut);font-size:13px">مفيش أحداث مسجّلة.</div>';
+  var tg = function(id, l, on) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>' + l + '</span><button id="' + id + '" class="tgl' + (on ? " on" : "") + '"><i></i></button></div>';
+  };
+  o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🛡 مركز الأمان</b><button id="scX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div>' + tg("scAlarm", "🔊 صوت الإنذار", S.alarm !== false) + tg("scLock", "⏱ قفل وضع المالك بعد 15 دقيقة خمول", S.autolock !== false) + '<div style="display:flex;gap:8px;margin:6px 0 12px"><button id="scTest" style="flex:1;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:12px;padding:10px;font-family:inherit">🔔 جرّب الإنذار</button><button id="scClr" style="flex:1;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:12px;padding:10px;font-family:inherit">🗑 مسح السجل</button></div><b style="font-size:14px">آخر الأحداث</b><div id="scLog">' + lg + '</div><b style="font-size:14px;display:block;margin-top:14px">الأذونات اللي التطبيق بيطلبها</b><div style="font-size:13px;line-height:1.9;color:var(--mut)">✅ الإنترنت (للذكاء الاصطناعي)<br>🎤 الميكروفون: ' + mic + ' (للمكالمة والملاحظات الصوتية بس)<br>🚫 مبيطلبش: الكاميرا المباشرة، الموقع، جهات الاتصال، الرسايل، الملفات الكاملة. الصور والملفات بتختارها بإيدك.</div><b style="font-size:14px;display:block;margin-top:14px">اللي مغطّى</b><div style="font-size:13px;line-height:1.9;color:var(--mut)">• قفل PIN المالك: بعد 5 محاولات غلط بيستنى 30 ثانية وبيتضاعف.<br>• فحص سلامة الملفات والدومين، وإنذار لو اتغيّرت.<br>• ميزات المالك مقفولة بتوقيع مشفّر مش مجرد علامة، وبتتقفل بعد خمول.<br>• مفيش مفتاح Gemini ولا PIN جوه الكود العام.<br>• أي نص بيتعرض كنص، مش بيتنفّذ كسكربت، وفي سياسة أمان تمنع الاتصال بمواقع غير معروفة.</div><b style="font-size:14px;display:block;margin-top:14px">اللي مش مغطّى (صراحةً)</b><div style="font-size:13px;line-height:1.9;color:var(--mut)">• تطبيق ويب جوه WebView مينفعش يبقى «غير قابل للاختراق 100%».<br>• الإنذار بيكشف المحاولات من جوه التطبيق بس؛ مش بيحمي الموبايل نفسه ولا حساب جوجل ولا مفتاحك لو اتسرّب بره التطبيق.<br>• لو حد معاه الموبايل مفتوح وعارف الـPIN، مفيش حاجة تمنعه.<br>• مفتاح Gemini متخزّن على جهازك، فخليه محدود الحصة وغيّره لو شكّيت.</div></div>';
+  document.body.appendChild(o);
+  o.querySelector("#scX").onclick = function() {
+    o.remove();
+  };
+  o.onclick = function(e) {
+    if (e.target === o) o.remove();
+  };
+  o.querySelector("#scAlarm").onclick = function() {
+    S.alarm = S.alarm === false;
+    save();
+    this.classList.toggle("on", S.alarm !== false);
+  };
+  o.querySelector("#scLock").onclick = function() {
+    S.autolock = S.autolock === false;
+    save();
+    this.classList.toggle("on", S.autolock !== false);
+    idleReset();
+  };
+  o.querySelector("#scTest").onclick = function() {
+    _secLast.test = 0;
+    secAlert("test", "🔔 ده اختبار للإنذار", true);
+  };
+  o.querySelector("#scClr").onclick = function() {
+    try {
+      localStorage.removeItem(SECLOG);
+    } catch (e) {
+    }
+    o.querySelector("#scLog").innerHTML = '<div style="color:var(--mut);font-size:13px">اتمسح.</div>';
+  };
+}
+window.__secCenter = openSecCenter;
 function _stream(last, f) {
   last._f = f;
   if (last._p) return;
@@ -3976,6 +4155,10 @@ async function sendMsg() {
   const inp = $("input");
   const text = inp.value.trim();
   if (busy) return;
+  try {
+    window.__secInput(text);
+  } catch (e) {
+  }
   if (!text && !pendingImgs.length && !pendingDocs.length) return;
   if (pendingDocs.some((d) => d.loading)) {
     toast("لسه بقرا الملف — استنى لحظة");
@@ -4975,6 +5158,10 @@ function labBad() {
   const n = (f.n || 0) + 1;
   const until = n >= 5 ? Date.now() + 3e4 * Math.pow(2, Math.min(n - 5, 8)) : 0;
   localStorage.setItem("musepro.labfail", JSON.stringify({ n, until }));
+  try {
+    window.__secHook && __secHook("pin", n, until);
+  } catch (e) {
+  }
 }
 async function labUnlock(pin) {
   if (!LABKEY) throw new Error("nokey");
@@ -5573,8 +5760,15 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.7";
+  var VER = "4.8";
   window.__VER = VER;
+  try {
+    var _sb = document.getElementById("secBtn");
+    if (_sb) _sb.onclick = function() {
+      window.__secCenter();
+    };
+  } catch (e) {
+  }
   setTimeout(function() {
     try {
       if (!navigator.webdriver && !window.__noUpd) window.__checkUpdate(false);
@@ -5678,7 +5872,7 @@ window.addEventListener("load", () => {
       var integText = integText2, showOut = showOut2;
       var a = document.createElement("div");
       a.id = "aboutBox";
-      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><button id="onbBtn">👋 الجولة التعريفية</button><div id="diagOut"></div>';
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><button id="secBtn">🛡 مركز الأمان</button><button id="onbBtn">👋 الجولة التعريفية</button><div id="diagOut"></div>';
       box.appendChild(a);
       var OFFU = "https://zekom4167-hue.github.io/muse-pro-f5ecbd36/";
       async function sha(buf) {
@@ -5765,6 +5959,10 @@ window.addEventListener("load", () => {
         try {
           var r = await window.__integ();
           if (r.state === "mod" || r.state === "fake") {
+            try {
+              window.__secHook("integrity", r.state);
+            } catch (e) {
+            }
             var b2 = document.createElement("div");
             b2.id = "offBar";
             b2.className = "on";
@@ -5790,7 +5988,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.7 (محتاج تثبيت APK جديد مرة واحدة):\n• 📤 المشاركة والتصدير بقت حقيقية جوه التطبيق: PDF وMarkdown والنسخة الاحتياطية بتتحفظ في Download/MUSE-PRO وتفتح قايمة المشاركة بتاعة الموبايل (واتساب وغيره).\n• 💾 «حفظ PDF في التنزيلات» في قايمة المشاركة.\n• 📥 استقبال المشاركة: من أي تطبيق (معرض، متصفح، واتساب، ملفات) اختار «شارك» ← MUSE PRO، والنص أو الصورة أو الـPDF بيوصلوا لخانة الكتابة جاهزين.\n• لازم تثبّت الـAPK الجديد عشان الجزء الأصلي ده؛ النسخة القديمة هتكمل شغل عادي من غيره.\n• اتجرب بجسر مزيّف في متصفح تجريبي وبناء الـAPK اتأكد منه؛ على موبايلك الفعلي لسه ما اتجربش.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
