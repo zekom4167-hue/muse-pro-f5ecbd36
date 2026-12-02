@@ -180,6 +180,25 @@ button{font-family:inherit}
 .idmini b{display:block;color:#fff;font-size:13.5px;font-family:sans-serif;direction:ltr;text-align:right;letter-spacing:.5px}
 .idmini small{color:#d4af37;font-size:11px}
 .idcard .vf{margin-top:12px;color:#d4af37;font-size:12px;line-height:1.8}.idcard .vf small{display:block;color:#9fb0e0;font-size:10px;direction:ltr;font-family:sans-serif;margin-top:3px}
+
+.lab .box{max-width:460px;padding:0;display:flex;flex-direction:column;height:90dvh;background:linear-gradient(180deg,#120d2e,#0b0820);border:1px solid #d4af3766}
+.lab .lh{padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.lab .lh b{font-size:16px;flex:1}.lab .lh small{color:#d4af37;display:block;font-size:11px;font-weight:400;margin-top:2px}
+.lab .tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}.lab .tabs::-webkit-scrollbar{display:none}
+.lab .tab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:99px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer}
+.lab .tab.on{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:transparent}
+.lab .body{flex:1;overflow-y:auto;padding:4px 14px 20px}
+.lab .exp{background:#d4af3712;border:1px solid #d4af3744;color:#e9d9a6;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.9;margin:6px 0 12px}
+.lab textarea,.lab input[type=text],.lab input[type=password],.lab select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:10px 12px;font-size:14px;font-family:inherit;margin:4px 0 8px}
+.lab textarea{min-height:84px;resize:vertical;direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:13px}
+.lab label{font-size:12px;color:var(--mut)}
+.lab .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.lab .row button{flex:1;min-width:110px}
+.lab .go{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:0;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+.lab .go.alt{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.lab .out{background:#000;border:1px solid var(--line);border-radius:12px;padding:10px 12px;direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;white-space:pre-wrap;min-height:44px;color:#c4f1c4;margin:4px 0 8px}
+.lab .meter{height:9px;border-radius:9px;background:#2a2450;overflow:hidden;margin:6px 0}.lab .meter i{display:block;height:100%;width:0;transition:.3s}
+.lab .cg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lab .cg .go{padding:14px 8px;font-size:13px;text-align:center}
 </style>
 </head>
 <body>
@@ -217,6 +236,7 @@ button{font-family:inherit}
       <span class="badge hidden" id="ownerBadge">المالك 👑</span>
       <button class="icobtn" id="newChatBtn" title="محادثة جديدة">＋</button>
       <button class="icobtn" id="callBtn" title="مكالمة صوتية">📞</button>
+      <button class="icobtn hidden" id="labBtn" title="معمل المالك">🔐</button>
       <button class="icobtn" id="promptsBtn" title="مكتبة البرومبتات">📚</button>
       <button class="icobtn" id="settingsBtn" title="الإعدادات">⚙</button>
     </div>
@@ -284,6 +304,15 @@ button{font-family:inherit}
   </div>
 
   <!-- owner passcode modal -->
+  <div class="modal lab hidden" id="lab">
+    <div class="scrim" data-close="lab"></div>
+    <div class="box">
+      <div class="lh"><div style="font-size:26px">🔐</div><b>معمل المالك<small>Mr/Mohamed Maged · أدوات خاصة بالمالك</small></b><button class="icobtn" data-close="lab">✕</button></div>
+      <div class="tabs" id="labTabs"></div>
+      <div class="body" id="labBody"></div>
+    </div>
+  </div>
+
   <div class="modal hidden" id="ownerCard">
     <div class="scrim" data-close="ownerCard"></div>
     <div class="box" style="background:transparent;border:0;padding:0;max-width:340px">
@@ -785,6 +814,71 @@ async function callAsk(text){
   }catch(e){am.text=errText(e);save();renderChat();setCallState('','حصلت مشكلة في الاتصال — جرب تاني')}
 }
 
+
+/* ================= owner lab ================= */
+const LAB=[
+ {id:'aes',n:'🔒 تشفير AES',exp:'التشفير بيحوّل النص لشكل مش مفهوم ما يفتحش غير بكلمة السر. هنا بنستخدم AES-256-GCM (معيار عالمي) ومفتاح بيتولّد من كلمتك بـ PBKDF2. كل حاجة بتحصل على جهازك ومفيش حاجة بتتبعت لأي مكان. لو نسيت كلمة السر مفيش طريقة لاسترجاع النص.'},
+ {id:'hash',n:'#️⃣ الهاش',exp:'الهاش (Hash) بصمة ثابتة للنص: أي تغيير صغير بيغير البصمة كلها، ومينفعش ترجّع النص منها. بيتستخدم للتحقق من الملفات وتخزين كلمات السر. SHA-256 و SHA-512 آمنين، أما SHA-1 قديم ومش مناسب للأمان.'},
+ {id:'enc',n:'🔤 ترميز',exp:'الترميز (Encoding) مش تشفير: ده مجرد تغيير شكل البيانات عشان تتنقل بسهولة (Base64 للملفات في النصوص، URL للروابط، Hex للبايتات). أي حد يقدر يفكّه، فمتستخدموش لإخفاء أسرار.'},
+ {id:'pw',n:'🔑 كلمة السر',exp:'قوة كلمة السر بتتحدد بطولها وتنوعها وعشوائيتها. هنا بنحسب تقدير تقريبي (Entropy) ونقولك نقاط الضعف. استخدم مولّد العشوائي تحت وخلّي كل حساب بكلمة سر مختلفة ومدير كلمات سر.'},
+ {id:'code',n:'🧰 أدوات كود',exp:'أدوات سريعة للمبرمج: تنسيق JSON وفحصه، توليد UUID، تحويل التواريخ (Unix Timestamp)، واختبار Regex مع النتايج. كلها بتشتغل على جهازك.'},
+ {id:'types',n:'💻 أنواع البرمجة',exp:'اختار مجال وهيفتحلك المحادثة بوضع البرمجة ومعاها طلب جاهز تكمله.'}
+];
+let labTab='aes';
+const labEl=id=>document.getElementById(id);
+const b64=u8=>btoa(String.fromCharCode(...u8));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function aesKey(pw,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function aesEnc(t,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await aesKey(pw,salt);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(t)));const all=new Uint8Array(28+ct.length);all.set(salt);all.set(iv,16);all.set(ct,28);return b64(all)}
+async function aesDec(s,pw){const all=unb64(s.trim());const k=await aesKey(pw,all.slice(0,16));const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(16,28)},k,all.slice(28));return new TextDecoder().decode(pt)}
+function pwScore(p){let pool=0;if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/[0-9]/.test(p))pool+=10;if(/[^a-zA-Z0-9]/.test(p))pool+=33;const bits=p?Math.round(p.length*Math.log2(pool||1)):0;
+ const tips=[];if(p.length<12)tips.push('قصيرة: خليها 12 حرف أو أكتر');if(!/[A-Z]/.test(p))tips.push('ضيف حروف كبيرة');if(!/[0-9]/.test(p))tips.push('ضيف أرقام');if(!/[^a-zA-Z0-9]/.test(p))tips.push('ضيف رموز');if(/(.)\1{2,}/.test(p))tips.push('فيها تكرار');if(/^(123|abc|password|qwerty|111)/i.test(p))tips.push('بتبدأ بنمط معروف وسهل التخمين');
+ return{bits,tips}}
+function labOut(id,t){labEl(id).textContent=t}
+function labCopy(id){const t=labEl(id).textContent;if(t)navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('اتنسخ ✅'))}
+function renderLab(){
+  labEl('labTabs').innerHTML=LAB.map(t=>`<button class="tab ${t.id===labTab?'on':''}" data-t="${t.id}">${t.n}</button>`).join('');
+  labEl('labTabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{labTab=b.dataset.t;renderLab()});
+  const T=LAB.find(t=>t.id===labTab);let body=`<div class="exp">${T.exp}</div>`;
+  if(labTab==='aes')body+=`<label>النص</label><textarea id="aIn" placeholder="اكتب النص أو الصق النص المشفر"></textarea><label>كلمة السر</label><input type="password" id="aPw" dir="ltr"><div class="row"><button class="go" id="aE">تشفير</button><button class="go alt" id="aD">فك التشفير</button></div><div class="out" id="aOut"></div><button class="go alt" onclick="labCopy('aOut')">نسخ النتيجة</button>`;
+  if(labTab==='hash')body+=`<label>النص</label><textarea id="hIn"></textarea><div class="row"><button class="go" id="hGo">احسب البصمة</button></div><div id="hOut"></div>`;
+  if(labTab==='enc')body+=`<label>النص</label><textarea id="eIn"></textarea><div class="row"><button class="go" data-e="b64e">Base64 ←</button><button class="go alt" data-e="b64d">→ Base64</button><button class="go" data-e="urle">URL ←</button><button class="go alt" data-e="urld">→ URL</button><button class="go" data-e="hexe">Hex ←</button><button class="go alt" data-e="hexd">→ Hex</button></div><div class="out" id="eOut"></div><button class="go alt" onclick="labCopy('eOut')">نسخ النتيجة</button>`;
+  if(labTab==='pw')body+=`<label>اختبر كلمة سر (بتفضل على جهازك)</label><input type="text" id="pIn" dir="ltr" autocomplete="off"><div class="meter"><i id="pBar"></i></div><div id="pInfo" style="font-size:13px;line-height:1.9"></div><label style="margin-top:10px;display:block">مولّد كلمة سر عشوائية</label><div class="row"><input type="text" id="pLen" value="20" inputmode="numeric" style="max-width:90px;margin:0"><button class="go" id="pGen">ولّد</button></div><div class="out" id="pOut"></div><button class="go alt" onclick="labCopy('pOut')">نسخ</button>`;
+  if(labTab==='code')body+=`<label>JSON</label><textarea id="jIn" placeholder='{"a":1}'></textarea><div class="row"><button class="go" id="jF">تنسيق</button><button class="go alt" id="jM">ضغط</button></div><div class="out" id="jOut"></div>
+   <div class="row"><button class="go alt" id="uGo">UUID جديد</button><button class="go alt" id="tGo">الوقت الآن (Unix)</button></div><div class="out" id="uOut"></div>
+   <label>Regex</label><input type="text" id="rP" dir="ltr" placeholder="\\d+"><textarea id="rT" placeholder="النص للاختبار"></textarea><div class="out" id="rOut"></div>`;
+  if(labTab==='types'){const L=[['🌐','تطوير الويب','HTML/CSS/JS و React'],['📱','تطبيقات موبايل','Flutter و Kotlin'],['🐍','Python','سكريبتات وأتمتة وبيانات'],['🗄','قواعد البيانات','SQL وتصميم الجداول'],['🤖','ذكاء اصطناعي','نماذج وAPIs'],['🎮','ألعاب','JavaScript وUnity'],['⚙️','Backend وAPIs','Node و FastAPI'],['🛡','أمن دفاعي','حماية وتأمين تطبيقاتك']];
+   body+='<div class="cg">'+L.map((x,i)=>`<button class="go alt" data-ty="${i}">${x[0]}<br><b>${x[1]}</b><br><small style="color:var(--mut)">${x[2]}</small></button>`).join('')+'</div>';window._ty=L}
+  labEl('labBody').innerHTML=body;bindLab();
+}
+function bindLab(){
+  const $l=id=>labEl(id);
+  if(labTab==='aes'){$l('aE').onclick=async()=>{try{if(!$l('aPw').value)return toast('اكتب كلمة سر');labOut('aOut',await aesEnc($l('aIn').value,$l('aPw').value))}catch(e){labOut('aOut','حصل خطأ')}};
+    $l('aD').onclick=async()=>{try{labOut('aOut',await aesDec($l('aIn').value,$l('aPw').value))}catch(e){labOut('aOut','❌ كلمة السر غلط أو النص مش مشفر بالأداة دي')}}}
+  if(labTab==='hash')$l('hGo').onclick=async()=>{const d=new TextEncoder().encode($l('hIn').value);let o='';for(const a of ['SHA-1','SHA-256','SHA-384','SHA-512']){const x=[...new Uint8Array(await crypto.subtle.digest(a,d))].map(v=>v.toString(16).padStart(2,'0')).join('');o+=`<label>${a}${a==='SHA-1'?' (قديم)':''}</label><div class="out">${x}</div>`}$l('hOut').innerHTML=o};
+  if(labTab==='enc')labEl('labBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const t=$l('eIn').value,m=b.dataset.e;try{let r='';
+    if(m==='b64e')r=btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+    if(m==='b64d')r=new TextDecoder().decode(Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)));
+    if(m==='urle')r=encodeURIComponent(t);if(m==='urld')r=decodeURIComponent(t);
+    if(m==='hexe')r=[...new TextEncoder().encode(t)].map(v=>v.toString(16).padStart(2,'0')).join('');
+    if(m==='hexd')r=new TextDecoder().decode(Uint8Array.from(t.trim().match(/../g)||[],h=>parseInt(h,16)));
+    labOut('eOut',r)}catch(e){labOut('eOut','❌ المدخل مش صالح للعملية دي')}});
+  if(labTab==='pw'){const upd=()=>{const p=$l('pIn').value,s=pwScore(p),b=Math.min(100,s.bits);$l('pBar').style.width=b+'%';$l('pBar').style.background=s.bits<40?'#ef4444':s.bits<60?'#f59e0b':s.bits<80?'#84cc16':'#22c55e';
+    $l('pInfo').innerHTML=p?`القوة التقديرية: <b>${s.bits} bit</b> — ${s.bits<40?'ضعيفة':s.bits<60?'متوسطة':s.bits<80?'كويسة':'قوية'}<br>${s.tips.map(x=>'• '+x).join('<br>')}`:''};
+    $l('pIn').oninput=upd;
+    $l('pGen').onclick=()=>{const n=Math.max(8,Math.min(64,parseInt($l('pLen').value)||20));const cs='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_';const r=crypto.getRandomValues(new Uint32Array(n));labOut('pOut',[...r].map(v=>cs[v%cs.length]).join(''))}}
+  if(labTab==='code'){$l('jF').onclick=()=>{try{labOut('jOut',JSON.stringify(JSON.parse($l('jIn').value),null,2))}catch(e){labOut('jOut','❌ JSON غلط: '+e.message)}};
+    $l('jM').onclick=()=>{try{labOut('jOut',JSON.stringify(JSON.parse($l('jIn').value)))}catch(e){labOut('jOut','❌ JSON غلط: '+e.message)}};
+    $l('uGo').onclick=()=>labOut('uOut',crypto.randomUUID());
+    $l('tGo').onclick=()=>{const n=Date.now();labOut('uOut',Math.floor(n/1000)+'\n'+new Date(n).toISOString())};
+    const rg=()=>{try{const re=new RegExp($l('rP').value,'g');const m=[...$l('rT').value.matchAll(re)];labOut('rOut',m.length?m.length+' تطابق:\n'+m.slice(0,30).map(x=>x[0]).join('\n'):'مفيش تطابق')}catch(e){labOut('rOut','❌ Regex غلط')}};
+    $l('rP').oninput=rg;$l('rT').oninput=rg}
+  if(labTab==='types')labEl('labBody').querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const x=window._ty[+b.dataset.ty];
+    $('lab').classList.add('hidden');curMode=x[1]==='أمن دفاعي'?'sec':'code';renderModes();newConv(curMode);save();renderChat();renderDrawer();$('input').value='عايز أشتغل في '+x[1]+' ('+x[2]+'). ابدأ بخطة وأول مثال شغال: ';$('input').focus()});
+}
+function openLab(){if(!S.owner){toast('معمل المالك للمالك بس — فعّل وضع المالك 👑 من الإعدادات');return}renderLab();$('lab').classList.remove('hidden')}
+setInterval(()=>{const b=document.getElementById('labBtn');if(b)b.classList.toggle('hidden',!S.owner)},700);
+
 /* ================= key link & test ================= */
 async function testKey(k){
   try{
@@ -829,6 +923,7 @@ function boot(){
   $('settingsBtn').onclick=openSettings;
   $('promptsBtn').onclick=()=>{renderPrompts();$('prompts').classList.remove('hidden')};
   $('callBtn').onclick=startCall;
+  $('labBtn').onclick=openLab;
   $('callEnd').onclick=endCall;
   $('callMic').onclick=()=>{if(!callOn)return;if(window.speechSynthesis&&speechSynthesis.speaking){speechSynthesis.cancel()}callListen()};
   $('imgBtn').onclick=()=>$('fileInput').click();
