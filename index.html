@@ -180,7 +180,7 @@ button{font-family:inherit}
           3) دوس <b>Get API key</b> ثم <b>Create API key</b><br>
           4) اعمل نسخ للمفتاح والصقه تحت
         </div>
-        <div class="fld" style="margin-top:12px"><label>مفتاح API</label><input id="keyInput" type="password" dir="ltr" placeholder="AIza..." autocomplete="off"></div>
+        <div class="fld" style="margin-top:12px"><label>مفتاح API</label><input id="keyInput" type="password" dir="ltr" placeholder="المفتاح هنا..." autocomplete="off"></div>
         <button class="btn" id="saveKey">ابدأ الآن</button>
         <div class="note">المفتاح بيتسجل على موبايلك بس، ومش بيتبعت لأي حد غير جوجل عشان يرد عليك. الاستخدام مجاني ضمن الحصة اليومية المجانية من جوجل.</div>
       </div>
@@ -744,7 +744,7 @@ function boot(){
   else{$('main').classList.remove('hidden');renderChat();renderDrawer()}
   $('saveKey').onclick=()=>{
     const k=$('keyInput').value.trim();
-    if(!k.startsWith('AIza')||k.length<20){toast('المفتاح لسه مش مظبوط — بيبدأ بـ AIza. انسخه كامل من AI Studio');return}
+    if(k.length<20){toast('المفتاح قصير أوي — انسخه كامل من AI Studio');return}
     S.key=k;save();$('setup').classList.add('hidden');$('main').classList.remove('hidden');renderChat();renderDrawer();renderUsage();
     toast('تمام! MUSE PRO شغال دلوقتي 🔥')};
   $('sendBtn').onclick=()=>{if(busy){if(aborter)aborter.abort()}else sendMsg()};
