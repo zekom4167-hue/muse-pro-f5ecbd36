@@ -4931,10 +4931,241 @@ function callListen() {
     setCallState("", "حصلت مشكلة في المايك — دوس تاني أو اكتب رسالتك تحت");
   }
 }
+function _nrm(t) {
+  return String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?!.,،]/g, " ").replace(/\s+/g, " ").trim();
+}
+function bestArVoice() {
+  try {
+    if (!window.speechSynthesis) return null;
+    var vs = (speechSynthesis.getVoices() || []).filter(function(v) {
+      return v.lang && /^ar/i.test(v.lang);
+    });
+    var sc = function(v) {
+      return (/network|neural|wavenet|online|premium|enhanced/i.test((v.name || "") + (v.voiceURI || "")) ? 3 : 0) + (/EG/i.test(v.lang) ? 1 : 0) + (v.localService === false ? 1 : 0);
+    };
+    vs.sort(function(a, b) {
+      return sc(b) - sc(a);
+    });
+    return vs[0] || null;
+  } catch (e) {
+    return null;
+  }
+}
+function welcomeOwner(force) {
+  try {
+    if (!S.owner || !window.speechSynthesis) return false;
+    if (!force) {
+      if (sessionStorage.getItem("musepro.wel")) return false;
+      if (localStorage.getItem("musepro.nowel")) return false;
+    }
+    sessionStorage.setItem("musepro.wel", "1");
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance("أهلاً بصاحب التطبيق. MUSE PRO جاهز لخدمتك.");
+    u.lang = "ar-EG";
+    u.rate = 0.95;
+    var v = voices && voices.find(function(x) {
+      return x.voiceURI === S.voiceURI;
+    }) || bestArVoice();
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    window.__welcomed = (window.__welcomed || 0) + 1;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+(function() {
+  var arm = function() {
+    try {
+      if (!S.owner || sessionStorage.getItem("musepro.wel")) return;
+      if (window.__welArm) return;
+      window.__welArm = 1;
+      var go = function() {
+        document.removeEventListener("pointerdown", go, true);
+        document.removeEventListener("keydown", go, true);
+        welcomeOwner();
+      };
+      if (navigator.userActivation && navigator.userActivation.isActive) welcomeOwner();
+      else {
+        document.addEventListener("pointerdown", go, true);
+        document.addEventListener("keydown", go, true);
+      }
+    } catch (e) {
+    }
+  };
+  var _oo = ownerOn;
+  ownerOn = function() {
+    _oo.apply(this, arguments);
+    arm();
+  };
+  setTimeout(arm, 2500);
+  setTimeout(arm, 6e3);
+})();
+const VC_HELP = "أوامر الصوت: «ارسم …» لصورة، «ابحث عن …» لبحث في النت، «وضع البرمجة/الكتابة/الترجمة…» لتغيير الوضع، «ثيم أبيض/داكن/أزرق…»، «محادثة جديدة»، «بطّل الترحيب» أو «شغّل الترحيب»، «اقفل المكالمة». أي كلام تاني برد عليه عادي.";
+async function voiceCmd(text) {
+  var n = _nrm(text), m, reply = null, act = null;
+  var finish = function(msg2, extra) {
+    var c3 = ensureConv();
+    c3.msgs.push({ role: "user", text, ts: Date.now() });
+    c3.msgs.push({ role: "ai", text: msg2, ts: Date.now() });
+    save();
+    try {
+      renderChat();
+      renderDrawer();
+    } catch (e) {
+    }
+    $("callSub").textContent = text;
+    setCallState("talking", "ميمو بيرد…");
+    speakThen(msg2, function() {
+      if (callOn) {
+        setCallState("", "اتكلم… أنا سامعك 🎤");
+        setTimeout(function() {
+          if (callOn) callListen();
+        }, 300);
+      }
+    });
+    return true;
+  };
+  if (/^(خلاص|اقفل|انهي|انهاء|سلام|مع السلامه|قفل)( المكالمه| الاتصال)?$/.test(n)) {
+    endCall();
+    return true;
+  }
+  if (/^(الاوامر|ايه الاوامر|مساعده|ايه اللي تقدر تعمله)$/.test(n)) return finish(VC_HELP);
+  if (/(محادثه|شات) جديد/.test(n)) {
+    newConv(curMode);
+    try {
+      renderChat();
+      renderDrawer();
+    } catch (e) {
+    }
+    $("callSub").textContent = text;
+    setCallState("talking", "ميمو بيرد…");
+    speakThen("فتحت محادثة جديدة", function() {
+      if (callOn) {
+        setCallState("", "اتكلم… أنا سامعك 🎤");
+        setTimeout(function() {
+          if (callOn) callListen();
+        }, 300);
+      }
+    });
+    return true;
+  }
+  if (/(بطل|وقف|اقفل) (ال)?ترحيب/.test(n)) {
+    localStorage.setItem("musepro.nowel", "1");
+    return finish("تمام، وقفت الترحيب الصوتي.");
+  }
+  if (/(شغل|فعل) (ال)?ترحيب/.test(n)) {
+    localStorage.removeItem("musepro.nowel");
+    return finish("تمام، الترحيب الصوتي شغال.");
+  }
+  if (m = n.match(/وضع (البرمجه|الكتابه|الصور|التعليم|التحليل|الترجمه|البيزنس|الامن|المهام)/)) {
+    var mm = { "البرمجه": "code", "الكتابه": "write", "الصور": "image", "التعليم": "learn", "التحليل": "analyze", "الترجمه": "trans", "البيزنس": "biz", "الامن": "sec", "المهام": "task" }[m[1]];
+    if (mm && MODES.some(function(x) {
+      return x.id === mm && (!x.owner || S.owner);
+    })) {
+      curMode = mm;
+      try {
+        var cc = curConv();
+        if (cc && !cc.msgs.length) cc.mode = mm;
+      } catch (e) {
+      }
+      renderModes();
+      try {
+        renderSubchips();
+      } catch (e) {
+      }
+      return finish("غيّرت الوضع إلى " + m[1]);
+    }
+  }
+  if (m = n.match(/(?:ثيم|وضع|لون)\s*(ابيض|فاتح|داكن|ليلي|اسود|ازرق|اخضر|وردي|تلقائي|بنفسجي)/)) {
+    var tm = { "ابيض": "", "فاتح": "light", "داكن": "violet", "ليلي": "violet", "بنفسجي": "violet", "اسود": "amoled", "ازرق": "blue", "اخضر": "green", "وردي": "rose", "تلقائي": "auto" }[m[1]];
+    if (tm !== void 0) {
+      S.theme = tm;
+      save();
+      window.__applyTheme(S.theme);
+      try {
+        $("themeSel").value = S.theme || "";
+      } catch (e) {
+      }
+      return finish("غيّرت الثيم إلى " + m[1]);
+    }
+  }
+  if (!S.owner && usedToday() >= S.guestCap) return false;
+  if ((m = String(text).match(/^\s*(?:ارسم(?:لي|لى)?|ارسمي)\s*(?:صورة|صوره)?\s*(.{3,300})$/)) || (m = String(text).match(/^\s*(?:اعمل|صمم|ولد)(?:لي|لى)?\s*(?:صورة|صوره)\s*(.{3,300})$/))) {
+    var c = ensureConv();
+    c.msgs.push({ role: "user", text, ts: Date.now() });
+    var am = { role: "ai", text: "", ts: Date.now() };
+    c.msgs.push(am);
+    save();
+    renderChat();
+    $("callSub").textContent = text;
+    setCallState("talking", "برسم الصورة… (ممكن ياخد حتى دقيقة)");
+    var msg;
+    try {
+      am.text = await genImage(am, m[1]);
+      bumpUsage();
+      msg = "خلصت الصورة، شوفها على الشاشة بعد ما تقفل المكالمة.";
+    } catch (e) {
+      am.text = errText(e);
+      msg = "معرفتش أرسم الصورة دلوقتي، جرب تاني بعد شوية.";
+    }
+    save();
+    renderChat();
+    speakThen(msg, function() {
+      if (callOn) {
+        setCallState("", "اتكلم… أنا سامعك 🎤");
+        setTimeout(function() {
+          if (callOn) callListen();
+        }, 300);
+      }
+    });
+    return true;
+  }
+  if (m = String(text).match(/^\s*(?:ابحث|دور|سيرش)\s*(?:لي|لى)?\s*(?:على|عن|في)?\s*(.{3,300})$/)) {
+    var c2 = ensureConv();
+    c2.msgs.push({ role: "user", text, ts: Date.now() });
+    var am2 = { role: "ai", text: "", ts: Date.now() };
+    c2.msgs.push(am2);
+    setCallState("talking", "بيدوّر في النت…");
+    try {
+      var h = c2.msgs.slice(0, -1).slice(-6);
+      var full = await callGemini(h, function() {
+      }, { forceWeb: true, onSources: function(sr) {
+        am2.src = sr;
+      } });
+      am2.text = full;
+      bumpUsage();
+      save();
+      renderChat();
+      $("callSub").textContent = text;
+      setCallState("talking", "ميمو بيرد…");
+      speakThen(full, function() {
+        if (callOn) {
+          setCallState("", "اتكلم… أنا سامعك 🎤");
+          setTimeout(function() {
+            if (callOn) callListen();
+          }, 300);
+        }
+      });
+    } catch (e) {
+      am2.text = errText(e);
+      save();
+      renderChat();
+      setCallState("", "حصلت مشكلة في البحث — جرب تاني");
+    }
+    return true;
+  }
+  return false;
+}
+window.__voiceCmd = voiceCmd;
 async function callAsk(text) {
   if (!callOn) return;
   window._hfRetry = 0;
   setCallState("talking", "بيفكر…");
+  try {
+    if (await voiceCmd(text)) return;
+  } catch (e) {
+  }
   if (!S.owner && usedToday() >= S.guestCap) {
     setCallState("", "خلصت رسايل النهاردة — بكرة أو وضع المالك 👑");
     return;
@@ -5871,7 +6102,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.8.2";
+  var VER = "4.9";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -6099,7 +6330,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
