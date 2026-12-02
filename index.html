@@ -518,9 +518,20 @@ async function callGemini(msgs,onTok){
   const body={systemInstruction:{parts:[{text:modeOf(curConv().mode).sys}]},
     contents:msgs.map(m=>({role:m.role==='user'?'user':'model',parts:[...(m.imgs||[]).map(d=>({inlineData:{mimeType:'image/jpeg',data:d.split(',')[1]}})),{text:m.text||' '}]})),
     generationConfig:{temperature:.7,maxOutputTokens:8192}};
-  let res;
+  let res,usedModel=S.model;
   aborter=new AbortController();
-  try{res=await fetch(url(S.model),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:aborter.signal})}
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const tryFetch=async m=>fetch(url(m),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:aborter.signal});
+  try{
+    res=await tryFetch(usedModel);
+    // transient overload (503): retry with backoff, then fall back to other models
+    if(res.status===503){
+      for(const d of [1500,3000,6000]){await wait(d);res=await tryFetch(usedModel);if(res.status!==503)break}
+      if(res.status===503){
+        for(const m of MODELS.map(x=>x.id).filter(m=>m!==usedModel)){res=await tryFetch(m);if(res.status!==503){usedModel=m;break}}
+      }
+    }
+  }
   catch(e){if(e&&e.name==='AbortError')throw{kind:'abort'};throw{kind:'net'}}
   if(!res.ok){let msg='';try{msg=(await res.json()).error.message||''}catch(e){}
     throw{kind:res.status===429?'quota':(res.status===400||res.status===403?'key':'http'),msg,status:res.status}}
@@ -560,6 +571,7 @@ function errText(e){
   if(e.kind==='quota')return '⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق). بتتجدد تلقائياً كل يوم — جرب بكرة، أو لو حابب تكبّر الحد ده يبقى بمفتاح مدفوع بعدين.';
   if(e.kind==='key')return '⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.';
   if(e.kind==='net')return '⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.';
+  if(e.kind==='http'&&e.status===503)return '⏳ الخدمة مضغوطة دلوقتي عند جوجل — جربت كذا مرة تلقائي. دوس إعادة بعد ثواني.';
   return '⚠️ حصل خطأ غير متوقع'+(e.status?` (${e.status})`:'')+'. جرب تاني، ولو تكرر قول لمحمد.';
 }
 function setSendStop(){$('sendBtn').textContent='⏹';$('sendBtn').disabled=false}
