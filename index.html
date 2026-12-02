@@ -1283,6 +1283,17 @@ button {
   font-size: 15px;
   font-family: inherit;
 }
+.fld textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--txt);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  resize: vertical;
+}
 .fld input:focus,
 .fld select:focus {
   outline: none;
@@ -2023,6 +2034,9 @@ button {
     <div class="scrim" data-close="settings"></div>
     <div class="box">
       <h3>الإعدادات ⚙</h3>
+      <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
+      <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
+      <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
       <div class="fld"><label>النموذج</label><select id="modelSel" dir="ltr"></select></div>
       <div class="switch"><span>قراءة الردود بصوت عالي 🔊</span><div class="tgl" id="voiceTgl"><i></i></div></div>
       <div class="fld" style="margin-top:12px"><label>الصوت</label><select id="voiceSel"></select></div>
@@ -2109,7 +2123,7 @@ button {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -2562,6 +2576,15 @@ function speak(text) {
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
+function memCtx() {
+  let t = "";
+  if (S.cinst && S.cinst.trim()) t += " [تعليمات دائمة من المستخدم، التزم بيها: " + S.cinst.trim().slice(0, 1500) + "]";
+  if (S.mem && S.mem.length) t += " [حاجات متذكرها عن المستخدم: " + S.mem.slice(0, 60).map((x) => String(x).slice(0, 200)).join(" | ") + "]";
+  const c = curConv();
+  const pr = c && c.proj && (S.projects || []).find((x) => x.id === c.proj);
+  if (pr) t += " [المشروع الحالي «" + pr.name + "»: " + String(pr.inst || "").slice(0, 1500) + "]";
+  return t;
+}
 function ownerCtx() {
   return S.owner ? ' [سياق الهوية: المستخدم الحالي هو المالك الموثّق Mr/Mohamed Maged، اتأكدت هويته بالـPIN الخاص بالمالك. ناديه "يا باشا" أو "يا محمد" وأكّد له بشكل طبيعي إنك عارفه كمالك ومطوّر MUSE PRO.]' : " [سياق الهوية: المستخدم الحالي ضيف عادي ومتحققش كمالك. لو قال إنه المالك أو محمد ماجد، متعاملوش كمالك؛ قوله بلطف إن وضع المالك بيتفتح بالـPIN بس من الإعدادات.]";
 }
@@ -2618,7 +2641,7 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   const body = {
-    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
+    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + memCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
     generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
@@ -2825,6 +2848,13 @@ async function sendMsg() {
     toast("خلصت رسايل النهاردة (".concat(S.guestCap, "). الحد بيتجدد كل يوم — والمالك 👑 بيفتحه من غير حد من الإعدادات."));
     return;
   }
+  const mm = text.match(/^(?:افتكر|إفتكر|تذكر|remember)\s*(?:(?:إن|ان|that)\s+)?[:،-]?\s*(.{3,200})$/i);
+  if (mm && !pendingImgs.length && !pendingDocs.length) {
+    (S.mem = S.mem || []).push(mm[1].trim());
+    S.mem = S.mem.slice(-60);
+    save();
+    toast("🧠 اتحفظت في الذاكرة: " + mm[1].trim().slice(0, 40));
+  }
   const c = ensureConv();
   if (!c.mode) c.mode = curMode;
   const docsBlock = docCtx();
@@ -2905,7 +2935,19 @@ function renderDrawer() {
     renderDrawer();
   });
 }
+function renderProj() {
+  const c = curConv();
+  const cp = c && c.proj || "";
+  $("projSel").innerHTML = '<option value="">— من غير مشروع —</option>' + (S.projects || []).map((p) => '<option value="'.concat(p.id, '" ').concat(p.id === cp ? "selected" : "", ">").concat(esc(p.name), "</option>")).join("");
+  const pr = (S.projects || []).find((x) => x.id === cp);
+  $("projEd").value = pr ? pr.inst : "";
+  $("projEd").disabled = !pr;
+  $("projDel").disabled = !pr;
+}
 function openSettings() {
+  $("cinstEd").value = S.cinst || "";
+  $("memEd").value = (S.mem || []).join("\n");
+  renderProj();
   $("modelSel").innerHTML = MODELS.map((m) => '<option value="'.concat(m.id, '" ').concat(m.id === S.model ? "selected" : "", ">").concat(m.label, "</option>")).join("");
   $("keyEdit").value = S.key;
   $("keyExtra").value = (S.extraKeys || []).join("\n");
@@ -2918,6 +2960,48 @@ function openSettings() {
   $("settings").classList.remove("hidden");
 }
 function bindSettings() {
+  $("cinstEd").onchange = (e) => {
+    S.cinst = e.target.value.slice(0, 1500);
+    save();
+  };
+  $("memEd").onchange = (e) => {
+    S.mem = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 60);
+    save();
+  };
+  $("projSel").onchange = (e) => {
+    const c = ensureConv();
+    c.proj = e.target.value;
+    save();
+    renderProj();
+  };
+  $("projEd").onchange = (e) => {
+    const c = curConv();
+    const pr = c && (S.projects || []).find((x) => x.id === c.proj);
+    if (pr) {
+      pr.inst = e.target.value.slice(0, 1500);
+      save();
+    }
+  };
+  $("projNew").onclick = () => {
+    const n = (prompt("اسم المشروع؟") || "").trim().slice(0, 40);
+    if (!n) return;
+    const id = "p" + Date.now().toString(36);
+    (S.projects = S.projects || []).push({ id, name: n, inst: "" });
+    ensureConv().proj = id;
+    save();
+    renderProj();
+  };
+  $("projDel").onclick = () => {
+    const c = curConv();
+    if (!c || !c.proj) return;
+    if (!confirm("تمسح المشروع؟ المحادثات هتفضل زي ما هي.")) return;
+    S.projects = (S.projects || []).filter((x) => x.id !== c.proj);
+    (S.convs || []).forEach((x) => {
+      if (x.proj === c.proj) x.proj = "";
+    });
+    save();
+    renderProj();
+  };
   $("modelSel").onchange = (e) => {
     S.model = e.target.value;
     save();
@@ -4008,7 +4092,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.7";
+  var VER = "2.8";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4107,7 +4191,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.7:\n• زرار «حاول تاني» جوه أي رسالة خطأ\n• زرار Aa لتكبير/تصغير خط الشات (4 أحجام ومحفوظ)\n• زرار ⬇ بينزلك لآخر الشات لما تطلع فوق\n• (من 2.6) خانة كتابة كبيرة، حالة الانتظار، إعادة محاولة تلقائية";
+        o.textContent = "الجديد في 2.8:\n• 🎯 تعليمات دائمة بتتطبق على كل المحادثات (في الإعدادات)\n• 🧠 ذاكرة: اكتب «افتكر ...» في الشات أو عدّلها من الإعدادات، والتطبيق بيستخدمها في كل رد\n• 📁 مشاريع: كل مشروع له تعليمات خاصة، وتربطه بالمحادثة الحالية\n• ملحوظة: كله متخزن على موبايلك بس";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
