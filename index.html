@@ -736,17 +736,42 @@ async function callAsk(text){
   }catch(e){am.text=errText(e);save();renderChat();setCallState('','حصلت مشكلة في الاتصال — جرب تاني')}
 }
 
+/* ================= key link & test ================= */
+async function testKey(k){
+  try{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+S.model+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'رد بكلمة: تمام'}]}],generationConfig:{maxOutputTokens:16}})});
+    if(res.ok)return 'ok';
+    let msg='';try{msg=(await res.json()).error.message||''}catch(e){}
+    if(res.status===429)return 'quota';
+    if(res.status===400||res.status===403)return 'bad';
+    return 'http';
+  }catch(e){return 'net'}
+}
+function enterApp(){ $('setup').classList.add('hidden');$('main').classList.remove('hidden');renderChat();renderDrawer();renderUsage(); }
+async function adoptKey(k,fromLink){
+  S.key=k;save();enterApp();
+  toast('بجرّب المفتاح…');
+  const r=await testKey(k);
+  if(r==='ok')toast('المفتاح شغال ✅ MUSE PRO جاهز 🔥');
+  else if(r==='quota')toast('المفتاح صح بس حصة النهاردة خلصت — بتتجدد كل يوم 🔄');
+  else if(r==='bad')toast('⚠️ المفتاح ده مش شغال — اتأكد إنك نسخته كامل من AI Studio وجرب تاني من الإعدادات ⚙');
+  else toast('⚠️ مقدرتش أتأكد من المفتاح (النت؟) — جرب تكتب رسالة وشوف');
+}
 /* ================= boot ================= */
 function boot(){
+  const km=location.hash.match(/[#&]key=([^&]+)/);
+  if(km){try{S.key=decodeURIComponent(km[1]).trim();save()}catch(e){}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  const keyFromLink=!!km;
   renderModes();renderUsage();bindSettings();loadVoices();
   if(S.owner)$('ownerBadge').classList.remove('hidden');
   if(!S.key){$('setup').classList.remove('hidden');$('main').classList.add('hidden')}
   else{$('main').classList.remove('hidden');renderChat();renderDrawer()}
+  if(keyFromLink&&S.key)adoptKey(S.key,true);
   $('saveKey').onclick=()=>{
     const k=$('keyInput').value.trim();
     if(k.length<20){toast('المفتاح قصير أوي — انسخه كامل من AI Studio');return}
-    S.key=k;save();$('setup').classList.add('hidden');$('main').classList.remove('hidden');renderChat();renderDrawer();renderUsage();
-    toast('تمام! MUSE PRO شغال دلوقتي 🔥')};
+    $('keyInput').value='';adoptKey(k,false)};
   $('sendBtn').onclick=()=>{if(busy){if(aborter)aborter.abort()}else sendMsg()};
   $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
   $('input').addEventListener('input',e=>autosize(e.target));
