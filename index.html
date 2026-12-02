@@ -243,6 +243,54 @@
   --acc:#8b5cf6;
   --acc2:#a78bfa;
 }
+:root[data-theme=light] {
+  --bg:#f6f4ff;
+  --bg2:#ece8fb;
+  --card:#ffffff;
+  --card2:#efeafd;
+  --line:#d6cdf0;
+  --txt:#1b1736;
+  --mut:#5d5688;
+  --acc:#6d3df0;
+  --acc2:#5b2fd6;
+  --good:#0f9f74;
+  --warn:#b86e00;
+  --bad:#d13c3c;
+}
+:root[data-theme=light] .hd,
+:root[data-theme=light] .composer {
+  background: rgba(246, 244, 255, .933);
+}
+:root[data-theme=light] .bub pre,
+:root[data-theme=light] .bub code.inline {
+  background: #f0ecfc;
+}
+:root[data-theme=light] .bub pre .codehd {
+  background: #e6e0fa;
+}
+:root[data-theme=light] .toast {
+  background: #fff;
+}
+:root[data-theme=light] #aboutBox button,
+:root[data-theme=light] #toBottom {
+  background: #efeafd;
+  color: #1b1736;
+}
+:root[data-theme=light] #convQ {
+  background: rgba(0, 0, 0, .04);
+}
+:root[data-theme=light] .fsbtn,
+:root[data-theme=light] .errbtn,
+:root[data-theme=light] .pill.webpill {
+  background: rgba(109, 61, 240, .1);
+}
+:root[data-theme=light] #diagOut {
+  background: rgba(0, 0, 0, .05);
+}
+:root[data-theme=light] .drawer .scrim,
+:root[data-theme=light] .modal .scrim {
+  background: rgba(0, 0, 0, .467);
+}
 :root {
   --bg:#0d0a1f;
   --bg2:#141129;
@@ -2112,7 +2160,7 @@ button {
     <div class="box">
       <h3>الإعدادات ⚙</h3>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
-      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">بنفسجي (الأصلي)</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option></select></div>
+      <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">بنفسجي (الأصلي)</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
       <div class="fld"><label>🧠 الذاكرة (سطر لكل معلومة) — اكتب «افتكر ...» في الشات وهتتضاف لوحدها</label><textarea id="memEd" rows="4" placeholder="مثال: اسمي محمد وبشتغل مبرمج"></textarea></div>
       <div class="fld"><label>📁 المشروع الحالي</label><select id="projSel"></select><div style="display:flex;gap:8px;margin-top:8px"><button class="fsbtn" id="projNew" style="margin:0">+ مشروع جديد</button><button class="fsbtn" id="projDel" style="margin:0">🗑 حذف المشروع</button></div><textarea id="projEd" rows="3" placeholder="تعليمات المشروع" style="margin-top:8px"></textarea></div>
@@ -2321,7 +2369,7 @@ function curConv() {
   return S.convs.find((c) => c.id === S.cur);
 }
 function newConv(mode) {
-  const c = { id: "c" + Date.now(), title: "محادثة جديدة", mode: mode || curMode, msgs: [], ts: Date.now() };
+  const c = { id: "c" + Date.now() + Math.random().toString(36).slice(2, 5), title: "محادثة جديدة", mode: mode || curMode, msgs: [], ts: Date.now() };
   S.convs.unshift(c);
   S.cur = c.id;
   save();
@@ -3310,23 +3358,184 @@ function convMatch(c) {
   if (!q) return true;
   return (c.title || "").toLowerCase().includes(q) || c.msgs.some((m) => (m.text || "").toLowerCase().includes(q));
 }
-function renderDrawer() {
-  $("convList").innerHTML = S.convs.filter(convMatch).map((c) => '<div class="conv '.concat(c.id === S.cur ? "on" : "", '" data-id="').concat(c.id, '"><span>').concat(esc(c.title), "<br><small>").concat(modeOf(c.mode).i, " ").concat(modeOf(c.mode).n, " · ").concat(c.msgs.filter((m) => m.role === "user").length, ' رسالة</small></span><button class="del" data-id="').concat(c.id, '">🗑</button></div>')).join("") || '<div style="color:var(--mut);text-align:center;padding:20px;font-size:13px">مفيش محادثات لسه</div>';
-  $("convList").querySelectorAll(".conv").forEach((el) => el.onclick = (e) => {
-    if (e.target.classList.contains("del")) return;
-    S.cur = el.dataset.id;
-    save();
-    renderChat();
-    renderDrawer();
-    $("drawer").classList.add("hidden");
+window._cf = window._cf || "";
+(function() {
+  var st = document.createElement("style");
+  st.textContent = ".cact{display:flex;gap:2px;flex:none}.cact button{border:0;background:transparent;color:var(--mut);font-size:13px;cursor:pointer;padding:4px 3px}.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 2px}.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;font-family:inherit}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}.fold{display:inline-block;font-size:10px;background:var(--card2);border-radius:6px;padding:1px 6px;margin-inline-start:4px;color:var(--mut)}#askBox{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}#askBox .in{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:16px;width:100%;max-width:360px;direction:rtl;font-family:inherit}#askBox input{width:100%;margin:10px 0;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-family:inherit;font-size:15px}#askBox .r{display:flex;gap:8px;justify-content:flex-start}#askBox button{border:0;border-radius:10px;padding:9px 16px;font-family:inherit;font-size:14px;cursor:pointer;background:var(--card2);color:var(--txt)}#askBox button.ok{background:var(--acc);color:#fff}#undoBar{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:99998;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:14px;direction:rtl;font-family:inherit;box-shadow:0 6px 24px rgba(0,0,0,.4)}#undoBar button{border:0;background:var(--acc);color:#fff;border-radius:9px;padding:6px 12px;font-family:inherit;cursor:pointer}";
+  document.head.appendChild(st);
+})();
+function askText(title, val, cb, ph) {
+  var o = document.createElement("div");
+  o.id = "askBox";
+  o.innerHTML = '<div class="in"><b></b><input type="text" maxlength="60"><div class="r"><button class="ok">حفظ</button><button class="no">إلغاء</button></div></div>';
+  o.querySelector("b").textContent = title;
+  var i = o.querySelector("input");
+  i.value = val || "";
+  if (ph) i.placeholder = ph;
+  document.body.appendChild(o);
+  setTimeout(function() {
+    try {
+      i.focus();
+    } catch (e) {
+    }
+  }, 50);
+  function done(v) {
+    o.remove();
+    if (v !== null) cb(v);
+  }
+  o.querySelector(".ok").onclick = function() {
+    done(i.value.trim());
+  };
+  o.querySelector(".no").onclick = function() {
+    done(null);
+  };
+  i.onkeydown = function(e) {
+    if (e.key === "Enter") done(i.value.trim());
+    if (e.key === "Escape") done(null);
+  };
+}
+window.__ask = askText;
+function showUndo(msg, fn) {
+  var old = document.getElementById("undoBar");
+  if (old) old.remove();
+  var b = document.createElement("div");
+  b.id = "undoBar";
+  b.innerHTML = "<span></span><button>تراجع ↩</button>";
+  b.firstChild.textContent = msg;
+  document.body.appendChild(b);
+  var t = setTimeout(function() {
+    b.remove();
+  }, 7e3);
+  b.querySelector("button").onclick = function() {
+    clearTimeout(t);
+    b.remove();
+    fn();
+  };
+}
+function convSorted() {
+  var a = S.convs.map(function(c, i) {
+    return [c, i];
   });
-  $("convList").querySelectorAll(".del").forEach((b) => b.onclick = () => {
-    var _a;
-    S.convs = S.convs.filter((c) => c.id !== b.dataset.id);
-    if (S.cur === b.dataset.id) S.cur = ((_a = S.convs[0]) == null ? void 0 : _a.id) || null;
-    save();
-    renderChat();
-    renderDrawer();
+  a.sort(function(x, y) {
+    return (y[0].pin ? 1 : 0) - (x[0].pin ? 1 : 0) || x[1] - y[1];
+  });
+  return a.map(function(x) {
+    return x[0];
+  });
+}
+function folderList() {
+  var f = [];
+  S.convs.forEach(function(c) {
+    if (c.folder && f.indexOf(c.folder) < 0) f.push(c.folder);
+  });
+  return f;
+}
+function renderDrawer() {
+  var cf = window._cf || "";
+  var fl = folderList();
+  if (cf && cf !== "*star" && fl.indexOf(cf) < 0) {
+    cf = window._cf = "";
+  }
+  var chips = '<button class="chip ' + (!cf ? "on" : "") + '" data-f="">الكل</button><button class="chip ' + (cf === "*star" ? "on" : "") + '" data-f="*star">⭐ المفضلة</button>' + fl.map(function(f) {
+    return '<button class="chip ' + (cf === f ? "on" : "") + '" data-f="' + esc(f) + '">🗂 ' + esc(f) + "</button>";
+  }).join("");
+  var ch = $("convChips");
+  if (!ch) {
+    ch = document.createElement("div");
+    ch.id = "convChips";
+    ch.className = "chips";
+    $("convList").parentNode.insertBefore(ch, $("convList"));
+  }
+  ch.innerHTML = chips;
+  ch.querySelectorAll(".chip").forEach(function(b) {
+    b.onclick = function() {
+      window._cf = b.dataset.f;
+      renderDrawer();
+    };
+  });
+  var list = convSorted().filter(convMatch).filter(function(c) {
+    return !cf || (cf === "*star" ? c.star : c.folder === cf);
+  });
+  $("convList").innerHTML = list.length ? list.map(function(c) {
+    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span>' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + esc(c.title) + "<br><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
+      return m.role === "user";
+    }).length + " رسالة" + (c.folder ? '<span class="fold">🗂 ' + esc(c.folder) + "</span>" : "") + '</small></span><span class="cact"><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
+  }).join("") : '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">مفيش محادثات هنا</div>';
+  function byId(id) {
+    return S.convs.find(function(c) {
+      return c.id === id;
+    });
+  }
+  $("convList").querySelectorAll(".conv").forEach(function(el) {
+    el.onclick = function(e) {
+      if (e.target.closest(".cact")) return;
+      S.cur = el.dataset.id;
+      save();
+      renderChat();
+      renderDrawer();
+      $("drawer").classList.add("hidden");
+    };
+  });
+  $("convList").querySelectorAll(".pin").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      c.pin = !c.pin;
+      save();
+      renderDrawer();
+    };
+  });
+  $("convList").querySelectorAll(".star").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      c.star = !c.star;
+      save();
+      renderDrawer();
+    };
+  });
+  $("convList").querySelectorAll(".ren").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      askText("اسم جديد للمحادثة", c.title, function(v) {
+        if (v) {
+          c.title = v.slice(0, 60);
+          c.named = true;
+          save();
+          renderDrawer();
+        }
+      });
+    };
+  });
+  $("convList").querySelectorAll(".fol").forEach(function(b) {
+    b.onclick = function() {
+      var c = byId(b.dataset.id);
+      askText("اسم المجلد (فاضي = من غير مجلد)", c.folder || "", function(v) {
+        c.folder = v.slice(0, 24) || void 0;
+        save();
+        renderDrawer();
+      }, "مثال: شغل، دراسة");
+    };
+  });
+  $("convList").querySelectorAll(".del").forEach(function(b) {
+    b.onclick = function() {
+      var id = b.dataset.id;
+      var ix = S.convs.findIndex(function(c2) {
+        return c2.id === id;
+      });
+      var c = S.convs[ix];
+      var wasCur = S.cur === id;
+      S.convs.splice(ix, 1);
+      if (wasCur) S.cur = S.convs[0] && S.convs[0].id || null;
+      save();
+      renderChat();
+      renderDrawer();
+      showUndo("اتمسحت: " + (c.title || "").slice(0, 22), function() {
+        S.convs.splice(Math.min(ix, S.convs.length), 0, c);
+        if (wasCur) S.cur = c.id;
+        save();
+        renderChat();
+        renderDrawer();
+      });
+    };
   });
 }
 function renderProj() {
@@ -3388,7 +3597,7 @@ function bindSettings() {
   $("themeSel").onchange = (e) => {
     S.theme = e.target.value;
     save();
-    document.documentElement.dataset.theme = S.theme;
+    window.__applyTheme(S.theme);
   };
   $("execBtn").classList.toggle("on", !!S.exec);
   $("execBtn").onclick = () => {
@@ -4550,7 +4759,60 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "4.1";
+  try {
+    window.__applyTheme = function(v) {
+      var e = v;
+      if (v === "auto") {
+        var h = (/* @__PURE__ */ new Date()).getHours();
+        e = h >= 7 && h < 18 ? "light" : "";
+      }
+      document.documentElement.dataset.theme = e || "";
+    };
+    window.__onb = function(force) {
+      var steps = [["👋", "أهلاً في MUSE PRO", "مساعدك الذكي بالعربي المصري. اسأل، اكتب، لخّص، حلّل صور وملفات PDF، وكمان ابحث على النت وشغّل كود."], ["🎛", "اختار الوضع الأنسب", "من الأيقونات اللي فوق غيّر الوضع (محادثة، برمجة، بحث عميق، رسم…). ولو عايز ردود أسرع شغّل وضع السرعة من الإعدادات."], ["🔑", "مفتاحك المجاني", "التطبيق بيشتغل بمفتاح Gemini مجاني بتعمله من Google AI Studio وبتحطه في الإعدادات. المفتاح بيفضل على جهازك بس."], ["🗂", "نظّم محادثاتك", "من قايمة المحادثات: ثبّت 📌 وفضّل ⭐ وغيّر الاسم ✏️ وحط في مجلد 🗂، وأي مسح تقدر تتراجع عنه."]];
+      if (!force) {
+        try {
+          if (navigator.webdriver || location.protocol === "file:" || localStorage.getItem("musepro.onb")) return;
+        } catch (e) {
+        }
+      }
+      var i = 0, o = document.createElement("div");
+      o.id = "onbBox";
+      o.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(5,4,15,.92);display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;font-family:inherit";
+      document.body.appendChild(o);
+      function draw() {
+        var s = steps[i];
+        o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px;padding:26px 22px;max-width:380px;width:100%;text-align:center"><div style="font-size:54px">' + s[0] + '</div><h2 style="margin:10px 0 8px;font-size:21px">' + s[1] + '</h2><p style="color:var(--mut);line-height:1.8;font-size:15px;margin:0 0 18px">' + s[2] + '</p><div style="margin-bottom:16px">' + steps.map(function(_, k) {
+          return '<span style="display:inline-block;width:' + (k === i ? 22 : 8) + "px;height:8px;border-radius:6px;margin:0 3px;background:" + (k === i ? "var(--acc)" : "var(--line)") + '"></span>';
+        }).join("") + '</div><div style="display:flex;gap:8px;justify-content:center"><button id="onbSkip" style="border:0;border-radius:12px;padding:11px 18px;background:var(--card2);color:var(--txt);font-family:inherit;font-size:15px">تخطي</button><button id="onbNext" style="border:0;border-radius:12px;padding:11px 26px;background:var(--acc);color:#fff;font-family:inherit;font-size:15px">' + (i === steps.length - 1 ? "ابدأ 🚀" : "التالي") + "</button></div></div>";
+        function fin() {
+          try {
+            localStorage.setItem("musepro.onb", "1");
+          } catch (e) {
+          }
+          o.remove();
+        }
+        o.querySelector("#onbSkip").onclick = fin;
+        o.querySelector("#onbNext").onclick = function() {
+          if (i >= steps.length - 1) fin();
+          else {
+            i++;
+            draw();
+          }
+        };
+      }
+      draw();
+    };
+    setTimeout(function() {
+      window.__onb(false);
+    }, 900);
+    var ob = $("onbBtn");
+    if (ob) ob.onclick = function() {
+      window.__onb(true);
+    };
+  } catch (e) {
+  }
+  var VER = "4.2";
   function $(i) {
     return document.getElementById(i);
   }
@@ -4637,7 +4899,7 @@ window.addEventListener("load", () => {
       var integText = integText2, showOut = showOut2;
       var a = document.createElement("div");
       a.id = "aboutBox";
-      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><div id="diagOut"></div>';
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>Mr/Mohamed Maged</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><button id="onbBtn">👋 الجولة التعريفية</button><div id="diagOut"></div>';
       box.appendChild(a);
       var OFFU = "https://zekom4167-hue.github.io/muse-pro-f5ecbd36/";
       async function sha(buf) {
@@ -4740,7 +5002,7 @@ window.addEventListener("load", () => {
       } catch (e) {
       }
       try {
-        document.documentElement.dataset.theme = (JSON.parse(localStorage.getItem("musepro.v1")) || {}).theme || "";
+        window.__applyTheme((JSON.parse(localStorage.getItem("musepro.v1")) || {}).theme || "");
       } catch (e) {
       }
       $("whatsBtn").onclick = function() {
@@ -4749,7 +5011,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.1:\n• 🎨 مسار صور أقوى: بيجرب نموذج صور جوجل لو مفتاحك بيسمح، وبعدين الخدمة المجانية مع إعادة محاولة تلقائية، والصورة بتتحفظ جوه الشات\n• 📡 رسالة وانت أوفلاين بتتحفظ وتتبعت لوحدها لما النت يرجع\n• 🔑 «حالة المفاتيح»: مين خلص حصة وإمتى بتتجدد\n• 📋 «تقرير مشكلة»: بيجهز معلومات فنية بدون مفاتيح ولا رسايل تبعتها لمحمد";
+        o.textContent = "الجديد في 4.2:\n• 🗂 تنظيم المحادثات: تثبيت 📌، مفضلة ⭐، تغيير الاسم ✏️، مجلدات 🗂 مع فلتر سريع، والمحادثات المثبتة بتطلع فوق.\n• ↩ التراجع عن المسح: أي محادثة تتمسح بالغلط ترجعها خلال ٧ ثواني.\n• ☀️ ثيم فاتح + 🌓 تلقائي (فاتح بالنهار من ٧ص لـ٦م، وداكن بالليل).\n• 👋 جولة تعريفية أول مرة بتفتح التطبيق (وتقدر تعيدها من الإعدادات).\n• اتجربت كلها في متصفح تجريبي؛ لسه ما اتجربتش على موبايلك الفعلي.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
