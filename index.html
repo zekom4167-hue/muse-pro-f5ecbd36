@@ -435,11 +435,11 @@ button {
   flex-direction: row-reverse;
 }
 .bub {
-  max-width: 84%;
-  padding: 10px 13px;
-  border-radius: 16px;
-  font-size: 15.5px;
-  line-height: 1.75;
+  max-width: 90%;
+  padding: 12px 15px;
+  border-radius: 18px;
+  font-size: 16.5px;
+  line-height: 1.85;
   word-break: break-word;
 }
 .msg.ai .bub {
@@ -860,10 +860,98 @@ button {
 .usage b {
   color: var(--acc2);
 }
-.inrow {
+.inbox {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  padding: 6px 8px 8px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inbox:focus-within {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .18);
+}
+.inbox textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  border: 0;
+  background: transparent;
+  color: var(--txt);
+  padding: 8px 8px 4px;
+  font-size: 17px;
+  font-family: inherit;
+  line-height: 1.6;
+  min-height: 56px;
+  max-height: 230px;
+}
+.inbox textarea:focus {
+  outline: none;
+}
+.inbox textarea::placeholder {
+  color: var(--mut);
+}
+.toolrow {
   display: flex;
-  gap: 8px;
-  align-items: flex-end;
+  align-items: center;
+  gap: 7px;
+  padding-top: 4px;
+}
+.toolrow .sp {
+  flex: 1;
+}
+.toolrow .round {
+  width: 42px;
+  height: 42px;
+}
+.pill {
+  height: 42px;
+  border: 0;
+  border-radius: 21px;
+  padding: 0 15px;
+  font-size: 14.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.round.send {
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 20px;
+}
+.pill.callmini {
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e,
+      #15803d);
+  color: #fff;
+  animation: cpulse 2s infinite;
+}
+.pill.callmini:active {
+  transform: scale(.95);
+}
+.stat {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--acc2);
+}
+.errbtn {
+  margin-top: 8px;
+  border: 1px solid var(--acc);
+  background: rgba(139, 92, 246, .133);
+  color: var(--txt);
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
 }
 .inrow textarea {
   flex: 1;
@@ -910,19 +998,6 @@ button {
   background: var(--card);
   border: 1px solid var(--line);
   color: var(--txt);
-}
-.round.callmini {
-  background:
-    linear-gradient(
-      135deg,
-      #22c55e,
-      #15803d);
-  border: 0;
-  color: #fff;
-  animation: cpulse 2s infinite;
-}
-.round.callmini:active {
-  transform: scale(.9);
 }
 .round.rec {
   background: var(--bad);
@@ -1881,14 +1956,17 @@ button {
     <div class="composer">
       <div class="pending" id="pending"></div>
       <div class="usage"><span id="usageTxt"></span><span id="modelTxt"></span></div>
-      <div class="inrow">
-        <button class="round tool" id="imgBtn" title="صورة">📷</button>
-        <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
-        <button class="round tool" id="toolsBtn" title="أدوات سريعة">✨</button>
-        <button class="round callmini" id="callMini" title="مكالمة صوتية">📞</button>
-        <button class="round tool" id="micBtn" title="صوت">🎤</button>
-        <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا…"></textarea>
-        <button class="round send" id="sendBtn" title="إرسال">➤</button>
+      <div class="inbox">
+        <textarea id="input" rows="2" placeholder="اكتب رسالتك هنا… أو دوس المايك واتكلم"></textarea>
+        <div class="toolrow">
+          <button class="round tool" id="imgBtn" title="صورة">📷</button>
+          <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
+          <button class="round tool" id="toolsBtn" title="أدوات سريعة">✨</button>
+          <button class="round tool" id="micBtn" title="تكلم">🎤</button>
+          <button class="pill callmini" id="callMini" title="مكالمة صوتية">📞 مكالمة</button>
+          <span class="sp"></span>
+          <button class="round send" id="sendBtn" title="إرسال">➤</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2505,6 +2583,12 @@ function markBad(k) {
 }
 async function callGemini(msgs, onTok, opts) {
   const fast = opts && opts.fast;
+  const st = (t) => {
+    try {
+      opts && opts.onStatus && opts.onStatus(t);
+    } catch (e) {
+    }
+  };
   const body = {
     systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
@@ -2517,11 +2601,19 @@ async function callGemini(msgs, onTok, opts) {
   const sig = aborter.signal;
   let sawRpm = false, sawDay = false;
   const go = async (m, k) => {
+    const f = () => fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
     try {
-      return await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
+      return await f();
     } catch (e) {
       if (e && e.name === "AbortError") throw { kind: "abort" };
-      throw { kind: "net" };
+      st("النت ضعيف… بحاول تاني");
+      await wait(1200);
+      try {
+        return await f();
+      } catch (e2) {
+        if (e2 && e2.name === "AbortError") throw { kind: "abort" };
+        throw { kind: "net" };
+      }
     }
   };
   const readErr = async (res) => {
@@ -2538,6 +2630,7 @@ async function callGemini(msgs, onTok, opts) {
       if (pairOut(k, m)) continue;
       let res = await go(m, k);
       if (res.status === 503) {
+        st("جوجل مضغوطة… بحاول تاني");
         for (const d of [1500, 3e3, 6e3]) {
           await wait(d);
           res = await go(m, k);
@@ -2549,17 +2642,26 @@ async function callGemini(msgs, onTok, opts) {
         if (/per[_ -]?day|PerDay|daily/i.test(emsg)) {
           sawDay = true;
           markOut(k, m);
+          st("حصة النموذج خلصت… بحوّل على نموذج/مفتاح تاني");
           continue;
         }
         sawRpm = true;
+        st("الطلبات كتير في الدقيقة… بستنى ثواني وببعت تاني");
         const mt = emsg.match(/retry in ([\d.]+)s/i);
         await wait(mt ? Math.min(25e3, Math.ceil(parseFloat(mt[1]) * 1e3) + 500) : 12e3);
         res = await go(m, k);
         if (res.status === 429) continue;
       }
+      if (res.status === 404) {
+        continue;
+      }
       if (res.status === 400 || res.status === 403) {
-        markBad(k);
-        break;
+        const bm = await readErr(res);
+        if (res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
+          markBad(k);
+          break;
+        }
+        throw { kind: "http", status: 400, msg: bm };
       }
       if (!res.ok) {
         if (res.status === 503) continue;
@@ -2598,7 +2700,24 @@ async function callGemini(msgs, onTok, opts) {
           }
         }
       }
-      if (!full) throw { kind: "empty" };
+      if (!full) {
+        st("الرد رجع فاضي… بجرب طريقة تانية");
+        try {
+          const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":generateContent?key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
+          if (r2.ok) {
+            const j = await r2.json();
+            const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((p) => p.text || "").join("");
+            if (t) {
+              onTok(t);
+              return t;
+            }
+            if (j.promptFeedback && j.promptFeedback.blockReason) throw { kind: "blocked" };
+          }
+        } catch (e) {
+          if (e && e.kind) throw e;
+        }
+        throw { kind: "empty" };
+      }
       return full;
     }
   }
@@ -2629,7 +2748,11 @@ async function regen() {
         last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
         $("chat").scrollTop = $("chat").scrollHeight;
       }
-    });
+    }, { onStatus: (t) => {
+      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+      const last = bubs[bubs.length - 1];
+      if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
+    } });
     am.text = full;
     bumpUsage();
     if (S.voiceReply) speak(full);
@@ -2646,9 +2769,11 @@ function errText(e) {
   if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج أعاد المحاولة لوحده — استنى دقيقة وابعت تاني.";
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
   if (e.kind === "key") return "⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.";
+  if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
+  if (e.kind === "empty") return "⚠️ الرد رجع فاضي من جوجل. دوس «إعادة» وجرب تاني.";
   if (e.kind === "net") return "⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.";
   if (e.kind === "http" && e.status === 503) return "⏳ الخدمة مضغوطة دلوقتي عند جوجل — جربت كذا مرة تلقائي. دوس إعادة بعد ثواني.";
-  return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (".concat(e.status, ")") : "") + ". جرب تاني، ولو تكرر قول لمحمد.";
+  return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (".concat(e.status, ")") : "") + (e.msg ? " — " + String(e.msg).slice(0, 140) : "") + ". دوس «إعادة» وجرب تاني، ولو تكرر ابعت الرسالة دي لمحمد.";
 }
 function setSendStop() {
   $("sendBtn").textContent = "⏹";
@@ -2683,6 +2808,10 @@ async function sendMsg() {
   renderPending();
   inp.value = "";
   autosize(inp);
+  try {
+    localStorage.removeItem("musepro.draft");
+  } catch (x) {
+  }
   const am = { role: "ai", text: "", ts: Date.now() };
   c.msgs.push(am);
   save();
@@ -2700,7 +2829,11 @@ async function sendMsg() {
         last.innerHTML = md(f) + '<span class="typing"><i></i><i></i><i></i></span>';
         $("chat").scrollTop = $("chat").scrollHeight;
       }
-    });
+    }, { onStatus: (t) => {
+      const bubs = $("chat").querySelectorAll(".msg.ai .bub");
+      const last = bubs[bubs.length - 1];
+      if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
+    } });
     am.text = full;
     bumpUsage();
     if (S.voiceReply) speak(full);
@@ -2714,7 +2847,7 @@ async function sendMsg() {
 }
 function autosize(t) {
   t.style.height = "auto";
-  t.style.height = Math.min(t.scrollHeight, 130) + "px";
+  t.style.height = Math.max(56, Math.min(t.scrollHeight, 230)) + "px";
 }
 </script>
 <script>"use strict";
@@ -3580,7 +3713,27 @@ function boot() {
       sendMsg();
     }
   });
-  $("input").addEventListener("input", (e) => autosize(e.target));
+  $("input").addEventListener("input", (e) => {
+    autosize(e.target);
+    try {
+      localStorage.setItem("musepro.draft", e.target.value);
+    } catch (x) {
+    }
+  });
+  try {
+    const dr = localStorage.getItem("musepro.draft");
+    if (dr && !$("input").value) {
+      $("input").value = dr;
+      autosize($("input"));
+    }
+  } catch (x) {
+  }
+  $("input").addEventListener("focus", () => setTimeout(() => {
+    try {
+      $("chat").scrollTop = $("chat").scrollHeight;
+    } catch (x) {
+    }
+  }, 300));
   $("newChatBtn").onclick = () => {
     newConv(curMode);
     save();
@@ -3825,7 +3978,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.5";
+  var VER = "2.6";
   function $(i) {
     return document.getElementById(i);
   }
@@ -3891,7 +4044,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.5:\n• لو الحصة ضربت، البرنامج بيعيد المحاولة لوحده وبيحوّل تلقائي على نموذج أو مفتاح تاني شغال\n• مفاتيح احتياطية: تقدر تضيف مفتاح مجاني تاني من الإعدادات ويكمّل لو الأول خلص\n• زرار مكالمة أخضر جنب خانة الكتابة في الشات — دوسة واتكلم على طول\n• رسايل أوضح لما جوجل ترفض: فرق بين ضغط لحظي، خلص حصة اليوم، ومفتاح بايظ\n• المايك بيستخدم تعرف الصوت المدمج في أندرويد وبيرد بسرعة\n• وضع المالك بيتفتح بالـPIN الموثّق بس، وميمو بيعرفك كمالك\n• شريط تنبيه لما النت يقطع\n• أدوات سريعة 22";
+        o.textContent = "الجديد في 2.6:\n• خانة كتابة كبيرة ومنظمة: سطرين على الأقل، خط أكبر، وصف أزرار تحتها (صورة، ملف، أدوات، مايك، مكالمة، إرسال)\n• حل شامل لمشكلة الرد: بيعرض حالة الانتظار (ضغط/حصة/نت) بدل ما يسكت، وبيعيد المحاولة لوحده، وبيجرب طريقة تانية لو الرد رجع فاضي\n• أخطاء الطلب العادية متتحسبش مفتاح بايظ تاني، والمفتاح مبيتقفلش اليوم كله بسببها\n• خط الرسايل أكبر وأوضح\n• مفاتيح احتياطية وتحويل تلقائي بين النماذج\n• المايك والمكالمة بالتعرف الصوتي المدمج";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
