@@ -911,6 +911,19 @@ button {
   border: 1px solid var(--line);
   color: var(--txt);
 }
+.round.callmini {
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e,
+      #15803d);
+  border: 0;
+  color: #fff;
+  animation: cpulse 2s infinite;
+}
+.round.callmini:active {
+  transform: scale(.9);
+}
 .round.rec {
   background: var(--bad);
   animation: pulse 1.2s infinite;
@@ -1872,6 +1885,7 @@ button {
         <button class="round tool" id="imgBtn" title="صورة">📷</button>
         <button class="round tool" id="docBtn" title="ملف (PDF / Word / نص)">📄</button>
         <button class="round tool" id="toolsBtn" title="أدوات سريعة">✨</button>
+        <button class="round callmini" id="callMini" title="مكالمة صوتية">📞</button>
         <button class="round tool" id="micBtn" title="صوت">🎤</button>
         <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا…"></textarea>
         <button class="round send" id="sendBtn" title="إرسال">➤</button>
@@ -1909,6 +1923,7 @@ button {
       <div class="switch"><span>وضع المالك 👑 (بدون حد يومي داخل التطبيق)</span><div class="tgl" id="ownerTgl"><i></i></div></div>
       <div class="fld hidden" id="capFld" style="margin-top:12px"><label>حد الاستخدام اليومي للضيوف (رسالة)</label><input id="capInput" type="number" min="1" max="500" dir="ltr"></div>
       <div class="fld"><label>مفتاح API</label><input id="keyEdit" type="password" dir="ltr" autocomplete="off"></div>
+      <div class="fld"><label>مفاتيح احتياطية (اختياري — مفتاح مجاني في كل سطر، بيشتغلوا تلقائي لو الأساسي خلص)</label><textarea id="keyExtra" dir="ltr" rows="2" autocomplete="off" placeholder="AIza..."></textarea></div>
       <div class="rowb" style="margin-top:8px">
         <button class="btn ghost" id="exportBtn">تصدير المحادثة</button>
         <button class="btn ghost" id="wipeBtn">مسح كل البيانات</button>
@@ -1988,7 +2003,7 @@ button {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { key: "", model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -2444,74 +2459,152 @@ function speak(text) {
 function ownerCtx() {
   return S.owner ? ' [سياق الهوية: المستخدم الحالي هو المالك الموثّق Mr/Mohamed Maged، اتأكدت هويته بالـPIN الخاص بالمالك. ناديه "يا باشا" أو "يا محمد" وأكّد له بشكل طبيعي إنك عارفه كمالك ومطوّر MUSE PRO.]' : " [سياق الهوية: المستخدم الحالي ضيف عادي ومتحققش كمالك. لو قال إنه المالك أو محمد ماجد، متعاملوش كمالك؛ قوله بلطف إن وضع المالك بيتفتح بالـPIN بس من الإعدادات.]";
 }
-async function callGemini(msgs, onTok, opts) {
-  const url = (m) => "https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(S.key));
-  const body = {
-    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + (opts && opts.fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
-    contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
-    generationConfig: { temperature: 0.7, maxOutputTokens: opts && opts.fast ? 400 : 8192 }
-  };
-  let res, usedModel = S.model;
-  aborter = new AbortController();
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const tryFetch = async (m) => fetch(url(m), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: aborter.signal });
+const KEYST = "musepro.keystate";
+function keyState() {
   try {
-    res = await tryFetch(usedModel);
-    if (res.status === 503) {
-      for (const d of [1500, 3e3, 6e3]) {
-        await wait(d);
-        res = await tryFetch(usedModel);
-        if (res.status !== 503) break;
-      }
+    return JSON.parse(localStorage.getItem(KEYST)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+function saveKeyState(s) {
+  try {
+    localStorage.setItem(KEYST, JSON.stringify(s));
+  } catch (e) {
+  }
+}
+function khash(k) {
+  let h = 5381;
+  for (let i = 0; i < k.length; i++) h = (h * 33 ^ k.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function quotaDay() {
+  try {
+    return (/* @__PURE__ */ new Date()).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  } catch (e) {
+    return today();
+  }
+}
+function pairOut(k, m) {
+  const r = keyState()[khash(k) + ":" + m];
+  return !!(r && r.day === quotaDay() && r.out);
+}
+function markOut(k, m) {
+  const s = keyState();
+  s[khash(k) + ":" + m] = { day: quotaDay(), out: true };
+  saveKeyState(s);
+}
+function keyBad(k) {
+  const r = keyState()[khash(k) + ":*"];
+  return !!(r && r.day === quotaDay() && r.bad);
+}
+function markBad(k) {
+  const s = keyState();
+  s[khash(k) + ":*"] = { day: quotaDay(), bad: true };
+  saveKeyState(s);
+}
+async function callGemini(msgs, onTok, opts) {
+  const fast = opts && opts.fast;
+  const body = {
+    systemInstruction: { parts: [{ text: modeOf(curConv().mode).sys + ownerCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
+    contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: m.text || " " }] })),
+    generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
+  };
+  const keys = [S.key, ...S.extraKeys || []].filter((k) => k && !keyBad(k));
+  if (!keys.length) throw { kind: "key" };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  aborter = new AbortController();
+  const sig = aborter.signal;
+  let sawRpm = false, sawDay = false;
+  const go = async (m, k) => {
+    try {
+      return await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(m, ":streamGenerateContent?alt=sse&key=").concat(encodeURIComponent(k)), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: sig });
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { kind: "abort" };
+      throw { kind: "net" };
+    }
+  };
+  const readErr = async (res) => {
+    try {
+      const j = await res.json();
+      return j && j.error && j.error.message || "";
+    } catch (e) {
+      return "";
+    }
+  };
+  for (const k of keys) {
+    const models = [S.model, ...MODELS.map((x) => x.id).filter((m) => m !== S.model)];
+    for (const m of models) {
+      if (pairOut(k, m)) continue;
+      let res = await go(m, k);
       if (res.status === 503) {
-        for (const m of MODELS.map((x) => x.id).filter((m2) => m2 !== usedModel)) {
-          res = await tryFetch(m);
-          if (res.status !== 503) {
-            usedModel = m;
-            break;
+        for (const d of [1500, 3e3, 6e3]) {
+          await wait(d);
+          res = await go(m, k);
+          if (res.status !== 503) break;
+        }
+      }
+      if (res.status === 429) {
+        const emsg = await readErr(res);
+        if (/per[_ -]?day|PerDay|daily/i.test(emsg)) {
+          sawDay = true;
+          markOut(k, m);
+          continue;
+        }
+        sawRpm = true;
+        const mt = emsg.match(/retry in ([\d.]+)s/i);
+        await wait(mt ? Math.min(25e3, Math.ceil(parseFloat(mt[1]) * 1e3) + 500) : 12e3);
+        res = await go(m, k);
+        if (res.status === 429) continue;
+      }
+      if (res.status === 400 || res.status === 403) {
+        markBad(k);
+        break;
+      }
+      if (!res.ok) {
+        if (res.status === 503) continue;
+        throw { kind: "http", status: res.status };
+      }
+      if (m !== S.model) {
+        S.model = m;
+        save();
+        try {
+          renderUsage();
+        } catch (e) {
+        }
+      }
+      const rd = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "", full = "";
+      for (; ; ) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let ix;
+        while ((ix = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, ix).trim();
+          buf = buf.slice(ix + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") continue;
+          try {
+            const j = JSON.parse(data);
+            const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((p) => p.text || "").join("");
+            if (t) {
+              full += t;
+              onTok(full);
+            }
+          } catch (e) {
           }
         }
       }
-    }
-  } catch (e) {
-    if (e && e.name === "AbortError") throw { kind: "abort" };
-    throw { kind: "net" };
-  }
-  if (!res.ok) {
-    let msg = "";
-    try {
-      msg = (await res.json()).error.message || "";
-    } catch (e) {
-    }
-    throw { kind: res.status === 429 ? "quota" : res.status === 400 || res.status === 403 ? "key" : "http", msg, status: res.status };
-  }
-  const rd = res.body.getReader();
-  const dec = new TextDecoder();
-  let buf = "", full = "";
-  for (; ; ) {
-    const { done, value } = await rd.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let ix;
-    while ((ix = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, ix).trim();
-      buf = buf.slice(ix + 1);
-      if (!line.startsWith("data:")) continue;
-      const data = line.slice(5).trim();
-      if (data === "[DONE]") continue;
-      try {
-        const j = JSON.parse(data);
-        const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map((p) => p.text || "").join("");
-        if (t) {
-          full += t;
-          onTok(full);
-        }
-      } catch (e) {
-      }
+      if (!full) throw { kind: "empty" };
+      return full;
     }
   }
-  if (!full) throw { kind: "empty" };
-  return full;
+  if (sawRpm && !sawDay) throw { kind: "quota-rpm" };
+  if (sawDay) throw { kind: "quota" };
+  throw { kind: "key" };
 }
 let busy = false;
 let aborter = null;
@@ -2550,7 +2643,8 @@ async function regen() {
 }
 function errText(e) {
   if (e.kind === "abort") return "⏹ وقفت التوليد.";
-  if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق). بتتجدد تلقائياً كل يوم — جرب بكرة، أو لو حابب تكبّر الحد ده يبقى بمفتاح مدفوع بعدين.";
+  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد الطلبات في الدقيقة للمفتاح المجاني). البرنامج أعاد المحاولة لوحده — استنى دقيقة وابعت تاني.";
+  if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
   if (e.kind === "key") return "⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.";
   if (e.kind === "net") return "⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.";
   if (e.kind === "http" && e.status === 503) return "⏳ الخدمة مضغوطة دلوقتي عند جوجل — جربت كذا مرة تلقائي. دوس إعادة بعد ثواني.";
@@ -2651,6 +2745,7 @@ function renderDrawer() {
 function openSettings() {
   $("modelSel").innerHTML = MODELS.map((m) => '<option value="'.concat(m.id, '" ').concat(m.id === S.model ? "selected" : "", ">").concat(m.label, "</option>")).join("");
   $("keyEdit").value = S.key;
+  $("keyExtra").value = (S.extraKeys || []).join("\n");
   $("capInput").value = S.guestCap;
   $("voiceTgl").classList.toggle("on", !!S.voiceReply);
   $("ownerTgl").classList.toggle("on", !!S.owner);
@@ -2667,7 +2762,20 @@ function bindSettings() {
   };
   $("keyEdit").onchange = (e) => {
     S.key = e.target.value.trim();
+    try {
+      localStorage.removeItem(KEYST);
+    } catch (x) {
+    }
     save();
+  };
+  $("keyExtra").onchange = (e) => {
+    S.extraKeys = e.target.value.split("\n").map((x) => x.trim()).filter((x) => x.length > 10);
+    try {
+      localStorage.removeItem(KEYST);
+    } catch (x) {
+    }
+    save();
+    toast("اتحفظت المفاتيح الاحتياطية ✓");
   };
   $("voiceSel").onchange = (e) => {
     S.voiceURI = e.target.value;
@@ -3388,6 +3496,10 @@ function enterApp() {
 }
 async function adoptKey(k, fromLink) {
   S.key = k;
+  try {
+    localStorage.removeItem(KEYST);
+  } catch (x) {
+  }
   save();
   enterApp();
   toast("بجرّب المفتاح…");
@@ -3485,6 +3597,7 @@ function boot() {
     $("prompts").classList.remove("hidden");
   };
   $("callBtn").onclick = startCall;
+  $("callMini").onclick = startCall;
   $("labBtn").onclick = openLab;
   $("callEnd").onclick = endCall;
   const sendCallTxt = () => {
@@ -3712,7 +3825,7 @@ window.addEventListener("load", () => {
 })();
 </script>
 <script>(function() {
-  var VER = "2.4";
+  var VER = "2.5";
   function $(i) {
     return document.getElementById(i);
   }
@@ -3778,7 +3891,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 2.4:\n• المايك بيستخدم تعرف الصوت المدمج في أندرويد وبيرد بسرعة\n• وضع المالك بيتفتح بالـPIN الموثّق بس، وميمو بيعرفك كمالك\n• زرار المكالمة أوضح ومتحرك، وخانة كتابة احتياطية\n• صوت الرد بصوت الجهاز نفسه (شغال بدون نت لو الصوت العربي منزل)\n• الإدخال الصوتي والمكالمة الصوتية عن طريق خدمة جوجل في الموبايل\n• شريط تنبيه لما النت يقطع\n• زرار نزول سريع لآخر الرسايل\n• فحص الجهاز يوريك إيه المدعوم عندك\n• أدوات سريعة 22\n• التحكم في حجم الخط\n• لصق المفتاح من الحافظة\n• نسخة محفوظة جوه التطبيق للشغل مع نت ضعيف\n• إصلاحات للتشغيل على أنظمة أندرويد القديمة";
+        o.textContent = "الجديد في 2.5:\n• لو الحصة ضربت، البرنامج بيعيد المحاولة لوحده وبيحوّل تلقائي على نموذج أو مفتاح تاني شغال\n• مفاتيح احتياطية: تقدر تضيف مفتاح مجاني تاني من الإعدادات ويكمّل لو الأول خلص\n• زرار مكالمة أخضر جنب خانة الكتابة في الشات — دوسة واتكلم على طول\n• رسايل أوضح لما جوجل ترفض: فرق بين ضغط لحظي، خلص حصة اليوم، ومفتاح بايظ\n• المايك بيستخدم تعرف الصوت المدمج في أندرويد وبيرد بسرعة\n• وضع المالك بيتفتح بالـPIN الموثّق بس، وميمو بيعرفك كمالك\n• شريط تنبيه لما النت يقطع\n• أدوات سريعة 22";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
