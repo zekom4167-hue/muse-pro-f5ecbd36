@@ -205,7 +205,61 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="stylesheet" href="fonts/cairo-local.css">
-<style>:root[data-theme=blue] {
+<style>.simp #modes,
+.simp #subchips,
+.simp #execBtn,
+.simp #deepBtn,
+.simp #toolsBtn,
+.simp #vnBtn,
+.simp #labBtn,
+.simp #promptsBtn {
+  display: none !important;
+}
+.big .icobtn {
+  min-width: 44px;
+  height: 46px;
+  font-size: 19px;
+}
+.big .toolrow {
+  flex-wrap: wrap;
+}
+.big .toolrow .round {
+  width: 50px;
+  height: 50px;
+  font-size: 20px;
+  min-width: 0;
+}
+.big .pill {
+  height: 48px;
+  font-size: 16px;
+  padding: 0 14px;
+}
+.big .chip {
+  font-size: 16.5px;
+  padding: 11px 16px;
+}
+.big .bub {
+  font-size: 19px;
+}
+.big #input {
+  font-size: 19px;
+}
+.big .btn {
+  padding: 17px;
+  font-size: 18px;
+}
+.tipline {
+  margin: 14px auto 0;
+  max-width: 340px;
+  font-size: 13.5px;
+  color: var(--mut);
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 12px;
+  line-height: 1.7;
+}
+:root[data-theme=blue] {
   --bg:#050d1c;
   --bg2:#091628;
   --card:#0e2240;
@@ -2267,6 +2321,9 @@ button {
     <div class="scrim" data-close="settings"></div>
     <div class="box">
       <h3>الإعدادات ⚙</h3>
+      <div class="switch"><span>🟢 الوضع البسيط (أزرار أقل، أسهل)</span><div class="tgl" id="simpTgl"><i></i></div></div>
+      <div class="switch"><span>🔎 أزرار وخط كبير</span><div class="tgl" id="bigTgl"><i></i></div></div>
+      <div class="switch"><span>✂️ ردود مختصرة</span><div class="tgl" id="briefTgl"><i></i></div></div>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
       <div class="fld"><label>🎨 الثيم</label><select id="themeSel"><option value="">⚪ أبيض احترافي (الافتراضي)</option><option value="violet">بنفسجي داكن</option><option value="blue">أزرق ليلي</option><option value="green">أخضر زمردي</option><option value="rose">وردي داكن</option><option value="amoled">أسود AMOLED</option><option value="light">☀️ فاتح</option><option value="auto">🌓 تلقائي (نهار فاتح / ليل داكن)</option></select></div>
       <div class="fld"><label>🎯 تعليمات دائمة (بتتطبق على كل محادثة)</label><textarea id="cinstEd" rows="3" placeholder="مثال: رد دايماً بالعامية المصرية وباختصار"></textarea></div>
@@ -3269,6 +3326,7 @@ function speak(text) {
 }
 function memCtx() {
   let t = "";
+  if (S.brief) t += " [الرد مختصر ومباشر: أقصى 5 جمل إلا لو المستخدم طلب تفصيل أو كود.]";
   if (S.cinst && S.cinst.trim()) t += " [تعليمات دائمة من المستخدم، التزم بيها: " + S.cinst.trim().slice(0, 1500) + "]";
   if (S.mem && S.mem.length) t += " [حاجات متذكرها عن المستخدم: " + S.mem.slice(0, 60).map((x) => String(x).slice(0, 200)).join(" | ") + "]";
   const c = curConv();
@@ -4556,6 +4614,10 @@ function renderProj() {
 }
 function openSettings() {
   $("speedTgl").classList.toggle("on", !!S.speed);
+  ["simp", "big", "brief"].forEach(function(k) {
+    var e = $(k + "Tgl");
+    if (e) e.classList.toggle("on", !!S[k]);
+  });
   $("cinstEd").value = S.cinst || "";
   $("memEd").value = (S.mem || []).join("\n");
   renderProj();
@@ -4620,6 +4682,12 @@ function bindSettings() {
     $("webBtn").classList.toggle("on", S.web);
     toast(S.web ? "🌐 البحث على النت شغال: الردود بمصادر (بيستهلك من الحصة أكتر وأبطأ شوية)" : "البحث على النت اتقفل");
   };
+  ["simp", "big", "brief"].forEach(function(k) {
+    var e = $(k + "Tgl");
+    if (e) e.onclick = function() {
+      window.__setUi(k, !S[k]);
+    };
+  });
   $("speedTgl").onclick = () => {
     S.speed = !S.speed;
     save();
@@ -4931,6 +4999,43 @@ function callListen() {
     setCallState("", "حصلت مشكلة في المايك — دوس تاني أو اكتب رسالتك تحت");
   }
 }
+window.__applyUi = function() {
+  var r = document.documentElement;
+  r.classList.toggle("simp", !!S.simp);
+  r.classList.toggle("big", !!S.big);
+};
+window.__setUi = function(k, v) {
+  S[k] = !!v;
+  save();
+  window.__applyUi();
+  var e = $(k + "Tgl");
+  if (e) e.classList.toggle("on", !!S[k]);
+  toast({ simp: v ? "🟢 الوضع البسيط شغال" : "رجعت كل الأزرار", big: v ? "🔎 الأزرار والخط اتكبّروا" : "رجّعت الحجم العادي", brief: v ? "✂️ الردود هتبقى مختصرة" : "الردود عادية" }[k]);
+};
+const TIPS = ["جرّب تدوس 📞 مكالمة وتقول «ارسم قطة في الفضاء».", "الصق نص طويل أو ملف PDF واكتب «لخّص».", "قول «ثيم داكن» في المكالمة لتغيير المظهر.", "🎙️ ابعت ملاحظة صوتية وهتتحوّل لنص.", "اضغط مطولًا على أي رد للنسخ أو المشاركة.", "فعّل «الوضع البسيط» من ⚙ لو عايز أزرار أقل.", "«ابحث عن …» بالصوت بيدوّر في النت بمصادر."];
+(function() {
+  var _rc = renderChat;
+  renderChat = function() {
+    _rc.apply(this, arguments);
+    try {
+      var w = document.querySelector("#chat .welcome");
+      if (w && !w.querySelector(".tipline")) {
+        var d = document.createElement("div");
+        d.className = "tipline";
+        var i = (parseInt(localStorage.getItem("musepro.tip") || "0", 10) || 0) % TIPS.length;
+        d.textContent = "💡 " + TIPS[i];
+        w.appendChild(d);
+      }
+    } catch (e) {
+    }
+  };
+  document.addEventListener("visibilitychange", function() {
+  });
+  try {
+    localStorage.setItem("musepro.tip", String(((parseInt(localStorage.getItem("musepro.tip") || "0", 10) || 0) + 1) % TIPS.length));
+  } catch (e) {
+  }
+})();
 function _nrm(t) {
   return String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[؟?!.,،]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -5049,6 +5154,14 @@ async function voiceCmd(text) {
       }
     });
     return true;
+  }
+  if (/(وضع|الوضع) (ال)?بسيط/.test(n)) {
+    window.__setUi("simp", !/(بطل|الغي|الغاء|اقفل|وقف)/.test(n));
+    return finish("تمام");
+  }
+  if (/(خط|ازرار|وضع) (ال)?(كبير|اكبر)/.test(n)) {
+    window.__setUi("big", !/(بطل|الغي|الغاء|صغر|وقف)/.test(n));
+    return finish("تمام");
   }
   if (/(بطل|وقف|اقفل) (ال)?ترحيب/.test(n)) {
     localStorage.setItem("musepro.nowel", "1");
@@ -5691,6 +5804,7 @@ function boot() {
   }
   const keyFromLink = !!km;
   S.owner = false;
+  window.__applyUi && window.__applyUi();
   renderModes();
   renderUsage();
   bindSettings();
@@ -6102,7 +6216,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.9";
+  var VER = "4.10";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -6330,7 +6444,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
+        o.textContent = "الجديد في 4.10: 🟢 «الوضع البسيط» (أزرار أقل)، 🔎 أزرار وخط كبير، ✂️ ردود مختصرة (من ⚙)، 💡 نصيحة متغيّرة في الشاشة الرئيسية، وأوامر صوت «وضع بسيط» و«خط كبير».\n\nالجديد في 4.9: 🎙 المكالمة بقت بتنفّذ أوامر: «ارسم …» لصورة، «ابحث عن …» بالنت، «وضع البرمجة/الكتابة…»، «ثيم أبيض/داكن…»، «محادثة جديدة»، «الأوامر» لقايمة الأوامر. 👑 ترحيب صوتي «أهلاً بصاحب التطبيق» لما تدخل بالـ PIN (وقفه بـ«بطّل الترحيب»). مفيش تحكم في الكمبيوتر أو تطبيقات تانية.\n\nالجديد في 4.8.2: ⚡ إصلاح بطء ورسالة «الطلبات كتير»: لو نموذج مزحوم بيتحوّل فورًا للنموذج التاني بدل الانتظار، وانتظار أقصر لو الكل مزحوم، ومهلة أول رد أقصر.\n\nالجديد في 4.8.1: ⚪ ثيم أبيض احترافي بقى هو الافتراضي (والبنفسجي الداكن والباقي في الإعدادات > الثيم).\n\nالجديد في 4.8 (أمان وإنذار):\n• 🚨 إنذار بصفارة وبانر أحمر عند: 3 محاولات PIN غلط أو أكتر، نسخة اتعدّلت أو مش رسمية. ونمط سكربت في الرسايل بيتنبّه عليه بهدوء.\n• 🛡 «مركز الأمان» في الإعدادات: تشغيل/إيقاف الصوت، جرّب الإنذار، سجل الأحداث، الأذونات الفعلية، وقايمة صريحة باللي مغطّى واللي لأ.\n• ⏱ وضع المالك بيتقفل لوحده بعد 15 دقيقة خمول.\n• 🔒 سياسة أمان للمحتوى بتمنع الاتصال بمواقع غير معروفة.\n• صراحةً: مفيش تطبيق ويب «غير قابل للاختراق 100%»؛ الإنذار بيكشف المحاولات جوه التطبيق بس.\nالمالك والمطور: Mr/Mohamed Maged\n© جميع الحقوق محفوظة";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
