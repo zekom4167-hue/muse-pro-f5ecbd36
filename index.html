@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
+<link rel="dns-prefetch" href="https://api.groq.com">
+<link rel="dns-prefetch" href="https://openrouter.ai">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://image.pollinations.ai https://*.pollinations.ai https://cdnjs.cloudflare.com https://api.groq.com https://openrouter.ai; worker-src 'self' blob:; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -4543,7 +4546,7 @@ function partTxt(p) {
   }
   return "";
 }
-const HQP = " [وضع الدقة العالية: جاوب بتفصيل ودقة. ابدأ بالخلاصة في سطر أو اتنين، بعدين اشرح خطوة بخطوة بعناوين وأمثلة عملية. اذكر الأرقام والتواريخ والأسماء بدقة، ولو مش متأكد قول كده صراحة بدل ما تخمّن، وفرّق بين الحقيقة والرأي. لو السؤال ناقص افترض الأقرب واذكر افتراضك في جملة. راجع إجابتك قبل ما تكتبها، وخلي الرد كامل من غير حشو.]";
+const HQP = " [وضع الدقة العالية: جاوب بتفصيل ودقة. ابدأ بالخلاصة في سطر أو اتنين، بعدين اشرح خطوة بخطوة بعناوين وأمثلة عملية. اذكر الأرقام والتواريخ والأسماء بدقة، واتكلم بنفس لهجة المستخدم: عامية مصرية بسيطة وطبيعية لو بيكتب عامية، وفصحى مبسطة لو كتب فصحى، وإنجليزي لو كتب إنجليزي، من غير تكلف ولا ترجمة حرفية. لو الرقم أو الحساب ليه خطوات اتأكد منهم تاني قبل الرد. ولو مش متأكد قول كده صراحة بدل ما تخمّن، وفرّق بين الحقيقة والرأي. لو السؤال ناقص افترض الأقرب واذكر افتراضك في جملة. راجع إجابتك قبل ما تكتبها، وخلي الرد كامل من غير حشو.]";
 async function orModels() {
   if (window.__orM && Date.now() - window.__orM.t < 36e5) return window.__orM.l;
   let l = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"];
@@ -4570,7 +4573,7 @@ async function callGemini(msgs, onTok, opts) {
   const body = {
     systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (S.hq !== false && !fast && !(opts && opts.sys) ? HQP : "") + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...window.__aud && window.__aud[m.ts] ? [{ inlineData: { mimeType: "audio/wav", data: window.__aud[m.ts] } }] : [], ...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: window.__aud && window.__aud[m.ts] ? "دي ملاحظة صوتية مني. اكتب الأول التفريغ الحرفي للي اتقال تحت عنوان «📝 التفريغ:» وبعدين رد عليها بالتفصيل." : m.text || " " }] })),
-    generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? 0.4 : 0.7, maxOutputTokens: fast ? 400 : 8192 }
+    generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? { code: 0.2, analyze: 0.3, sec: 0.3, pc: 0.3, learn: 0.4, trans: 0.3, biz: 0.4, write: 0.6, task: 0.4 }[(curConv() || {}).mode] || 0.4 : 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
   if (!fast && !(opts && opts.noTools)) {
     const tl = [];
@@ -4585,7 +4588,7 @@ async function callGemini(msgs, onTok, opts) {
   aborter = new AbortController();
   const sig = aborter.signal;
   let sawRpm = false, sawDay = false, sawZero = false, okRpm = false;
-  const WD = window.__WD || 22e3;
+  const WD = window.__WD || (window.__adWD ? window.__adWD() : 22e3);
   const go = async (m, k) => {
     const f = () => {
       const ac = new AbortController();
@@ -4734,7 +4737,7 @@ async function callGemini(msgs, onTok, opts) {
       const _lm = msgs[msgs.length - 1] || {};
       const liteStart = S.hq === false && !S.speed && !fast && !body.tools && String(_lm.text || "").length < 200 && !(_lm.imgs && _lm.imgs.length) && !(window.__aud && window.__aud[_lm.ts]) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") && S.model !== "gemini-3.5-flash-lite";
       const _hq = S.hq !== false && !fast;
-      const first = !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+      const first = window.__smartLite && window.__smartLite(msgs, fast, body, opts) || !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
       let models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
       if (sawRpm && k !== keys[0]) models = [first];
       for (const m of models) {
@@ -8104,7 +8107,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.22.0";
+  var VER = "5.4.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8420,6 +8423,236 @@ window.addEventListener("load", () => {
     } catch (e) {
     }
   })();
+  window.__adWD = function() {
+    try {
+      var a2 = (window.__perfList ? window.__perfList() : []).filter(function(x) {
+        return x.r !== "cache";
+      }).slice(-10).map(function(x) {
+        return x.t;
+      }).sort(function(x, y) {
+        return x - y;
+      });
+      if (a2.length < 5) return 22e3;
+      var med = a2[Math.floor(a2.length / 2)];
+      return Math.max(9e3, Math.min(22e3, Math.round(med * 4 + 3e3)));
+    } catch (e) {
+      return 22e3;
+    }
+  };
+  (function() {
+    try {
+      var _d = window.__dash;
+      if (!_d) return;
+      window.__dash = function() {
+        _d.apply(this, arguments);
+        try {
+          var box2 = document.querySelector("#insOv .box");
+          if (!box2) return;
+          var a2 = window.__perfList ? window.__perfList() : [];
+          var live = a2.filter(function(x) {
+            return x.r !== "cache";
+          });
+          var med = function(k, arr) {
+            var v = arr.map(function(x) {
+              return x[k];
+            }).sort(function(x, y) {
+              return x - y;
+            });
+            return v.length ? v[Math.floor(v.length / 2)] : 0;
+          };
+          var hits = a2.filter(function(x) {
+            return x.r === "cache";
+          }).length, lite = a2.filter(function(x) {
+            return x.r === "lite";
+          }).length;
+          var d = document.createElement("div");
+          d.style.cssText = "line-height:2;margin-top:10px;border-top:1px solid var(--line);padding-top:8px";
+          d.innerHTML = "<b>⚡ سرعة الرد (آخر " + a2.length + " رد)</b><br>• زمن أول رد: <b>" + (live.length ? (med("t", live) / 1e3).toFixed(1) + " ث" : "-") + "</b> · الرد الكامل: <b>" + (live.length ? (med("d", live) / 1e3).toFixed(1) + " ث" : "-") + "</b><br>• ردود فورية من الذاكرة: <b>" + hits + "</b> · أسئلة اتوجّهت للنموذج الأسرع: <b>" + lite + "</b><br>• مهلة الانتظار قبل التحويل: <b>" + Math.round(window.__adWD() / 1e3) + " ث</b>";
+          var btn = box2.querySelector("#insClose");
+          box2.insertBefore(d, btn);
+        } catch (e) {
+        }
+      };
+      var db = document.getElementById("dashBtn");
+      if (db) db.onclick = function() {
+        window.__dash();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    var CK = "musepro.rc";
+    function load() {
+      try {
+        return JSON.parse(localStorage.getItem(CK)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+    function h(str) {
+      var x = 5381;
+      for (var i = 0; i < str.length; i++) x = (x << 5) + x + str.charCodeAt(i) | 0;
+      return (x >>> 0).toString(36) + str.length.toString(36);
+    }
+    window.__rcKey = function(msgs, opts) {
+      var l = msgs[msgs.length - 1] || {};
+      var t = String(l.text || "");
+      if (!t || t.length > 600 || l.imgs && l.imgs.length || window.__aud && window.__aud[l.ts] || t.indexOf("[ملف مرفق") >= 0) return null;
+      if (S.web || S.exec || S.deep || opts && (opts.fast || opts.sys || opts.forceWeb || opts.noCache)) return null;
+      if (/(النهارده|النهاردة|دلوقتي|دلوقت|الآن|حالياً|حاليا|آخر|اخر|سعر|أسعار|اسعار|الطقس|اخبار|أخبار|today|now|latest|price|weather|news)/i.test(t)) return null;
+      var c = curConv();
+      var prev = msgs.slice(-4).map(function(m) {
+        return (m.role === "user" ? "u:" : "a:") + String(m.text || "").slice(0, 300);
+      }).join("|");
+      return h(JSON.stringify([S.model, S.hq, c && c.mode, S.cinst, (S.mem || []).join(), prev]));
+    };
+    var _rg = regen;
+    regen = async function() {
+      window.__noCache = 1;
+      try {
+        return await _rg.apply(this, arguments);
+      } finally {
+        window.__noCache = 0;
+      }
+    };
+    var _cg = callGemini;
+    callGemini = function(msgs, onTok, opts) {
+      var k = window.__noCache ? null : window.__rcKey(msgs, opts);
+      if (k) {
+        var db = load(), e = db[k];
+        if (e && Date.now() - e.at < 216e5 && e.t) {
+          window.__altProv = "الذاكرة المحفوظة (فوري)";
+          window.__route = "cache";
+          var t0 = performance.now();
+          try {
+            onTok && onTok(e.t);
+          } catch (x) {
+          }
+          return Promise.resolve(e.t);
+        }
+      }
+      window.__altProv = null;
+      return _cg.call(this, msgs, onTok, opts).then(function(r) {
+        try {
+          if (k && typeof r === "string" && r.length > 20 && !window.__altProv) {
+            var db2 = load(), ks = Object.keys(db2).sort(function(a2, b2) {
+              return db2[a2].at - db2[b2].at;
+            });
+            while (ks.length >= 40) delete db2[ks.shift()];
+            db2[k] = { t: r.slice(0, 6e3), at: Date.now() };
+            var js = JSON.stringify(db2);
+            if (js.length < 4e5) localStorage.setItem(CK, js);
+          }
+        } catch (x) {
+        }
+        return r;
+      });
+    };
+    window.__rcClear = function() {
+      try {
+        localStorage.removeItem(CK);
+      } catch (e) {
+      }
+    };
+  })();
+  window.__smartLite = function(msgs, fast, body, opts) {
+    try {
+      if (S.smart === false || fast || body.tools || S.deep || opts && (opts.sys || opts.forceWeb)) return false;
+      var l = msgs[msgs.length - 1] || {};
+      var t = String(l.text || "");
+      if (l.imgs && l.imgs.length) return false;
+      if (window.__aud && window.__aud[l.ts]) return false;
+      if (t.length > 90 || t.indexOf("[ملف مرفق") >= 0) return false;
+      if (/(اشرح|حلل|قارن|اكتب|كود|برمج|خطة|لخص|ترجم|جدول|مقال|معادلة|احسب|حساب|خطوات|ليه|إزاي|ازاي|الفرق|code|explain|write|analy|compare|plan)/i.test(t)) return false;
+      if (!MODELS.some(function(x) {
+        return x.id === "gemini-3.5-flash-lite";
+      })) return false;
+      if (S.model === "gemini-3.5-flash-lite") return false;
+      window.__route = "lite";
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  (function() {
+    try {
+      var hq = document.getElementById("hqTgl");
+      if (!hq) return;
+      var row = hq.parentNode;
+      var d = document.createElement("div");
+      d.className = "switch";
+      d.innerHTML = '<span>🧭 توجيه ذكي (الأسئلة القصيرة البسيطة تتجاوب بنموذج أسرع، والمعقدة بالنموذج القوي)</span><div class="tgl" id="smartTgl"><i></i></div>';
+      row.parentNode.insertBefore(d, row.nextSibling);
+      var t = document.getElementById("smartTgl");
+      var sync = function() {
+        t.classList.toggle("on", S.smart !== false);
+      };
+      sync();
+      t.onclick = function() {
+        S.smart = S.smart === false;
+        save();
+        sync();
+        toast(S.smart !== false ? "🧭 التوجيه الذكي شغال" : "التوجيه الذكي اتقفل: كل الرسايل بالنموذج اللي اخترته");
+      };
+      var _os = openSettings;
+      openSettings = function() {
+        _os.apply(this, arguments);
+        sync();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    var PK = "musepro.perf";
+    window.__perfList = function() {
+      try {
+        return JSON.parse(localStorage.getItem(PK)) || [];
+      } catch (e) {
+        return [];
+      }
+    };
+    function pushPerf(o) {
+      try {
+        var a2 = window.__perfList();
+        a2.push(o);
+        localStorage.setItem(PK, JSON.stringify(a2.slice(-40)));
+      } catch (e) {
+      }
+    }
+    window.__trimCtx = function(msgs) {
+      var tot = 0;
+      msgs.forEach(function(m) {
+        tot += String(m.text || "").length;
+      });
+      if (tot <= 24e3) return msgs;
+      var n = msgs.length, keep = 6;
+      return msgs.map(function(m, i) {
+        var t = String(m.text || "");
+        if (i >= n - keep || t.length <= 1200 || m.imgs && m.imgs.length) return m;
+        var c = Object.assign({}, m);
+        c.text = t.slice(0, 700) + "\n…[اتقصّ للسرعة]…\n" + t.slice(-400);
+        return c;
+      });
+    };
+    var _cg = callGemini;
+    callGemini = function(msgs, onTok, opts) {
+      var t0 = performance.now(), first = -1;
+      var o2 = function(t) {
+        if (first < 0) first = performance.now() - t0;
+        return onTok && onTok(t);
+      };
+      var m2 = opts && opts.fast ? msgs : window.__trimCtx(msgs);
+      window.__route = null;
+      var pr = _cg.call(this, m2, o2, opts);
+      return pr.then(function(r) {
+        try {
+          if (!(opts && opts.fast)) pushPerf({ t: Math.round(first < 0 ? performance.now() - t0 : first), d: Math.round(performance.now() - t0), r: window.__route || "", at: Date.now() });
+        } catch (e) {
+        }
+        return r;
+      });
+    };
+  })();
   function $(i) {
     return document.getElementById(i);
   }
@@ -8647,7 +8880,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.22.0 (ملفات ومفاتيح): بعد ما ترفع ملف بيقولك اتقرا كام كلمة، وينبهك لو الملف طويل واتقرا أوله بس. ولما تغير أي مفتاح (Gemini أو Groq أو OpenRouter) في ⚙ بيتفحص لوحده وتشوف النتيجة تحت «حالة المزودين» من غير ما تدوس.\n\nالجديد في 4.21.0 (قراءة إكسل أدق): ملفات الإكسل بتتقرا دلوقتي صح حتى لو الشيتات مترتبة بشكل مختلف، والخلايا اللي فيها فواصل أو علامات تنصيص بتتحفظ سليمة، والمعادلات بتظهر لو مفيش قيمة محسوبة، والـ TRUE/FALSE بتظهر صح.\n\nالجديد في 4.20.0 (رؤية وبحث): 🔎 بحث في كل رسايل كل محادثاتك (زرار تحت خانة البحث في قايمة المحادثات) والضغط على النتيجة يفتحك الرسالة نفسها. و📊 لوحتي في ⚙: استخدامك آخر ٣٠ يوم، عدد المحادثات والرسايل والكلمات، أنشط يوم، وأكتر وضع بتستخدمه، وحالة الحصة النهاردة. وإصلاح: زراري «تصدير المحادثة» و«مسح كل البيانات» في الإعدادات كانوا بيظهروا فاضيين في الثيم الفاتح.\n\nالجديد في 4.19.0 (موثوقية): في ⚙ الإعدادات قسم «🩺 حالة المزودين»: زر بيفحص مفتاح Gemini وGroq وOpenRouter (من غير ما ياكل من الحصة) ويقولك شغال ولا لأ وآخر خطأ. و«💾 نسخ احتياطي» بينزّل ملف بمحادثاتك وإعداداتك (من غير أي مفاتيح) و«📂 استرجاع» يرجّعه تاني.\n\nالجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 5.4.0 (لوحة السرعة): في 📊 لوحتي قسم «سرعة الرد»: زمن أول رد والرد الكامل (وسيط آخر الردود)، وعدد الردود الفورية من الذاكرة، والأسئلة اللي اتوجهت للنموذج الأسرع. ومهلة الانتظار قبل ما التطبيق يحوّل لنموذج تاني بقت بتتظبط حسب سرعة ردودك الفعلية (٩ إلى ٢٢ ثانية بدل ٢٢ ثابتة).\n\nالجديد في 5.3.0 (جودة وفهم): ردود أدق بالعامية المصرية: التطبيق بيرد بنفس لهجتك (عامية، فصحى أو إنجليزي) من غير ترجمة حرفية، وبيراجع الأرقام والحسابات، ودرجة الدقة بتتظبط حسب الوضع (برمجة وتحليل وترجمة أدق، وكتابة أكتر إبداع).\n\nالجديد في 5.2.0 (ذاكرة الردود): لو سألت نفس السؤال بالظبط تاني (في نفس سياق المحادثة) الرد بيرجع فوري من الذاكرة بدون استهلاك من حصتك، وبيظهر تحته «رد من الذاكرة المحفوظة». الأسئلة المرتبطة بالوقت (النهاردة، أسعار، أخبار، طقس) وزرار «إعادة» بيجيبوا رد جديد دايماً.\n\nالجديد في 5.1.0 (توجيه ذكي): الأسئلة القصيرة والبسيطة (تحية، سؤال معلومة صغير) بتتجاوب بنموذج Gemini الأسرع، والأسئلة اللي فيها شرح أو كتابة أو حساب أو كود أو ملفات أو صور بتفضل على النموذج القوي اللي اخترته. بتقفله من ⚙.\n\nالجديد في 5.0.0 (سرعة): الاتصال بجوجل بيتجهز من أول ما التطبيق يفتح، والمحادثات الطويلة جداً بتتقصّ الرسايل القديمة الطويلة قبل الإرسال عشان الرد يبدأ أسرع (آخر ٦ رسايل بتفضل كاملة)، وبيتسجل زمن أول رد والرد الكامل لكل رسالة.\n\nالجديد في 4.22.0 (ملفات ومفاتيح): بعد ما ترفع ملف بيقولك اتقرا كام كلمة، وينبهك لو الملف طويل واتقرا أوله بس. ولما تغير أي مفتاح (Gemini أو Groq أو OpenRouter) في ⚙ بيتفحص لوحده وتشوف النتيجة تحت «حالة المزودين» من غير ما تدوس.\n\nالجديد في 4.21.0 (قراءة إكسل أدق): ملفات الإكسل بتتقرا دلوقتي صح حتى لو الشيتات مترتبة بشكل مختلف، والخلايا اللي فيها فواصل أو علامات تنصيص بتتحفظ سليمة، والمعادلات بتظهر لو مفيش قيمة محسوبة، والـ TRUE/FALSE بتظهر صح.\n\nالجديد في 4.20.0 (رؤية وبحث): 🔎 بحث في كل رسايل كل محادثاتك (زرار تحت خانة البحث في قايمة المحادثات) والضغط على النتيجة يفتحك الرسالة نفسها. و📊 لوحتي في ⚙: استخدامك آخر ٣٠ يوم، عدد المحادثات والرسايل والكلمات، أنشط يوم، وأكتر وضع بتستخدمه، وحالة الحصة النهاردة. وإصلاح: زراري «تصدير المحادثة» و«مسح كل البيانات» في الإعدادات كانوا بيظهروا فاضيين في الثيم الفاتح.\n\nالجديد في 4.19.0 (موثوقية): في ⚙ الإعدادات قسم «🩺 حالة المزودين»: زر بيفحص مفتاح Gemini وGroq وOpenRouter (من غير ما ياكل من الحصة) ويقولك شغال ولا لأ وآخر خطأ. و«💾 نسخ احتياطي» بينزّل ملف بمحادثاتك وإعداداتك (من غير أي مفاتيح) و«📂 استرجاع» يرجّعه تاني.\n\nالجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
