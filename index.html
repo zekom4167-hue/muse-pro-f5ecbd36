@@ -2598,6 +2598,211 @@ button {
   font-size: 11px;
   opacity: .75;
 }
+:root {
+  --r1:12px;
+  --r2:18px;
+  --sh1:0 1px 2px #00000040,0 4px 14px #00000030;
+  --sh2:0 8px 28px #00000055;
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+.hd {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(20, 15, 48, .933),
+      rgba(16, 12, 38, .8));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 6px 20px rgba(0, 0, 0, .2);
+}
+.hd .logo {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12) inset, 0 6px 20px rgba(139, 92, 246, .4);
+}
+.icobtn {
+  transition:
+    transform .15s var(--ease),
+    background .2s,
+    border-color .2s;
+  box-shadow: var(--sh1);
+}
+.icobtn:hover {
+  border-color: var(--acc2);
+}
+.icobtn:focus-visible,
+.chip:focus-visible,
+.mtools button:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.chip {
+  transition:
+    transform .15s var(--ease),
+    box-shadow .2s,
+    background .2s;
+}
+.chip:active {
+  transform: scale(.96);
+}
+.chip.on {
+  box-shadow: 0 4px 18px rgba(139, 92, 246, .4), 0 0 0 1px rgba(255, 255, 255, .133) inset;
+}
+.msg {
+  animation: msgin .32s var(--ease) both;
+}
+@keyframes msgin {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bub {
+  box-shadow: var(--sh1);
+}
+.msg.me .bub {
+  background: var(--acc);
+  background:
+    linear-gradient(
+      135deg,
+      var(--acc),
+      color-mix(in srgb, var(--acc) 62%, #000));
+  border-bottom-right-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+.msg .av {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .133) inset, 0 6px 16px rgba(139, 92, 246, .333);
+}
+.bub pre {
+  border-radius: 14px;
+  box-shadow: var(--sh1);
+}
+.bub pre code {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.bub h1,
+.bub h2,
+.bub h3 {
+  letter-spacing: .2px;
+  border-inline-start: 3px solid var(--acc);
+  padding-inline-start: 8px;
+}
+.bub table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+}
+.bub th {
+  background: var(--card2);
+  position: sticky;
+  top: 0;
+}
+.bub th,
+.bub td {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
+}
+.bub tr:last-child td {
+  border-bottom: 0;
+}
+.bub th:last-child,
+.bub td:last-child {
+  border-inline-end: 0;
+}
+.bub tr:nth-child(even) td {
+  background: rgba(255, 255, 255, .024);
+}
+.bub blockquote {
+  margin: 8px 0;
+  padding: 4px 12px;
+  border-inline-start: 3px solid var(--cyan);
+  background: rgba(56, 224, 255, .06);
+  border-radius: 8px;
+}
+.mtools button {
+  transition:
+    color .15s,
+    border-color .15s,
+    background .15s;
+}
+.mtools button:hover {
+  border-color: var(--acc2);
+  color: var(--txt);
+}
+.typing i {
+  background:
+    linear-gradient(
+      135deg,
+      var(--acc2),
+      var(--cyan));
+}
+#chat {
+  scrollbar-width: thin;
+  scrollbar-color: #3d3475 transparent;
+}
+#chat::-webkit-scrollbar {
+  width: 6px;
+}
+#chat::-webkit-scrollbar-thumb {
+  background: #3d3475;
+  border-radius: 6px;
+}
+.modal .in,
+.modal .sheet,
+#askBox .in {
+  box-shadow: var(--sh2);
+  border: 1px solid #ffffff14;
+}
+.toast,
+#toast {
+  box-shadow: var(--sh2);
+}
+.skel {
+  height: 14px;
+  border-radius: 7px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, .05),
+      rgba(255, 255, 255, .133),
+      rgba(255, 255, 255, .05));
+  background-size: 200% 100%;
+  animation: skel 1.2s linear infinite;
+  margin: 7px 0;
+}
+@keyframes skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (hover: none) {
+  .icobtn:hover,
+  .mtools button:hover {
+    border-color: var(--line);
+  }
+}
+.bub hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 10px 0;
+}
 </style>
 <style>@media (max-width: 480px) {
   .hd {
@@ -3280,8 +3485,33 @@ function md(src) {
   out = out.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(new RegExp("(?<!\\w)__([^_]+)__(?!\\w)", "g"), "<b>$1</b>");
   out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   const lines = out.split("\n");
-  let html = "", inUL = false, inOL = false;
+  let html = "", inUL = false, inOL = false, tb = [];
+  const flushTb = () => {
+    if (!tb.length) return;
+    const rows = tb.map((r) => r.replace(/^\s*\||\|\s*$/g, "").split("|").map((c) => c.trim()));
+    const hdr = rows.length > 1 && rows[1].every((c) => /^:?-+:?$/.test(c));
+    let t = "<table>";
+    rows.forEach((r, i) => {
+      if (hdr && i === 1) return;
+      const tag = hdr && i === 0 ? "th" : "td";
+      t += "<tr>" + r.map((c) => "<" + tag + ">" + c + "</" + tag + ">").join("") + "</tr>";
+    });
+    html += t + "</table>";
+    tb = [];
+  };
   for (const ln of lines) {
+    if (/^\s*\|.*\|\s*$/.test(ln)) {
+      if (inUL) {
+        html += "</ul>";
+        inUL = false;
+      }
+      if (inOL) {
+        html += "</ol>";
+        inOL = false;
+      }
+      tb.push(ln);
+      continue;
+    } else flushTb();
     if (/^\u0001\d+\u0001$/.test(ln.trim())) {
       if (inUL) {
         html += "</ul>";
@@ -3327,8 +3557,17 @@ function md(src) {
       html += "</ol>";
       inOL = false;
     }
+    if (m = ln.match(/^&gt; ?(.*)$/)) {
+      html += "<blockquote>" + m[1] + "</blockquote>";
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(ln)) {
+      html += "<hr>";
+      continue;
+    }
     html += ln.trim() ? ln + "<br>" : "";
   }
+  flushTb();
   if (inUL) html += "</ul>";
   if (inOL) html += "</ol>";
   html = html.replace(/\u0001(\d+)\u0001/g, (m, i) => {
@@ -7703,7 +7942,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.15.0";
+  var VER = "4.16.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7956,7 +8195,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
