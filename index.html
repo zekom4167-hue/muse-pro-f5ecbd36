@@ -8075,7 +8075,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.18.0";
+  var VER = "4.19.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8101,6 +8101,111 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
+  (function() {
+    try {
+      let line2 = function(n, st, msg) {
+        return (st === true ? "✅ " : st === false ? "❌ " : "⚪ ") + n + ": " + msg;
+      };
+      var line = line2;
+      var box2 = document.querySelector("#settings .box");
+      var anchor = document.getElementById("exportBtn");
+      if (!box2 || !anchor) return;
+      var row = anchor.parentNode;
+      var sec = document.createElement("div");
+      sec.className = "fld";
+      sec.id = "relSec";
+      sec.innerHTML = '<label>🩺 حالة المزودين</label><button class="fsbtn" id="provTest" style="margin:0 0 8px">🩺 افحص المزودين دلوقتي</button><div id="provOut" style="white-space:pre-wrap;font-size:13px;line-height:1.8;direction:rtl;text-align:right"></div><label style="margin-top:12px;display:block">💾 نسخة احتياطية</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fsbtn" id="bkSave" style="margin:0">💾 نسخ احتياطي</button><button class="fsbtn" id="bkLoad" style="margin:0">📂 استرجاع</button></div><input type="file" id="bkFile" accept=".json,application/json" style="display:none"><div class="hint" style="font-size:12px;opacity:.8;margin-top:6px">الملف فيه محادثاتك وإعداداتك بس. المفاتيح ووضع المالك مش بيتحفظوا فيه.</div>';
+      row.parentNode.insertBefore(sec, row);
+      var out = document.getElementById("provOut");
+      async function chk(name, key, url, hdr) {
+        if (!key) return line2(name, null, "مفيش مفتاح");
+        try {
+          var c = new AbortController();
+          var t = setTimeout(function() {
+            c.abort();
+          }, 1e4);
+          var r = await fetch(url, { headers: hdr || {}, signal: c.signal });
+          clearTimeout(t);
+          if (r.ok) return line2(name, true, "المفتاح شغال");
+          if (r.status === 401 || r.status === 403 || r.status === 400) return line2(name, false, "المفتاح مش مقبول (" + r.status + ")");
+          if (r.status === 429) return line2(name, false, "زحمة/حد مؤقت (429)");
+          return line2(name, false, "خطأ " + r.status);
+        } catch (e) {
+          return line2(name, false, "مفيش اتصال أو اتحجب");
+        }
+      }
+      document.getElementById("provTest").onclick = async function() {
+        out.textContent = "بفحص…";
+        var res = [];
+        res.push(await chk("Gemini (الأساسي)", S.key, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=" + encodeURIComponent(S.key || "")));
+        (S.extraKeys || []).forEach(function() {
+        });
+        for (var i = 0; i < (S.extraKeys || []).length; i++) res.push(await chk("Gemini احتياطي " + (i + 1), S.extraKeys[i], "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=" + encodeURIComponent(S.extraKeys[i])));
+        res.push(await chk("Groq", S.groqKey, "https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + S.groqKey }));
+        res.push(await chk("OpenRouter", S.orKey, "https://openrouter.ai/api/v1/auth/key", { Authorization: "Bearer " + S.orKey }));
+        var extra = "";
+        try {
+          if (window.__keyHealth) extra = "\n\nحالة النماذج:\n" + window.__keyHealth();
+        } catch (e) {
+        }
+        if (window.__altErr) extra += "\nآخر خطأ احتياطي: " + window.__altErr;
+        out.textContent = res.join("\n") + extra + "\n\nالفحص بيقرا قايمة النماذج بس، مش بيستهلك رسايل.";
+      };
+      document.getElementById("bkSave").onclick = function() {
+        try {
+          var o = JSON.parse(JSON.stringify(S));
+          ["key", "extraKeys", "groqKey", "orKey", "owner", "ownerHash"].forEach(function(k) {
+            delete o[k];
+          });
+          var pay = { app: "musepro", ver: VER, at: (/* @__PURE__ */ new Date()).toISOString(), data: o };
+          var b2 = new Blob([JSON.stringify(pay)], { type: "application/json" });
+          var a2 = document.createElement("a");
+          a2.href = URL.createObjectURL(b2);
+          a2.download = "musepro-backup-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".json";
+          document.body.appendChild(a2);
+          a2.click();
+          setTimeout(function() {
+            a2.remove();
+          }, 500);
+          toast("💾 نزل ملف النسخة الاحتياطية (من غير مفاتيح)");
+        } catch (e) {
+          toast("فشل النسخ الاحتياطي");
+        }
+      };
+      document.getElementById("bkLoad").onclick = function() {
+        document.getElementById("bkFile").click();
+      };
+      document.getElementById("bkFile").onchange = function(e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function() {
+          try {
+            var j = JSON.parse(rd.result);
+            if (!j || j.app !== "musepro" || !j.data || typeof j.data !== "object") throw 0;
+            var d = j.data;
+            ["key", "extraKeys", "groqKey", "orKey", "owner", "ownerHash", "guestCap", "usage"].forEach(function(k) {
+              delete d[k];
+            });
+            if (d.convs && !Array.isArray(d.convs)) throw 0;
+            var n = (d.convs || []).length;
+            if (!confirm("هترجّع " + n + " محادثة وإعداداتك من النسخة. ده هيستبدل الموجود دلوقتي (مفاتيحك هتفضل). تكمّل؟")) return;
+            Object.assign(S, d);
+            save();
+            toast("✅ اتسترجعت النسخة");
+            setTimeout(function() {
+              location.reload();
+            }, 700);
+          } catch (x) {
+            toast("الملف مش نسخة MUSE صالحة");
+          }
+        };
+        rd.readAsText(f);
+        e.target.value = "";
+      };
+    } catch (e) {
+    }
+  })();
   function $(i) {
     return document.getElementById(i);
   }
@@ -8328,7 +8433,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.19.0 (موثوقية): في ⚙ الإعدادات قسم «🩺 حالة المزودين»: زر بيفحص مفتاح Gemini وGroq وOpenRouter (من غير ما ياكل من الحصة) ويقولك شغال ولا لأ وآخر خطأ. و«💾 نسخ احتياطي» بينزّل ملف بمحادثاتك وإعداداتك (من غير أي مفاتيح) و«📂 استرجاع» يرجّعه تاني.\n\nالجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
