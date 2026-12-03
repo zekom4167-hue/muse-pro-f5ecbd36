@@ -2803,6 +2803,31 @@ button:focus-visible {
   border-top: 1px solid var(--line);
   margin: 10px 0;
 }
+.wc {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--mut);
+}
+.qrow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.qrow button {
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--txt);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform .15s, border-color .15s;
+}
+.qrow button:active {
+  transform: scale(.95);
+  border-color: var(--acc);
+}
 </style>
 <style>@media (max-width: 480px) {
   .hd {
@@ -3601,8 +3626,9 @@ function renderChat() {
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
     const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(sg, "</div></div>");
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
   }).join("");
   try {
     var _pb = pinBarHTML(c);
@@ -3613,6 +3639,11 @@ function renderChat() {
   bindBubbles(el);
   el.querySelectorAll(".sugg button").forEach((b) => b.onclick = () => {
     if (b.dataset.q === "⏳") return;
+    $("input").value = b.dataset.q;
+    sendMsg();
+  });
+  el.querySelectorAll(".qrow button").forEach((b) => b.onclick = () => {
+    if (busy) return toast("استنى الرد يخلص");
     $("input").value = b.dataset.q;
     sendMsg();
   });
@@ -3630,6 +3661,18 @@ function renderChat() {
     $("imgview").classList.remove("hidden");
   });
   el.scrollTop = el.scrollHeight;
+}
+function wcnt(t) {
+  var w = String(t).replace(/[`*#>|_-]/g, " ").split(/\s+/).filter(Boolean).length;
+  var m = Math.max(1, Math.round(w / 180));
+  return w + " كلمة · قراءة ~" + m + " د";
+}
+function qrowHTML(t) {
+  var ar = (String(t).match(/[\u0600-\u06FF]/g) || []).length > String(t).length * 0.3;
+  var q = [["✂️ اختصر", "اختصر ردك اللي فوق في 3 نقاط قصيرة من غير ما تفقد المعلومة المهمة."], ["🔍 وضّح", "وضّح ردك اللي فوق أكتر بمثال عملي بسيط وخطوات أوضح."], ["➕ أطول", "وسّع ردك اللي فوق بتفاصيل أكتر ودقة أعلى، وأضف نقاط مهمة نسيتها."], [ar ? "🌐 English" : "🌐 عربي", ar ? "Translate your last reply into clear natural English." : "ترجم ردك اللي فوق لعربي مصري واضح وطبيعي."], ["👶 بسّط", "بسّط ردك اللي فوق كأنك بتشرحه لواحد مبتدئ، بجمل قصيرة وكلمات سهلة."]];
+  return '<div class="qrow">' + q.map(function(x) {
+    return '<button data-q="' + esc(x[1]) + '">' + x[0] + "</button>";
+  }).join("") + "</div>";
 }
 function pinBarHTML(c) {
   var h = "";
@@ -7942,7 +7985,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.16.0";
+  var VER = "4.17.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8195,7 +8238,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
