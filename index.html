@@ -3034,6 +3034,7 @@ html.mob {
       <div class="switch"><span>📱 عرض الموبايل (إطار تليفون على الشاشة الكبيرة)</span><div class="tgl" id="mobTgl"><i></i></div></div>
       <div class="switch"><span>🔎 أزرار وخط كبير</span><div class="tgl" id="bigTgl"><i></i></div></div>
       <div class="switch"><span>✂️ ردود مختصرة</span><div class="tgl" id="briefTgl"><i></i></div></div>
+      <div class="switch"><span>🎯 دقة عالية (ردود أدق وأطول، النموذج اللي اخترته، سياق أكبر)</span><div class="tgl" id="hqTgl"><i></i></div></div>
       <div class="switch"><span>⚡ وضع السرعة (نموذج أسرع + سياق أقصر)</span><div class="tgl" id="speedTgl"><i></i></div></div>
       <div class="fld"><label>🌐 اللغة / Language</label><select id="langSel"><option value="">العربية</option><option value="en">English</option></select></div>
       <div class="fld"><label>🖌 لون مميز / Accent color</label><input type="color" id="accInp" value="#4f46e5" style="width:100%;height:42px;border:0;background:none"><button class="fsbtn" id="accReset" style="margin-top:6px">↺ Reset / رجوع للأصلي</button></div>
@@ -3135,7 +3136,12 @@ let S = load();
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY));
-    return Object.assign(JSON.parse(JSON.stringify(DEF)), s || {});
+    var r = Object.assign(JSON.parse(JSON.stringify(DEF)), s || {});
+    if (!r.hqMig) {
+      r.hqMig = 1;
+      if (/flash-lite/.test(r.model || "")) r.model = DEF.model;
+    }
+    return r;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEF));
   }
@@ -4163,6 +4169,7 @@ function partTxt(p) {
   }
   return "";
 }
+const HQP = " [وضع الدقة العالية: جاوب بتفصيل ودقة. ابدأ بالخلاصة في سطر أو اتنين، بعدين اشرح خطوة بخطوة بعناوين وأمثلة عملية. اذكر الأرقام والتواريخ والأسماء بدقة، ولو مش متأكد قول كده صراحة بدل ما تخمّن، وفرّق بين الحقيقة والرأي. لو السؤال ناقص افترض الأقرب واذكر افتراضك في جملة. راجع إجابتك قبل ما تكتبها، وخلي الرد كامل من غير حشو.]";
 async function orModels() {
   if (window.__orM && Date.now() - window.__orM.t < 36e5) return window.__orM.l;
   let l = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"];
@@ -4187,9 +4194,9 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   const body = {
-    systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
+    systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (S.hq !== false && !fast && !(opts && opts.sys) ? HQP : "") + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...window.__aud && window.__aud[m.ts] ? [{ inlineData: { mimeType: "audio/wav", data: window.__aud[m.ts] } }] : [], ...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: window.__aud && window.__aud[m.ts] ? "دي ملاحظة صوتية مني. اكتب الأول التفريغ الحرفي للي اتقال تحت عنوان «📝 التفريغ:» وبعدين رد عليها بالتفصيل." : m.text || " " }] })),
-    generationConfig: { temperature: 0.7, maxOutputTokens: fast ? 400 : 8192 }
+    generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? 0.4 : 0.7, maxOutputTokens: fast ? 400 : 8192 }
   };
   if (!fast && !(opts && opts.noTools)) {
     const tl = [];
@@ -4351,8 +4358,9 @@ async function callGemini(msgs, onTok, opts) {
     }
     for (const k of keys) {
       const _lm = msgs[msgs.length - 1] || {};
-      const liteStart = !S.speed && !fast && !body.tools && String(_lm.text || "").length < 200 && !(_lm.imgs && _lm.imgs.length) && !(window.__aud && window.__aud[_lm.ts]) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") && S.model !== "gemini-3.5-flash-lite";
-      const first = (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+      const liteStart = S.hq === false && !S.speed && !fast && !body.tools && String(_lm.text || "").length < 200 && !(_lm.imgs && _lm.imgs.length) && !(window.__aud && window.__aud[_lm.ts]) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") && S.model !== "gemini-3.5-flash-lite";
+      const _hq = S.hq !== false && !fast;
+      const first = !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
       let models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
       if (sawRpm && k !== keys[0]) models = [first];
       for (const m of models) {
@@ -4408,7 +4416,7 @@ async function callGemini(msgs, onTok, opts) {
           if (res.status === 503) continue;
           throw { kind: "http", status: res.status };
         }
-        if (m !== S.model && !(liteStart && m === first)) {
+        if (m !== S.model && !(liteStart && m === first) && !_hq) {
           S.model = m;
           save();
           try {
@@ -4491,7 +4499,7 @@ async function regen() {
   busy = true;
   setSendStop();
   try {
-    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
+    const hist = c.msgs.slice(0, -1).slice(S.hq !== false ? -20 : S.speed ? -8 : -12);
     const lu = hist.length ? hist[hist.length - 1] : null;
     const imgm2 = lu && lu.role === "user" && String(lu.text || "").match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
     const full = imgm2 ? await genImage(am, imgm2[1]) : await callGemini(hist, (f) => {
@@ -5377,7 +5385,7 @@ async function sendMsg() {
   busy = true;
   setSendStop();
   try {
-    const hist = c.msgs.slice(0, -1).slice(S.speed ? -8 : -12);
+    const hist = c.msgs.slice(0, -1).slice(S.hq !== false ? -20 : S.speed ? -8 : -12);
     const imgm = text.match(/^(?:\/img|ارسم(?:لي)?|ولد(?:لي)? صورة|اعمل(?:لي)? صورة|صمم(?:لي)? صورة)\s+(.{3,300})$/i);
     const full = imgm ? await genImage(am, imgm[1]) : S.deep && c.mode !== "help" ? await deepResearch(am, text) : await callGemini(hist, (f) => {
       am.text = f;
@@ -5677,6 +5685,7 @@ function renderProj() {
 }
 function openSettings() {
   $("speedTgl").classList.toggle("on", !!S.speed);
+  $("hqTgl").classList.toggle("on", S.hq !== false);
   ["simp", "big", "brief", "mob"].forEach(function(k) {
     var e = $(k + "Tgl");
     if (e) e.classList.toggle("on", !!S[k]);
@@ -5772,6 +5781,12 @@ function bindSettings() {
       window.__setUi(k, !S[k]);
     };
   });
+  $("hqTgl").onclick = () => {
+    S.hq = S.hq === false;
+    save();
+    $("hqTgl").classList.toggle("on", S.hq !== false);
+    toast(S.hq !== false ? "🎯 دقة عالية شغالة" : "دقة عالية اتقفلت (أسرع وأقصر)");
+  };
   $("speedTgl").onclick = () => {
     S.speed = !S.speed;
     save();
@@ -7688,7 +7703,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.14.0";
+  var VER = "4.15.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7941,7 +7956,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
