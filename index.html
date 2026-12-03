@@ -3511,6 +3511,10 @@ let S = load();
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s) {
+      if (s.key) s.key = cleanKey(s.key);
+      if (Array.isArray(s.extraKeys)) s.extraKeys = s.extraKeys.map(cleanKey).filter(Boolean);
+    }
     var r = Object.assign(JSON.parse(JSON.stringify(DEF)), s || {});
     if (!r.hqMig) {
       r.hqMig = 1;
@@ -3531,6 +3535,9 @@ function saveNow() {
     localStorage.setItem(LS_KEY, JSON.stringify(S));
   } catch (e) {
   }
+}
+function cleanKey(k) {
+  return String(k || "").replace(/[\s\u200B-\u200F\u202A-\u202E\uFEFF"'`“”‘’<>]/g, "").replace(/^key=/i, "").replace(/^Bearer/i, "");
 }
 function save() {
   if (_svT) return;
@@ -3787,7 +3794,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
@@ -3964,6 +3971,10 @@ function bindBubbles(root) {
       save();
       renderChat();
       toast(m.pinned ? "اتثبتت 📌" : "اتشال التثبيت");
+      return;
+    }
+    if (b.dataset.act === "openset") {
+      openSettings();
       return;
     }
     if (b.dataset.act === "regen") {
@@ -4727,7 +4738,7 @@ async function callGemini(msgs, onTok, opts) {
       return "";
     }
   })();
-  const keys = [S.key, ...S.extraKeys || [], _dk].filter((k, i, ar) => k && !keyBad(k) && ar.indexOf(k) === i);
+  const keys = [S.key, ...S.extraKeys || [], _dk].map(cleanKey).filter((k, i, ar) => k && !keyBad(k) && ar.indexOf(k) === i);
   if (!keys.length) throw { kind: "key" };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   aborter = new AbortController();
@@ -4940,9 +4951,9 @@ async function callGemini(msgs, onTok, opts) {
             res = await go(m, k);
           }
         }
-        if (res.status === 400 || res.status === 403) {
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
           const bm = await readErr(res);
-          if (res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
+          if (res.status === 401 || res.status === 403 || /api key|key not valid|expired|permission|API_KEY/i.test(bm)) {
             markBad(k);
             break;
           }
@@ -5066,6 +5077,7 @@ async function regen() {
   } catch (e) {
     am.text = errText(e);
     am.err = e.kind !== "abort";
+    am.errk = e.kind === "key" || e.status === 401 || e.status === 403 || e.kind === "zero" ? "key" : "";
   }
   busy = false;
   resetSend();
@@ -5720,7 +5732,7 @@ function errText(e) {
   if (e.kind === "zero") return "⚠️ جوجل بتقول إن الحصة المجانية للنماذج دي على مشروع المفتاح ده = صفر. ده مش بسبب عدد رسايلك. الحل: اعمل مفتاح جديد في مشروع جديد (aistudio.google.com/apikey ثم Create API key في New project) وحطه في ⚙ تحت «مفاتيح احتياطية». السبب الدقيق من جوجل: " + String(window.__last429 || "").slice(0, 160);
   if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد المفتاح المجاني في الدقيقة). البرنامج جرّب كل النماذج المتاحة وانتظر وأعاد المحاولة. استنى شوية وبعدين دوس «إعادة».";
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
-  if (e.kind === "key") return "⚠️ مفتاح الـ API مش شغال. افتح الإعدادات ⚙ واتأكد إن المفتاح متلزق صح من aistudio.google.com.";
+  if (e.kind === "key") return "🔑 مفتاح Gemini مش شغال أو مش موجود. افتح الإعدادات ⚙ والصق مفتاح من aistudio.google.com/apikey، وبعدين داس «اختبر المفتاح».";
   if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
   if (e.kind === "empty") return "⚠️ الرد رجع فاضي من جوجل. دوس «إعادة» وجرب تاني.";
   if (e.kind === "net") return "⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.";
@@ -5729,7 +5741,12 @@ function errText(e) {
     window.__lastRaw = String(e && e.msg || "").slice(0, 300);
   } catch (x) {
   }
-  return "⚠️ حصل خطأ غير متوقع" + (e.status ? " (كود ".concat(e.status, ")") : "") + ". دوس «إعادة» وجرب تاني، ولو تكرر ابعت «تقرير مشكلة» من الإعدادات.";
+  var st = e && e.status;
+  if (st === 401 || st === 403) return "🔑 جوجل رفضت المفتاح (كود " + st + "). غالباً المفتاح اتنسخ ناقص أو فيه مسافة. افتح الإعدادات ⚙، الصق المفتاح من أول AIza لآخره، وداس «اختبر المفتاح».";
+  if (st === 404) return "⚠️ النموذج ده مش متاح لمفتاحك دلوقتي (كود 404). غيّر النموذج من الإعدادات ⚙ لـ Gemini 3.5 Flash-Lite.";
+  if (st === 400) return "⚠️ جوجل مقدرتش تفهم الطلب (كود 400)" + (e.msg ? ": " + String(e.msg).slice(0, 120) : "") + ". جرب تصيغ السؤال أقصر أو ابدأ محادثة جديدة.";
+  if (st >= 500) return "⏳ خدمة جوجل واقعة مؤقتاً (كود " + st + "). استنى ثواني ودوس «حاول تاني».";
+  return "⚠️ مقدرتش أكمل الطلب" + (st ? " (كود " + st + ")" : "") + ". دوس «حاول تاني»، ولو فضل كده افتح ⚙ واداس «اختبر المفتاح».";
 }
 (function() {
   try {
@@ -5951,6 +5968,7 @@ async function sendMsg() {
   } catch (e) {
     am.text = errText(e);
     am.err = e.kind !== "abort";
+    am.errk = e.kind === "key" || e.status === 401 || e.status === 403 || e.kind === "zero" ? "key" : "";
   }
   busy = false;
   resetSend();
@@ -6382,7 +6400,8 @@ function bindSettings() {
     renderUsage();
   };
   $("keyEdit").onchange = (e) => {
-    S.key = e.target.value.trim();
+    S.key = cleanKey(e.target.value);
+    e.target.value = S.key;
     try {
       localStorage.removeItem(KEYST);
     } catch (x) {
@@ -6390,7 +6409,7 @@ function bindSettings() {
     save();
   };
   $("keyExtra").onchange = (e) => {
-    S.extraKeys = e.target.value.split("\n").map((x) => x.trim()).filter((x) => x.length > 10);
+    S.extraKeys = e.target.value.split("\n").map(cleanKey).filter((x) => x.length > 10);
     try {
       localStorage.removeItem(KEYST);
     } catch (x) {
@@ -6399,12 +6418,12 @@ function bindSettings() {
     toast("اتحفظت المفاتيح الاحتياطية ✓");
   };
   $("keyGroq").onchange = (e) => {
-    S.groqKey = e.target.value.trim();
+    S.groqKey = cleanKey(e.target.value);
     save();
     toast(S.groqKey ? "اتحفظ مفتاح Groq" : "اتشال مفتاح Groq");
   };
   $("keyOR").onchange = (e) => {
-    S.orKey = e.target.value.trim();
+    S.orKey = cleanKey(e.target.value);
     save();
     toast(S.orKey ? "اتحفظ مفتاح OpenRouter" : "اتشال مفتاح OpenRouter");
   };
@@ -7833,6 +7852,7 @@ function enterApp() {
   renderUsage();
 }
 async function adoptKey(k, fromLink) {
+  k = cleanKey(k);
   S.key = k;
   try {
     localStorage.removeItem(KEYST);
@@ -7851,7 +7871,7 @@ function boot() {
   const km = location.hash.match(/[#&]key=([^&]+)/);
   if (km) {
     try {
-      S.key = decodeURIComponent(km[1]).trim();
+      S.key = cleanKey(decodeURIComponent(km[1]));
       save();
     } catch (e) {
     }
@@ -8274,7 +8294,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.7.0";
+  var VER = "5.8.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8313,7 +8333,7 @@ window.addEventListener("load", () => {
       var sec = document.createElement("div");
       sec.className = "fld";
       sec.id = "relSec";
-      sec.innerHTML = '<label>🩺 حالة المزودين</label><button class="fsbtn" id="provTest" style="margin:0 0 8px">🩺 افحص المزودين دلوقتي</button><div id="provOut" style="white-space:pre-wrap;font-size:13px;line-height:1.8;direction:rtl;text-align:right"></div><label style="margin-top:12px;display:block">💾 نسخة احتياطية</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fsbtn" id="bkSave" style="margin:0">💾 نسخ احتياطي</button><button class="fsbtn" id="bkLoad" style="margin:0">📂 استرجاع</button></div><input type="file" id="bkFile" accept=".json,application/json" style="display:none"><div class="hint" style="font-size:12px;opacity:.8;margin-top:6px">الملف فيه محادثاتك وإعداداتك بس. المفاتيح ووضع المالك مش بيتحفظوا فيه.</div>';
+      sec.innerHTML = '<label>🩺 حالة المزودين</label><button class="fsbtn" id="provTest" style="margin:0 0 8px">🔑 اختبر المفتاح والنموذج دلوقتي</button><div id="provOut" style="white-space:pre-wrap;font-size:13px;line-height:1.8;direction:rtl;text-align:right"></div><label style="margin-top:12px;display:block">💾 نسخة احتياطية</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fsbtn" id="bkSave" style="margin:0">💾 نسخ احتياطي</button><button class="fsbtn" id="bkLoad" style="margin:0">📂 استرجاع</button></div><input type="file" id="bkFile" accept=".json,application/json" style="display:none"><div class="hint" style="font-size:12px;opacity:.8;margin-top:6px">الملف فيه محادثاتك وإعداداتك بس. المفاتيح ووضع المالك مش بيتحفظوا فيه.</div>';
       row.parentNode.insertBefore(sec, row);
       var out = document.getElementById("provOut");
       async function chk(name, key, url, hdr) {
@@ -8333,13 +8353,52 @@ window.addEventListener("load", () => {
           return line2(name, false, "مفيش اتصال أو اتحجب");
         }
       }
+      async function gchk(name, key) {
+        if (!key) return line2(name, false, "مفيش مفتاح. الصق مفتاح من aistudio.google.com/apikey");
+        key = cleanKey(key);
+        var ms = ["gemini-3.5-flash-lite", S.model].filter(function(m2, i2, a2) {
+          return m2 && a2.indexOf(m2) === i2;
+        });
+        var out2 = [];
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          try {
+            var c = new AbortController();
+            var t = setTimeout(function() {
+              c.abort();
+            }, 12e3);
+            var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "قل ok" }] }], generationConfig: { maxOutputTokens: 8 } }), signal: c.signal });
+            clearTimeout(t);
+            if (r.ok) {
+              out2.push(m + " ✅ رد");
+              continue;
+            }
+            var b2 = "";
+            try {
+              b2 = (await r.json()).error.message || "";
+            } catch (x) {
+            }
+            if (r.status === 401 || r.status === 403 || r.status === 400 && /api key/i.test(b2)) return line2(name, false, "جوجل رفضت المفتاح (" + r.status + "): غالباً ناقص أو فيه مسافة أو متنسخ غلط. انسخه تاني من aistudio.google.com/apikey");
+            if (r.status === 429) out2.push(m + " ⏳ حد مؤقت (429)");
+            else if (r.status === 503) out2.push(m + " ⏳ زحمة عند جوجل (503)");
+            else if (r.status === 404) out2.push(m + " ⚠️ مش متاح لمفتاحك (404)");
+            else out2.push(m + " ⚠️ كود " + r.status);
+          } catch (e) {
+            return line2(name, false, "مفيش اتصال بجوجل أو متحجب");
+          }
+        }
+        var okAny = out2.some(function(x) {
+          return x.indexOf("✅") > 0;
+        });
+        return line2(name, okAny ? true : null, "المفتاح مقبول. " + out2.join(" · "));
+      }
       document.getElementById("provTest").onclick = async function() {
         out.textContent = "بفحص…";
         var res = [];
-        res.push(await chk("Gemini (الأساسي)", S.key, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=" + encodeURIComponent(S.key || "")));
+        res.push(await gchk("Gemini (الأساسي)", S.key));
         (S.extraKeys || []).forEach(function() {
         });
-        for (var i = 0; i < (S.extraKeys || []).length; i++) res.push(await chk("Gemini احتياطي " + (i + 1), S.extraKeys[i], "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=" + encodeURIComponent(S.extraKeys[i])));
+        for (var i = 0; i < (S.extraKeys || []).length; i++) res.push(await gchk("Gemini احتياطي " + (i + 1), S.extraKeys[i]));
         res.push(await chk("Groq", S.groqKey, "https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + S.groqKey }));
         res.push(await chk("OpenRouter", S.orKey, "https://openrouter.ai/api/v1/auth/key", { Authorization: "Bearer " + S.orKey }));
         var extra = "";
@@ -8348,7 +8407,7 @@ window.addEventListener("load", () => {
         } catch (e) {
         }
         if (window.__altErr) extra += "\nآخر خطأ احتياطي: " + window.__altErr;
-        out.textContent = res.join("\n") + extra + "\n\nالفحص بيقرا قايمة النماذج بس، مش بيستهلك رسايل.";
+        out.textContent = res.join("\n") + extra + "\n\nالاختبار بيبعت رسالة صغيرة جداً (حوالي 8 كلمات) لكل نموذج للتأكد.";
       };
       document.getElementById("bkSave").onclick = function() {
         try {
