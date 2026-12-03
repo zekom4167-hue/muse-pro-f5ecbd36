@@ -2048,6 +2048,13 @@ button {
 .btn.ghost {
   background: var(--card);
   border: 1px solid var(--line);
+  color: var(--txt);
+}
+#wipeBtn.btn.ghost {
+  color: var(--bad);
+}
+#aboutBox b {
+  color: var(--txt);
 }
 .btn:disabled {
   opacity: .45;
@@ -3160,7 +3167,7 @@ html.mob {
   color: var(--mut);
 }
 #aboutBox b {
-  color: #fff;
+  color: var(--txt);
 }
 #aboutBox button {
   margin: 6px 0 0 6px;
@@ -8075,7 +8082,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.19.0";
+  var VER = "4.20.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8203,6 +8210,172 @@ window.addEventListener("load", () => {
         rd.readAsText(f);
         e.target.value = "";
       };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      let hist2 = function() {
+        try {
+          return JSON.parse(localStorage.getItem(HK)) || {};
+        } catch (e) {
+          return {};
+        }
+      }, ov2 = function(html) {
+        var old = document.getElementById("insOv");
+        if (old) old.remove();
+        var d = document.createElement("div");
+        d.className = "modal";
+        d.id = "insOv";
+        d.style.zIndex = 60;
+        d.innerHTML = '<div class="scrim"></div><div class="box" style="direction:rtl;text-align:right">' + html + '<button class="btn" id="insClose" style="margin-top:12px">قفل</button></div>';
+        var host = document.getElementById("settings").parentNode;
+        host.appendChild(d);
+        var x = function() {
+          d.remove();
+        };
+        d.querySelector(".scrim").onclick = x;
+        d.querySelector("#insClose").onclick = x;
+        return d;
+      }, plain2 = function(t) {
+        return String(t || "").replace(/[`*_#>|~\[\]]/g, "");
+      }, wc2 = function(t) {
+        var m = String(t || "").trim().match(/\S+/g);
+        return m ? m.length : 0;
+      }, dash2 = function() {
+        var convs = S.convs || [], msgs = 0, words = 0, modes = {};
+        convs.forEach(function(c) {
+          var n = (c.msgs || []).length;
+          msgs += n;
+          (c.msgs || []).forEach(function(m) {
+            words += wc2(m.text);
+          });
+          var k = c.mode || "chat";
+          modes[k] = (modes[k] || 0) + n;
+        });
+        var h = hist2(), days = [];
+        for (var i = 29; i >= 0; i--) {
+          var dt = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+          days.push([dt, h[dt] || 0]);
+        }
+        var tot = days.reduce(function(a2, b3) {
+          return a2 + b3[1];
+        }, 0), mx = Math.max.apply(null, days.map(function(x) {
+          return x[1];
+        }).concat([1]));
+        var best = days.slice().sort(function(a2, b3) {
+          return b3[1] - a2[1];
+        })[0];
+        var bars = days.map(function(x) {
+          return '<i title="' + x[0] + ": " + x[1] + '" style="flex:1;min-width:2px;background:var(--acc);border-radius:2px 2px 0 0;height:' + Math.max(2, Math.round(x[1] / mx * 100)) + '%"></i>';
+        }).join("");
+        var mk = Object.keys(modes).sort(function(a2, b3) {
+          return modes[b3] - modes[a2];
+        })[0];
+        var mname = { chat: "شات", code: "برمجة", write: "كتابة", learn: "تعليم", analyze: "تحليل", translate: "ترجمة" }[mk] || mk || "-";
+        var u = usedToday(), cap = S.owner ? "بدون حد 👑" : "من " + S.guestCap;
+        var keys = [S.key].concat(S.extraKeys || []).filter(Boolean).length;
+        var html = '<h3>📊 لوحتي</h3><div style="line-height:2">• النهاردة: <b>' + u + "</b> رسالة " + cap + "<br>• آخر ٣٠ يوم: <b>" + tot + "</b> رسالة (بتتسجل من 4.20)<br>• أنشط يوم: <b>" + (best && best[1] ? best[0] + " (" + best[1] + ")" : "-") + "</b><br>• المحادثات: <b>" + convs.length + "</b> · الرسايل: <b>" + msgs + "</b> · الكلمات: <b>" + words + "</b><br>• أكتر وضع: <b>" + mname + "</b><br>• مفاتيح Gemini: <b>" + keys + "</b>" + (S.groqKey ? " · Groq ✅" : "") + (S.orKey ? " · OpenRouter ✅" : "") + "<br>• النموذج: <b>" + ((MODELS.find(function(m) {
+          return m.id === S.model;
+        }) || {}).label || S.model).split("—")[0] + '</b></div><div style="display:flex;align-items:flex-end;gap:2px;height:70px;margin:12px 0 4px;direction:ltr">' + bars + '</div><div class="hint" style="font-size:12px;opacity:.75">آخر ٣٠ يوم، كل عمود يوم. الحصة بتتجدد الساعة ١٠ ص تقريباً.</div>';
+        ov2(html);
+      }, gsearch2 = function() {
+        var d = ov2('<h3>🔎 بحث في كل الرسايل</h3><input type="search" id="gsQ" placeholder="اكتب كلمة…" style="width:100%"><div id="gsOut" style="margin-top:10px;font-size:14px;line-height:1.7"></div>');
+        var inp = d.querySelector("#gsQ"), out = d.querySelector("#gsOut");
+        function run() {
+          var q3 = inp.value.trim().toLowerCase();
+          if (q3.length < 2) {
+            out.textContent = "اكتب حرفين على الأقل.";
+            return;
+          }
+          var res = [];
+          (S.convs || []).forEach(function(c) {
+            (c.msgs || []).forEach(function(m, ix) {
+              var t = plain2(m.text);
+              var p = t.toLowerCase().indexOf(q3);
+              if (p >= 0 && res.length < 60) res.push({ c, ix, sn: t.slice(Math.max(0, p - 30), p + q3.length + 60), p: p - Math.max(0, p - 30), q: q3.length, role: m.role });
+            });
+          });
+          if (!res.length) {
+            out.textContent = "مفيش نتايج.";
+            return;
+          }
+          out.innerHTML = '<div style="opacity:.7;margin-bottom:6px">' + res.length + (res.length >= 60 ? "+" : "") + " نتيجة</div>" + res.map(function(r, i) {
+            var s = r.sn;
+            var a2 = esc(s.slice(0, r.p)), b3 = esc(s.slice(r.p, r.p + r.q)), e = esc(s.slice(r.p + r.q));
+            return '<div class="gsr" data-i="' + i + '" style="padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer"><div style="font-size:12px;opacity:.7">' + (r.role === "user" ? "أنت" : "MUSE") + " · " + esc(r.c.title || "") + "</div>" + a2 + "<mark>" + b3 + "</mark>" + e + "</div>";
+          }).join("");
+          out.querySelectorAll(".gsr").forEach(function(el) {
+            el.onclick = function() {
+              var r = res[+el.dataset.i];
+              S.cur = r.c.id;
+              window._showAll = r.c.id;
+              save();
+              renderChat();
+              try {
+                renderDrawer();
+              } catch (e) {
+              }
+              document.getElementById("insOv").remove();
+              try {
+                document.getElementById("drawer").classList.add("hidden");
+              } catch (e) {
+              }
+              setTimeout(function() {
+                var b3 = document.querySelector('#chat [data-ix="' + r.ix + '"]');
+                var n = b3 && (b3.closest(".msg,.bub,.row") || b3.parentNode);
+                if (n) {
+                  n.scrollIntoView({ block: "center" });
+                  n.style.outline = "2px solid var(--acc)";
+                  setTimeout(function() {
+                    n.style.outline = "";
+                  }, 2200);
+                }
+              }, 150);
+            };
+          });
+        }
+        inp.oninput = run;
+        setTimeout(function() {
+          inp.focus();
+        }, 50);
+      };
+      var hist = hist2, ov = ov2, plain = plain2, wc = wc2, dash = dash2, gsearch = gsearch2;
+      var HK = "musepro.hist";
+      var _bu = bumpUsage;
+      bumpUsage = function() {
+        _bu.apply(this, arguments);
+        try {
+          var h = hist2(), d = today();
+          h[d] = (h[d] || 0) + 1;
+          var ks = Object.keys(h).sort();
+          while (ks.length > 60) delete h[ks.shift()];
+          localStorage.setItem(HK, JSON.stringify(h));
+        } catch (e) {
+        }
+      };
+      window.__gsearch = gsearch2;
+      window.__dash = dash2;
+      var q2 = document.getElementById("convQ");
+      if (q2) {
+        var b2 = document.createElement("button");
+        b2.id = "gsBtn";
+        b2.className = "chip";
+        b2.textContent = "🔎 بحث في كل الرسايل";
+        b2.style.cssText = "margin:6px 10px 0;flex:none";
+        q2.parentNode.parentNode.insertBefore(b2, q2.parentNode.nextSibling);
+        b2.onclick = gsearch2;
+      }
+      var rs = document.getElementById("relSec");
+      if (rs) {
+        var db = document.createElement("button");
+        db.id = "dashBtn";
+        db.className = "fsbtn";
+        db.style.margin = "0 0 10px";
+        db.textContent = "📊 لوحتي (استخدام وإحصائيات)";
+        rs.parentNode.insertBefore(db, rs);
+        db.onclick = dash2;
+      }
     } catch (e) {
     }
   })();
@@ -8433,7 +8606,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.19.0 (موثوقية): في ⚙ الإعدادات قسم «🩺 حالة المزودين»: زر بيفحص مفتاح Gemini وGroq وOpenRouter (من غير ما ياكل من الحصة) ويقولك شغال ولا لأ وآخر خطأ. و«💾 نسخ احتياطي» بينزّل ملف بمحادثاتك وإعداداتك (من غير أي مفاتيح) و«📂 استرجاع» يرجّعه تاني.\n\nالجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.20.0 (رؤية وبحث): 🔎 بحث في كل رسايل كل محادثاتك (زرار تحت خانة البحث في قايمة المحادثات) والضغط على النتيجة يفتحك الرسالة نفسها. و📊 لوحتي في ⚙: استخدامك آخر ٣٠ يوم، عدد المحادثات والرسايل والكلمات، أنشط يوم، وأكتر وضع بتستخدمه، وحالة الحصة النهاردة. وإصلاح: زراري «تصدير المحادثة» و«مسح كل البيانات» في الإعدادات كانوا بيظهروا فاضيين في الثيم الفاتح.\n\nالجديد في 4.19.0 (موثوقية): في ⚙ الإعدادات قسم «🩺 حالة المزودين»: زر بيفحص مفتاح Gemini وGroq وOpenRouter (من غير ما ياكل من الحصة) ويقولك شغال ولا لأ وآخر خطأ. و«💾 نسخ احتياطي» بينزّل ملف بمحادثاتك وإعداداتك (من غير أي مفاتيح) و«📂 استرجاع» يرجّعه تاني.\n\nالجديد في 4.18.0 (أدوات الشغل): كل جدول في رد الذكاء الاصطناعي فوقه زرارين: 📋 نسخ لإكسل (تلزقه في إكسل جاهز بالأعمدة) و⬇ CSV (ملف بيفتح في إكسل بالعربي صح). ومكتبة البرومبتات اتضاف لها 4 أقسام جديدة: إكسل للمقاولات، إدارة موقع وموارد بشرية، وظايف وسيرة ذاتية، إيميلات ورسائل.\n\nالجديد في 4.17.0 (شات أقوى): شريط إعادة صياغة تحت آخر رد: ✂️ اختصر، 🔍 وضّح، ➕ أطول، 🌐 ترجم (عربي/English حسب لغة الرد)، 👶 بسّط. وكل رد تحته عدد الكلمات ووقت القراءة.\n\nالجديد في 4.16.0 (تصميم احترافي): ظلال وعمق أنعم للرسايل والأزرار، وإصلاح مهم: جداول الماركداون والاقتباسات والخط الفاصل في ردود الذكاء الاصطناعي كانت بتظهر كنص خام وبقت بتتعرض جداول حقيقية، فقاعات المستخدم بتدرّج، جداول بحدود مدوّرة وصفوف متبادلة وعناوين ثابتة، اقتباسات بخط جانبي، عناوين بخط لون، حركة دخول أنعم للرسايل (وبتحترم إعداد تقليل الحركة)، وإطار تركيز واضح للوحة المفاتيح.\n\nالجديد في 4.15.0: 🎯 وضع «دقة عالية» (شغال تلقائي، بتقفله من ⚙): ردود أدق وأكمل بخلاصة ثم شرح بالخطوات، حرارة أقل للتخمين، سياق ٢٠ رسالة بدل ٨، والنموذج اللي اخترته أولاً بدل الأخف. لو جوجل زحمة بيكمل على Groq/OpenRouter زي ما هو.\n\nالجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
