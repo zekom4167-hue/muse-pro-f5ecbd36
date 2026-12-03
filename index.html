@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://image.pollinations.ai https://*.pollinations.ai https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://image.pollinations.ai https://*.pollinations.ai https://cdnjs.cloudflare.com https://api.groq.com https://openrouter.ai; worker-src 'self' blob:; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>(function() {
   try {
@@ -2593,6 +2593,11 @@ button {
   border-radius: 50%;
   margin-inline-end: 5px;
 }
+.prov {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: .75;
+}
 </style>
 <style>@media (max-width: 480px) {
   .hd {
@@ -3043,6 +3048,9 @@ html.mob {
       <div class="fld hidden" id="capFld" style="margin-top:12px"><label>حد الاستخدام اليومي للضيوف (رسالة)</label><input id="capInput" type="number" min="1" max="500" dir="ltr"></div>
       <div class="fld"><label>مفتاح API</label><input id="keyEdit" type="password" dir="ltr" autocomplete="off"></div>
       <div class="fld"><label>مفاتيح احتياطية (اختياري — مفتاح مجاني في كل سطر، بيشتغلوا تلقائي لو الأساسي خلص)</label><textarea id="keyExtra" dir="ltr" rows="2" autocomplete="off" placeholder="AIza..."></textarea></div>
+      <div class="fld"><label>احتياطي لما جوجل يزحم: مفتاح Groq (مجاني من console.groq.com/keys)</label><input id="keyGroq" type="password" dir="ltr" autocomplete="off" placeholder="gsk_..."></div>
+      <div class="fld"><label>احتياطي تاني: مفتاح OpenRouter (مجاني، موديلات :free بس)</label><input id="keyOR" type="password" dir="ltr" autocomplete="off" placeholder="sk-or-..."></div>
+      <div class="hint" style="font-size:12px;opacity:.8;line-height:1.7;margin:4px 0 8px">⚠️ لو حطيت المفاتيح دي، نص رسالتك بيتبعت لشركة Groq أو OpenRouter (مش جوجل) بس لما جوجل يكون مزحوم. نص بس: من غير صور أو صوت أو بحث. المفاتيح بتتخزن عندك على الجهاز بس.</div>
       <div class="rowb" style="margin-top:8px">
         <button class="btn ghost" id="exportBtn">تصدير المحادثة</button>
         <button class="btn ghost" id="wipeBtn">مسح كل البيانات</button>
@@ -3122,7 +3130,7 @@ html.mob {
 <script>"use strict";
 const LS_KEY = "musepro.v1";
 const MODELS = [{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash — الأقوى (مجاني)" }, { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash — متوازن" }, { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — الأسرع" }];
-const DEF = { theme: "", deep: false, exec: false, web: false, speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
+const DEF = { theme: "", deep: false, exec: false, web: false, speed: true, cinst: "", mem: [], projects: [], key: "", extraKeys: [], groqKey: "", orKey: "", model: "gemini-3.8-flash", voiceReply: false, voiceURI: "", owner: false, ownerHash: "", guestCap: 20, usage: {}, convs: [], cur: null };
 let S = load();
 function load() {
   try {
@@ -3349,7 +3357,7 @@ function renderChat() {
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
     const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools"><button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
-    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(srcs).concat(tools).concat(sg, "</div></div>");
+    return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(sg, "</div></div>");
   }).join("");
   try {
     var _pb = pinBarHTML(c);
@@ -4155,6 +4163,21 @@ function partTxt(p) {
   }
   return "";
 }
+async function orModels() {
+  if (window.__orM && Date.now() - window.__orM.t < 36e5) return window.__orM.l;
+  let l = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"];
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/models");
+    const j = await r.json();
+    const f = (j.data || []).filter((m) => /:free$/.test(m.id) && ((m.architecture || {}).input_modalities || []).includes("text") && (m.context_length || 0) >= 32e3 && !/1\.7b|toolcall|recursive/i.test(m.id));
+    const rank = (m) => /gemma/.test(m.id) ? 0 : /ultra|super/.test(m.id) ? 1 : /nemotron|ernie/.test(m.id) ? 2 : 3;
+    f.sort((a, b) => rank(a) - rank(b));
+    if (f.length) l = f.slice(0, 3).map((m) => m.id);
+  } catch (e) {
+  }
+  window.__orM = { t: Date.now(), l };
+  return l;
+}
 async function callGemini(msgs, onTok, opts) {
   const fast = opts && opts.fast;
   const st = (t) => {
@@ -4236,8 +4259,80 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   window.__rpmUntil = window.__rpmUntil || {};
+  window.__altProv = null;
+  const altTry = async () => {
+    const last = msgs[msgs.length - 1] || {};
+    if (last.imgs && last.imgs.length || window.__aud && window.__aud[last.ts]) return null;
+    const provs = [];
+    if (S.groqKey) provs.push({ n: "Groq", u: "https://api.groq.com/openai/v1/chat/completions", k: S.groqKey, ms: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"] });
+    if (S.orKey) provs.push({ n: "OpenRouter", u: "https://openrouter.ai/api/v1/chat/completions", k: S.orKey, ms: await orModels() });
+    if (!provs.length) return null;
+    const sys = String(body.systemInstruction.parts[0].text).slice(0, 2500);
+    const hist = msgs.filter((m) => m.text).slice(-6).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.text).slice(0, 1500) }));
+    for (const p of provs) {
+      for (const m of p.ms) {
+        if (sig.aborted) throw { kind: "abort" };
+        st("⚡ جوجل مزحوم… بجرب " + p.n);
+        const pl = { model: m, stream: true, max_tokens: 1500, messages: [{ role: "system", content: sys }, ...hist] };
+        if (p.n === "Groq" && /gpt-oss/.test(m)) pl.reasoning_effort = "low";
+        let res;
+        try {
+          res = await fetch(p.u, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + p.k }, body: JSON.stringify(pl), signal: sig });
+        } catch (e) {
+          if (e && e.name === "AbortError") throw { kind: "abort" };
+          continue;
+        }
+        if (res.status === 401 || res.status === 403) {
+          window.__altErr = p.n + ": مفتاح مش شغال";
+          break;
+        }
+        if (!res.ok) {
+          window.__altErr = p.n + " " + res.status;
+          continue;
+        }
+        const rd = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "", full = "";
+        try {
+          for (; ; ) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let ix;
+            while ((ix = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, ix).trim();
+              buf = buf.slice(ix + 1);
+              if (!line.startsWith("data:")) continue;
+              const d = line.slice(5).trim();
+              if (d === "[DONE]") continue;
+              try {
+                const j = JSON.parse(d);
+                const t = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+                if (t) {
+                  full += t;
+                  onTok(full);
+                }
+              } catch (e) {
+              }
+            }
+          }
+        } catch (e) {
+          if (e && e.name === "AbortError") throw { kind: "abort" };
+        }
+        if (full) {
+          window.__altProv = p.n + " · " + m.split("/").pop().replace(/:free$/, "");
+          return full;
+        }
+      }
+    }
+    return null;
+  };
   for (let pass = 0; pass < 2; pass++) {
     if (pass === 1) {
+      if (sawRpm || sawDay) {
+        const _a = await altTry();
+        if (_a !== null) return _a;
+      }
       const now = Date.now();
       let rem = 1e12;
       keys.forEach((k) => MODELS.forEach((x) => {
@@ -4412,6 +4507,7 @@ async function regen() {
       if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
     } });
     am.text = full;
+    am.prov = window.__altProv || void 0;
     bumpUsage();
     try {
       delete window.__aud[um.ts];
@@ -5296,6 +5392,7 @@ async function sendMsg() {
       if (last && !am.text) last.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><span class="stat">' + esc(t) + "</span>";
     } });
     am.text = full;
+    am.prov = window.__altProv || void 0;
     bumpUsage();
     try {
       delete window.__aud[um2.ts];
@@ -5589,6 +5686,8 @@ function openSettings() {
   renderProj();
   $("modelSel").innerHTML = MODELS.map((m) => '<option value="'.concat(m.id, '" ').concat(m.id === S.model ? "selected" : "", ">").concat(m.label, "</option>")).join("");
   $("keyEdit").value = S.key;
+  $("keyGroq").value = S.groqKey || "";
+  $("keyOR").value = S.orKey || "";
   $("keyExtra").value = (S.extraKeys || []).join("\n");
   $("capInput").value = S.guestCap;
   $("voiceTgl").classList.toggle("on", !!S.voiceReply);
@@ -5742,6 +5841,16 @@ function bindSettings() {
     }
     save();
     toast("اتحفظت المفاتيح الاحتياطية ✓");
+  };
+  $("keyGroq").onchange = (e) => {
+    S.groqKey = e.target.value.trim();
+    save();
+    toast(S.groqKey ? "اتحفظ مفتاح Groq" : "اتشال مفتاح Groq");
+  };
+  $("keyOR").onchange = (e) => {
+    S.orKey = e.target.value.trim();
+    save();
+    toast(S.orKey ? "اتحفظ مفتاح OpenRouter" : "اتشال مفتاح OpenRouter");
   };
   $("voiceSel").onchange = (e) => {
     S.voiceURI = e.target.value;
@@ -7579,7 +7688,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "4.13.1";
+  var VER = "4.14.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -7832,7 +7941,7 @@ window.addEventListener("load", () => {
         o.style.direction = "rtl";
         o.style.textAlign = "right";
         o.style.fontFamily = "inherit";
-        o.textContent = "الجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
+        o.textContent = "الجديد في 4.14.0: احتياطي مجاني لما جوجل يزحم: ضيف مفتاح Groq (وأو OpenRouter) في ⚙ الإعدادات، والتطبيق بيجرب عليهم تلقائي ويكتب تحت الرد «رد من ...». نص بس. لازم مفتاحك بتحطه انت بنفسك.\n\nالجديد في 4.13.1: لما جوجل تقول حد، بتشوف رسالة جوجل نفسها تحت العدّاد. الرسايل القصيرة بتبدأ بالنموذج الأخف عشان تقل المحاولات. العنوان التلقائي اتشال (فضل زرار 📝). ولو الحصة صفر على مشروع المفتاح هتتقالك بوضوح بدل ما العدّاد يلف.\n\nالجديد في 4.13.0: 📌 تثبيت الرسايل، 🎨 ألوان المجلدات، 🎭 شخصية لكل محادثة، 📝 عنوان وملخص.";
       };
       $("diagBtn").onclick = function() {
         var o = $("diagOut");
