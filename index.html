@@ -3266,6 +3266,33 @@ html.mob {
     transition: none !important;
   }
 }
+.toolrow {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.toolrow::-webkit-scrollbar {
+  display: none;
+}
+.toolrow > * {
+  flex: none;
+}
+.toolrow .sp {
+  display: none;
+}
+.toolrow .send {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  margin-inline-start: auto;
+  box-shadow: 0 0 0 5px var(--card);
+}
+.bub h1,
+.bub h2,
+.bub h3 {
+  margin: 8px 0 2px;
+}
 </style>
 </head>
 <body>
@@ -3704,7 +3731,7 @@ function md(src) {
       html += "<hr>";
       continue;
     }
-    html += ln.trim() ? ln + "<br>" : "";
+    html += ln.trim() ? /^<h[23]>.*<\/h[23]>$/.test(ln.trim()) ? ln : ln + "<br>" : "";
   }
   flushTb();
   if (inUL) html += "</ul>";
@@ -8226,7 +8253,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.5.0";
+  var VER = "5.6.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
