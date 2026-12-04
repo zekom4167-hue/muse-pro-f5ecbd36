@@ -4934,6 +4934,12 @@ async function callGemini(msgs, onTok, opts) {
             if (res.status !== 503) break;
           }
         }
+        if (res.status === 429 && body.tools) {
+          delete body.tools;
+          if (opts) opts.webOff = true;
+          st("🌐 البحث بيستهلك حصة أكتر وجوجل مضغوطة… برد من غير بحث");
+          res = await go(m, k);
+        }
         if (res.status === 429) {
           const emsg = await readErr(res);
           if (/per[_ -]?day|PerDay|daily/i.test(emsg)) {
@@ -8331,7 +8337,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.8.2";
+  var VER = "5.8.3";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
