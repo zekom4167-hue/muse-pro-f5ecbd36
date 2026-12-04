@@ -4902,7 +4902,7 @@ async function callGemini(msgs, onTok, opts) {
       const _lm = msgs[msgs.length - 1] || {};
       const liteStart = S.hq === false && !S.speed && !fast && !body.tools && String(_lm.text || "").length < 200 && !(_lm.imgs && _lm.imgs.length) && !(window.__aud && window.__aud[_lm.ts]) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") && S.model !== "gemini-3.5-flash-lite";
       const _hq = S.hq !== false && !fast;
-      const first = (window.__busyUntil || 0) > Date.now() && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") || window.__smartLite && window.__smartLite(msgs, fast, body, opts) || !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+      const first = S.autoLite !== false && (window.__busyUntil || 0) > Date.now() && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") || window.__smartLite && window.__smartLite(msgs, fast, body, opts) || !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
       let models = [first, ...first !== "gemini-3.5-flash-lite" && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? ["gemini-3.5-flash-lite"] : [], ...MODELS.map((x) => x.id).filter((m) => m !== first && m !== "gemini-3.5-flash-lite")];
       if (pass === 1) models = models.slice(0, 1);
       n429 = 0;
@@ -8331,7 +8331,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.8.1";
+  var VER = "5.8.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8916,6 +8916,34 @@ window.addEventListener("load", () => {
         save();
         sync();
         toast(S.smart !== false ? "🧭 التوجيه الذكي شغال" : "التوجيه الذكي اتقفل: كل الرسايل بالنموذج اللي اخترته");
+      };
+      var _os = openSettings;
+      openSettings = function() {
+        _os.apply(this, arguments);
+        sync();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      var sm = document.getElementById("smartTgl");
+      if (!sm) return;
+      var row = sm.parentNode;
+      var d = document.createElement("div");
+      d.className = "switch";
+      d.innerHTML = '<span>🐢 وقت الزحمة: بدّل تلقائي للنموذج الأخف دقيقتين بعد ما جوجل تقول «الحصة خلصت»</span><div class="tgl" id="liteTgl"><i></i></div>';
+      row.parentNode.insertBefore(d, row.nextSibling);
+      var t = document.getElementById("liteTgl");
+      var sync = function() {
+        t.classList.toggle("on", S.autoLite !== false);
+      };
+      sync();
+      t.onclick = function() {
+        S.autoLite = S.autoLite === false;
+        save();
+        sync();
+        toast(S.autoLite !== false ? "🐢 التحويل التلقائي للأخف شغال" : "التحويل التلقائي اتقفل");
       };
       var _os = openSettings;
       openSettings = function() {
