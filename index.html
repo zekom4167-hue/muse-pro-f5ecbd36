@@ -4722,7 +4722,7 @@ async function callGemini(msgs, onTok, opts) {
   const body = {
     systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (S.hq !== false && !fast && !(opts && opts.sys) ? HQP : "") + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...window.__aud && window.__aud[m.ts] ? [{ inlineData: { mimeType: "audio/wav", data: window.__aud[m.ts] } }] : [], ...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: window.__aud && window.__aud[m.ts] ? "دي ملاحظة صوتية مني. اكتب الأول التفريغ الحرفي للي اتقال تحت عنوان «📝 التفريغ:» وبعدين رد عليها بالتفصيل." : m.text || " " }] })),
-    generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? { code: 0.2, analyze: 0.3, sec: 0.3, pc: 0.3, learn: 0.4, trans: 0.3, biz: 0.4, write: 0.6, task: 0.4 }[(curConv() || {}).mode] || 0.4 : 0.7, maxOutputTokens: fast ? 400 : 8192 }
+    generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? { code: 0.2, analyze: 0.3, sec: 0.3, pc: 0.3, learn: 0.4, trans: 0.3, biz: 0.4, write: 0.6, task: 0.4 }[(curConv() || {}).mode] || 0.4 : 0.7, maxOutputTokens: fast ? 400 : 4096 }
   };
   if (!fast && !(opts && opts.noTools)) {
     const tl = [];
@@ -4743,7 +4743,7 @@ async function callGemini(msgs, onTok, opts) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   aborter = new AbortController();
   const sig = aborter.signal;
-  let sawRpm = false, sawDay = false, sawZero = false, okRpm = false;
+  let sawRpm = false, sawDay = false, sawZero = false, okRpm = false, n429 = 0;
   const WD = window.__WD || (window.__adWD ? window.__adWD() : 22e3);
   const go = async (m, k) => {
     const f = () => {
@@ -4793,7 +4793,16 @@ async function callGemini(msgs, onTok, opts) {
   const readErr = async (res) => {
     try {
       const j = await res.json();
-      return j && j.error && j.error.message || "";
+      let m = j && j.error && j.error.message || "";
+      try {
+        const ri = (j.error && j.error.details || []).find((d) => d && d.retryDelay);
+        if (ri && !/retry in/i.test(m)) {
+          const sec = parseFloat(String(ri.retryDelay));
+          if (sec > 0) m += " Please retry in " + sec + "s";
+        }
+      } catch (x) {
+      }
+      return m;
     } catch (e) {
       return "";
     }
@@ -4879,12 +4888,12 @@ async function callGemini(msgs, onTok, opts) {
         const u = window.__rpmUntil[k + x.id];
         if (u && u > now && !pairOut(k, x.id)) rem = Math.min(rem, u - now);
       }));
-      if (!sawRpm || rem > 65e3 || rem >= 1e12) break;
+      if (!sawRpm || true) break;
       {
         const until = Date.now() + rem + 300;
         while (Date.now() < until) {
           if (sig.aborted) throw { kind: "abort" };
-          st("⏳ حد جوجل المجاني للدقيقة… هبعت تاني تلقائي بعد " + Math.ceil((until - Date.now()) / 1e3) + " ثانية (دوس ⏹ لو عايز توقف)" + (window.__last429 ? " [" + String(window.__last429).replace(/\s+/g, " ").slice(0, 170) + "]" : ""));
+          st("⏳ حد جوجل المجاني للدقيقة… هبعت تاني تلقائي بعد " + Math.ceil((until - Date.now()) / 1e3) + " ثانية (دوس ⏹ لو عايز توقف)");
           await wait(Math.min(1e3, until - Date.now() + 5));
         }
       }
@@ -4893,8 +4902,10 @@ async function callGemini(msgs, onTok, opts) {
       const _lm = msgs[msgs.length - 1] || {};
       const liteStart = S.hq === false && !S.speed && !fast && !body.tools && String(_lm.text || "").length < 200 && !(_lm.imgs && _lm.imgs.length) && !(window.__aud && window.__aud[_lm.ts]) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") && S.model !== "gemini-3.5-flash-lite";
       const _hq = S.hq !== false && !fast;
-      const first = window.__smartLite && window.__smartLite(msgs, fast, body, opts) || !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
-      let models = [first, ...MODELS.map((x) => x.id).filter((m) => m !== first)];
+      const first = (window.__busyUntil || 0) > Date.now() && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") || window.__smartLite && window.__smartLite(msgs, fast, body, opts) || !_hq && (S.speed || liteStart) && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : S.model;
+      let models = [first, ...first !== "gemini-3.5-flash-lite" && MODELS.some((x) => x.id === "gemini-3.5-flash-lite") ? ["gemini-3.5-flash-lite"] : [], ...MODELS.map((x) => x.id).filter((m) => m !== first && m !== "gemini-3.5-flash-lite")];
+      if (pass === 1) models = models.slice(0, 1);
+      n429 = 0;
       if (sawRpm && k !== keys[0]) models = [first];
       for (const m of models) {
         if (pairOut(k, m)) continue;
@@ -4936,7 +4947,13 @@ async function callGemini(msgs, onTok, opts) {
           const mt = emsg.match(/retry in ([\d.]+)s/i);
           if (/limit:\s*0\b/.test(emsg)) sawZero = true;
           window.__rpmUntil[k + m] = Date.now() + (mt ? Math.ceil(parseFloat(mt[1]) * 1e3) + 300 : /limit:\s*0\b/.test(emsg) ? 6e5 : 2e4);
-          st("النموذج مزحوم… بجرب نموذج تاني فورًا");
+          window.__rpmWait = mt ? Math.ceil(parseFloat(mt[1])) : 40;
+          window.__busyUntil = Date.now() + 12e4;
+          n429++;
+          if (n429 >= 2) {
+            break;
+          }
+          st("النموذج مزحوم… بجرب البديل الأخف مرة واحدة بس");
           continue;
         }
         if (res.status === 404) {
@@ -5035,16 +5052,23 @@ async function callGemini(msgs, onTok, opts) {
     }
   }
   if (sawRpm && !sawDay && sawZero) throw { kind: "zero" };
-  if (sawRpm && !sawDay) throw { kind: "quota-rpm" };
+  if (sawRpm && !sawDay) throw { kind: "quota-rpm", wait: Math.max(5, Math.min(120, window.__rpmWait || 40)) };
   if (sawDay) throw { kind: "quota" };
   throw { kind: "key" };
 }
 async function regen() {
   const c = curConv();
   if (!c || busy) return;
-  while (c.msgs.length && c.msgs[c.msgs.length - 1].role === "ai") c.msgs.pop();
+  let _an = 0;
+  while (c.msgs.length && c.msgs[c.msgs.length - 1].role === "ai") {
+    _an = c.msgs[c.msgs.length - 1].autoN || 0;
+    c.msgs.pop();
+  }
   if (!c.msgs.length) return;
-  const am = { role: "ai", text: "", ts: Date.now() };
+  const _auto = window.__autoFlag;
+  window.__autoFlag = false;
+  window.__noCache = !_auto;
+  const am = { role: "ai", text: "", ts: Date.now(), autoN: _auto ? _an + 1 : 0 };
   c.msgs.push(am);
   save();
   renderChat();
@@ -5078,6 +5102,7 @@ async function regen() {
     am.text = errText(e);
     am.err = e.kind !== "abort";
     am.errk = e.kind === "key" || e.status === 401 || e.status === 403 || e.kind === "zero" ? "key" : "";
+    am.retryAt = e.kind === "quota-rpm" ? Date.now() + (e.wait || 40) * 1e3 : 0;
   }
   busy = false;
   resetSend();
@@ -5730,7 +5755,7 @@ function errText(e) {
   }
   if (e.kind === "abort") return "⏹ وقفت التوليد.";
   if (e.kind === "zero") return "⚠️ جوجل بتقول إن الحصة المجانية للنماذج دي على مشروع المفتاح ده = صفر. ده مش بسبب عدد رسايلك. الحل: اعمل مفتاح جديد في مشروع جديد (aistudio.google.com/apikey ثم Create API key في New project) وحطه في ⚙ تحت «مفاتيح احتياطية». السبب الدقيق من جوجل: " + String(window.__last429 || "").slice(0, 160);
-  if (e.kind === "quota-rpm") return "⏳ جوجل مضغوطة دلوقتي (حد المفتاح المجاني في الدقيقة). البرنامج جرّب كل النماذج المتاحة وانتظر وأعاد المحاولة. استنى شوية وبعدين دوس «إعادة».";
+  if (e.kind === "quota-rpm") return "⏳ حصة المفتاح المجاني في الدقيقة خلصت. استنى " + (e.wait || 40) + " ثانية وهيعيد المحاولة لوحده (أو دوس «حاول تاني»). التطبيق بدّل لوحده للنموذج الأخف لمدة دقيقتين عشان يستهلك أقل.";
   if (e.kind === "quota") return "⚠️ وصلنا لحدود الحصة المجانية من جوجل للنهاردة (الحصة بتحددها جوجل نفسها مش التطبيق، وبتتجدد كل يوم). الحل المجاني: اعمل مفتاح تاني من aistudio.google.com وضيفه في الإعدادات ⚙ تحت «مفاتيح احتياطية» وهيكمل لوحده. والغير محدود الحقيقي بيبقى بمفتاح مدفوع.";
   if (e.kind === "key") return "🔑 مفتاح Gemini مش شغال أو مش موجود. افتح الإعدادات ⚙ والصق مفتاح من aistudio.google.com/apikey، وبعدين داس «اختبر المفتاح».";
   if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
@@ -5877,7 +5902,18 @@ function resetSend() {
 async function sendMsg() {
   const inp = $("input");
   const text = inp.value.trim();
-  if (busy) return;
+  if (busy) {
+    if (text && !pendingImgs.length && !pendingDocs.length) {
+      (window.__sendQ = window.__sendQ || []).push(text);
+      inp.value = "";
+      try {
+        autosize(inp);
+      } catch (e) {
+      }
+      toast("⏳ في الطابور (" + window.__sendQ.length + ") — هتتبعت بعد الرد الحالي");
+    }
+    return;
+  }
   try {
     window.__secInput(text);
   } catch (e) {
@@ -5969,6 +6005,7 @@ async function sendMsg() {
     am.text = errText(e);
     am.err = e.kind !== "abort";
     am.errk = e.kind === "key" || e.status === 401 || e.status === 403 || e.kind === "zero" ? "key" : "";
+    am.retryAt = e.kind === "quota-rpm" ? Date.now() + (e.wait || 40) * 1e3 : 0;
   }
   busy = false;
   resetSend();
@@ -8294,7 +8331,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.8.0";
+  var VER = "5.8.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8707,6 +8744,66 @@ window.addEventListener("load", () => {
     }
   })();
   (function() {
+    setInterval(function() {
+      try {
+        if (!busy && window.__sendQ && window.__sendQ.length) {
+          var i = document.getElementById("input");
+          if (i && !i.value.trim()) {
+            i.value = window.__sendQ.shift();
+            sendMsg();
+          }
+        }
+      } catch (e) {
+      }
+    }, 800);
+    var tm = null;
+    function arm() {
+      try {
+        if (tm) {
+          clearInterval(tm);
+          tm = null;
+        }
+        var c = curConv();
+        var m = c && c.msgs[c.msgs.length - 1];
+        if (!m || m.role !== "ai" || !m.err || !m.retryAt || (m.autoN || 0) >= 1) return;
+        var b2 = document.querySelector('#chat .msg:last-child .errbtn[data-act="regen"]');
+        if (!b2) return;
+        tm = setInterval(function() {
+          try {
+            var left = Math.ceil((m.retryAt - Date.now()) / 1e3);
+            var lm = curConv().msgs.slice(-1)[0];
+            if (lm !== m || busy) {
+              clearInterval(tm);
+              tm = null;
+              return;
+            }
+            if (left <= 0) {
+              clearInterval(tm);
+              tm = null;
+              m.retryAt = 0;
+              window.__autoFlag = true;
+              regen();
+              return;
+            }
+            var bb = document.querySelector('#chat .msg:last-child .errbtn[data-act="regen"]');
+            if (bb) bb.textContent = "↻ حاول تاني (تلقائي بعد " + left + " ث)";
+          } catch (e) {
+            clearInterval(tm);
+            tm = null;
+          }
+        }, 500);
+      } catch (e) {
+      }
+    }
+    var _rc = renderChat;
+    renderChat = function() {
+      var r = _rc.apply(this, arguments);
+      arm();
+      return r;
+    };
+    window.__armRetry = arm;
+  })();
+  (function() {
     var CK = "musepro.rc";
     function load() {
       try {
@@ -8728,7 +8825,7 @@ window.addEventListener("load", () => {
       if (/(النهارده|النهاردة|دلوقتي|دلوقت|الآن|حالياً|حاليا|آخر|اخر|سعر|أسعار|اسعار|الطقس|اخبار|أخبار|today|now|latest|price|weather|news)/i.test(t)) return null;
       var c = curConv();
       var prev = msgs.slice(-4).map(function(m) {
-        return (m.role === "user" ? "u:" : "a:") + String(m.text || "").slice(0, 300);
+        return (m.role === "user" ? "u:" : "a:") + String(m.text || "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[إأآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\s.,!?؟،:;"'()\-]+/g, " ").trim().slice(0, 300);
       }).join("|");
       return h(JSON.stringify([S.model, S.hq, c && c.mode, S.cinst, (S.mem || []).join(), prev]));
     };
