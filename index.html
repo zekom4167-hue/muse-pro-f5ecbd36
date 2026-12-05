@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.9.0";
+  var VER = "6.10.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10923,3 +10923,140 @@ window.addEventListener("load", () => {
 
 </body>
 </html>
+<script>(function() {
+  try {
+    let d22 = function(n) {
+      return (n < 10 ? "0" : "") + n;
+    }, stamp2 = function() {
+      var t = /* @__PURE__ */ new Date();
+      return t.getFullYear() + "-" + d22(t.getMonth() + 1) + "-" + d22(t.getDate());
+    }, cleanConv2 = function(c) {
+      return { id: c.id, title: c.title, mode: c.mode, ts: c.ts, proj: c.proj || "", preSum: c.preSum || null, msgs: (c.msgs || []).map(function(m) {
+        return { role: m.role, text: m.text, ts: m.ts, imgs: m.imgs || void 0, pinned: m.pinned || void 0, src: m.src || void 0 };
+      }) };
+    }, snap2 = function() {
+      var o = { app: "MUSE PRO", kind: "backup", v: 2, ver: window.__VER || "", at: Date.now(), convs: (S.convs || []).map(cleanConv2), data: {} };
+      FIELDS.forEach(function(k) {
+        if (S[k] !== void 0) o.data[k] = S[k];
+      });
+      return o;
+    }, counts2 = function(o) {
+      var m = 0;
+      (o.convs || []).forEach(function(c) {
+        m += (c.msgs || []).length;
+      });
+      return { c: (o.convs || []).length, m };
+    }, doBackup2 = function() {
+      var o = snap2(), n = counts2(o), json = JSON.stringify(o, null, 1);
+      window.__lastBackup = json;
+      return shareOrCopy("MUSE-PRO-backup-" + stamp2() + ".json", json, "application/json").then(function(r) {
+        toast(r === "copied" ? "اتنسخت النسخة الكاملة (" + n.c + " محادثة · " + n.m + " رسالة) — احفظها في ملاحظة ✅" : r === "shared" ? "تم ✅" : r === "cancel" ? "اتلغى" : "اتحفظت النسخة الكاملة ✅");
+        return r;
+      });
+    }, doRestore2 = function(text, skipConfirm) {
+      var d;
+      try {
+        d = JSON.parse(text);
+      } catch (e) {
+        toast("الملف مش مقروء");
+        return false;
+      }
+      if (!d || d.app !== "MUSE PRO" || !Array.isArray(d.convs)) {
+        toast("الملف ده مش نسخة MUSE PRO صالحة");
+        return false;
+      }
+      var n = counts2(d), full = !!(d.data && typeof d.data === "object");
+      if (!skipConfirm) {
+        var msg = "هيتم إضافة " + n.c + " محادثة (" + n.m + " رسالة)" + (full ? " واسترجاع الذاكرة والمشاريع والمسودات والإعدادات" : "") + ".\nالمحادثات الموجودة مش هتتمسح، والمفاتيح مش هتتغيّر. تكمل؟";
+        if (!confirm(msg)) return false;
+      }
+      var have = {};
+      (S.convs || []).forEach(function(c) {
+        have[c.id] = 1;
+      });
+      var added = 0, skip = 0;
+      d.convs.forEach(function(c) {
+        if (!c || !Array.isArray(c.msgs)) return;
+        if (!c.id) c.id = "c" + Math.random().toString(36).slice(2, 9);
+        if (have[c.id]) {
+          skip++;
+          return;
+        }
+        S.convs.push(cleanConv2(c));
+        have[c.id] = 1;
+        added++;
+      });
+      var applied = 0;
+      if (full) {
+        FIELDS.forEach(function(k) {
+          if (d.data[k] !== void 0) {
+            S[k] = d.data[k];
+            applied++;
+          }
+        });
+      }
+      try {
+        save();
+      } catch (e) {
+      }
+      try {
+        renderDrawer();
+      } catch (e) {
+      }
+      try {
+        renderUsage();
+      } catch (e) {
+      }
+      try {
+        if (!curConv()) {
+          S.cur = (S.convs[0] || {}).id;
+          save();
+          renderChat();
+        }
+      } catch (e) {
+      }
+      window.__lastRestore = { added, skip, full, fields: applied };
+      toast("✅ اترجع: " + added + " محادثة" + (skip ? " · " + skip + " كانت موجودة" : "") + (full ? " · الإعدادات والذاكرة" : ""));
+      return true;
+    }, wire2 = function() {
+      var ea = document.getElementById("expAll"), ia = document.getElementById("impAll"), fi = document.getElementById("impFile");
+      if (!ea || !ia || !fi || ea.dataset.v2) return;
+      ea.dataset.v2 = "1";
+      ea.onclick = function() {
+        try {
+          doBackup2();
+        } catch (e) {
+          toast("معرفتش أعمل النسخة");
+        }
+      };
+      ia.onclick = function() {
+        fi.value = "";
+        fi.click();
+      };
+      fi.onchange = function() {
+        var f = fi.files && fi.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function() {
+          doRestore2(String(fr.result || ""));
+        };
+        fr.readAsText(f);
+        fi.value = "";
+      };
+    };
+    var d2 = d22, stamp = stamp2, cleanConv = cleanConv2, snap = snap2, counts = counts2, doBackup = doBackup2, doRestore = doRestore2, wire = wire2;
+    if (window.__bk2) return;
+    window.__bk2 = 1;
+    var FIELDS = ["mem", "projects", "favs", "drafts", "cinst", "guestCap", "model", "theme", "lang", "accent", "speed", "hq", "simp", "big", "brief", "mob", "deep", "web", "exec", "voiceReply", "voiceURI"];
+    ;
+    window.__backupJSON = function() {
+      return JSON.stringify(snap2());
+    };
+    window.__restoreText = doRestore2;
+    window.addEventListener("load", function() {
+      setTimeout(wire2, 60);
+    });
+  } catch (e) {
+  }
+})();
+</script>
