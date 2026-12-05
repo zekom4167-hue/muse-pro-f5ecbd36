@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.20.0";
+  var VER = "6.21.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11778,6 +11778,55 @@ window.addEventListener("load", () => {
       wire2();
     } catch (e) {
     }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let dayKey2 = function() {
+      try {
+        return today();
+      } catch (e) {
+        return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      }
+    }, left2 = function() {
+      try {
+        return Math.max(0, (S.guestCap || 20) - usedToday());
+      } catch (e) {
+        return 99;
+      }
+    }, warnQuota2 = function() {
+      try {
+        if (S.owner) return false;
+        var l = left2();
+        if (l <= 0 || l > 3) return false;
+        var k = "musepro.qwarn", tag = dayKey2() + ":" + (S.guestCap || 20);
+        try {
+          if (localStorage.getItem(k) === tag) return false;
+          localStorage.setItem(k, tag);
+        } catch (e) {
+        }
+        toast("⏳ باقي " + l + " رسايل النهاردة (من " + (S.guestCap || 20) + "). لو انت المالك، فعّل وضعه من ⚙ عشان تكمل من غير حد.");
+        window.__qWarned = { left: l, cap: S.guestCap || 20 };
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+    var dayKey = dayKey2, left = left2, warnQuota = warnQuota2;
+    if (window.__qw) return;
+    window.__qw = 1;
+    window.__warnQuota = warnQuota2;
+    var _sm = sendMsg;
+    sendMsg = async function() {
+      var r = await _sm.apply(this, arguments);
+      try {
+        warnQuota2();
+      } catch (e) {
+      }
+      return r;
+    };
   } catch (e) {
   }
 })();
