@@ -3777,10 +3777,30 @@ function renderChat() {
   const el = $("chat");
   if (!c || !c.msgs.length) {
     if ((S.homeStyle || "clean") !== "classic") {
-      el.innerHTML = '<div class="welcome clean">\n      <div class="cwrap">\n        <button class="crow" data-h="voice"><span class="ic">🎧</span><span class="tx">ابدأ دردشة صوتية</span></button>\n        <button class="crow" data-h="image"><span class="ic">🖼</span><span class="tx">إنشاء صورة أو ملصق</span></button>\n        <button class="crow" data-h="write"><span class="ic">✏️</span><span class="tx">الكتابة أو التحرير</span></button>\n      </div>\n      <div class="ctools">\n        <button class="chip" data-tool="sum">📝 لخّص نص أو ملف</button>\n        <button class="chip" data-tool="rw">✏️ أعد صياغة</button>\n        <button class="chip" data-tool="tr">🌍 ترجمة</button>\n        <button class="chip" data-tool="img">📷 حلّل صورة</button>\n        <button class="chip" id="allToolsHome">✨ كل الأدوات</button>\n      </div>\n    </div>';
+      el.innerHTML = '<div class="welcome clean">\n      <div class="cmode" id="cModeLine" style="display:none"></div>\n      <div class="cwrap">\n        <button class="crow" data-h="voice"><span class="ic">🎧</span><span class="tx">ابدأ دردشة صوتية</span></button>\n        <button class="crow" data-h="image"><span class="ic">🖼</span><span class="tx">إنشاء صورة أو ملصق</span></button>\n        <button class="crow" data-h="write"><span class="ic">✏️</span><span class="tx">الكتابة أو التحرير</span></button>\n      </div>\n      <div class="ctools">\n        <button class="chip" data-tool="sum">📝 لخّص نص أو ملف</button>\n        <button class="chip" data-tool="rw">✏️ أعد صياغة</button>\n        <button class="chip" data-tool="tr">🌍 ترجمة</button>\n        <button class="chip" data-tool="img">📷 حلّل صورة</button>\n        <button class="chip" id="allToolsHome">✨ كل الأدوات</button>\n      </div>\n    </div>';
       try {
         $("modes").classList.add("hidden");
         $("subchips").classList.add("hidden");
+      } catch (e) {
+      }
+      try {
+        var ml = el.querySelector("#cModeLine");
+        if (ml) {
+          var _mm = MODES.filter(function(x) {
+            return x.id === curMode;
+          })[0];
+          if (_mm && curMode !== "general") {
+            ml.style.display = "block";
+            ml.innerHTML = "الوضع الحالي: <b>" + _mm.i + " " + _mm.n + '</b> <span style="opacity:.55">— غيّره من ☰</span>';
+            ml.onclick = function() {
+              try {
+                document.getElementById("drawer").classList.remove("hidden");
+              } catch (e) {
+              }
+            };
+          }
+        }
+        ;
       } catch (e) {
       }
       el.querySelectorAll(".crow").forEach(function(b) {
@@ -8548,7 +8568,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.2.0";
+  var VER = "6.2.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -9829,6 +9849,10 @@ window.addEventListener("load", () => {
               } catch (e) {
               }
               closeDr2();
+              try {
+                renderChat();
+              } catch (e) {
+              }
               var mm = MODES.filter(function(m) {
                 return m.id === curMode;
               })[0];
