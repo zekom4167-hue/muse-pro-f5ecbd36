@@ -4726,7 +4726,7 @@ async function callGemini(msgs, onTok, opts) {
   };
   if (!fast && !(opts && opts.noTools)) {
     const tl = [];
-    if (S.web || opts && opts.forceWeb) tl.push({ google_search: {} });
+    if (S.web && !((window.__webCool || 0) > Date.now()) || opts && opts.forceWeb) tl.push({ google_search: {} });
     if (S.exec && !(opts && opts.forceWeb)) tl.push({ code_execution: {} });
     if (tl.length) body.tools = tl;
   }
@@ -4935,6 +4935,7 @@ async function callGemini(msgs, onTok, opts) {
           }
         }
         if (res.status === 429 && body.tools) {
+          window.__webCool = Date.now() + 3e5;
           delete body.tools;
           if (opts) opts.webOff = true;
           st("🌐 البحث بيستهلك حصة أكتر وجوجل مضغوطة… برد من غير بحث");
@@ -8337,7 +8338,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.8.3";
+  var VER = "5.8.4";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
