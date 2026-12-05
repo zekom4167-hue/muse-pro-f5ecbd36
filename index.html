@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.19.0";
+  var VER = "6.20.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11710,6 +11710,72 @@ window.addEventListener("load", () => {
         var t = e.target;
         if (t && t.id === "input" && t.scrollHeight > t.clientHeight) t.scrollTop = t.scrollHeight;
       }, true);
+    } catch (e) {
+    }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let convText2 = function(c) {
+      var out = [];
+      (c.msgs || []).forEach(function(m) {
+        if (!m.text) return;
+        out.push((m.role === "user" ? "أنا: " : "MUSE PRO: ") + String(m.text));
+      });
+      return out.join("\n\n");
+    }, saveConv2 = function() {
+      var c = curConv();
+      if (!c) return false;
+      var txt = convText2(c);
+      if (txt.length < 20) {
+        try {
+          toast("المحادثة فاضية — مفيش حاجة تتحفظ");
+        } catch (e) {
+        }
+        return false;
+      }
+      if (!window.libAdd) return false;
+      var nm = "محادثة: " + String(c.title || "بدون عنوان").slice(0, 52);
+      window.libAdd("doc", nm, txt);
+      var words = (txt.match(/\S+/g) || []).length;
+      window.__savedConv = { name: nm, words };
+      try {
+        toast("📚 اتحفظت في مكتبتي (" + words + " كلمة) — دوّر عليها بالكلام اللي جواها");
+      } catch (e) {
+      }
+      return true;
+    }, wire2 = function() {
+      var row = document.querySelector("#drawer .dr-act");
+      if (!row || document.getElementById("saveConvBtn")) return;
+      var b = document.createElement("button");
+      b.id = "saveConvBtn";
+      b.textContent = "📚 احفظ المحادثة في مكتبتي";
+      b.onclick = function(e) {
+        e.stopPropagation();
+        try {
+          saveConv2();
+        } catch (x) {
+        }
+      };
+      row.appendChild(b);
+    };
+    var convText = convText2, saveConv = saveConv2, wire = wire2;
+    if (window.__sc) return;
+    window.__sc = 1;
+    window.__saveConv = saveConv2;
+    var _rd = renderDrawer;
+    renderDrawer = function() {
+      var r = _rd.apply(this, arguments);
+      try {
+        wire2();
+      } catch (e) {
+      }
+      return r;
+    };
+    try {
+      wire2();
     } catch (e) {
     }
   } catch (e) {
