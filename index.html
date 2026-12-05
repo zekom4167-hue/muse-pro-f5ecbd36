@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.13.0";
+  var VER = "6.14.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11371,6 +11371,124 @@ window.addEventListener("load", () => {
     };
     try {
       paint2();
+    } catch (e) {
+    }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let byId2 = function(id) {
+      return (S.convs || []).find(function(c) {
+        return c.id === id;
+      });
+    }, archView2 = function() {
+      return window._arch === 1;
+    }, chips2 = function() {
+      var ch = document.getElementById("convChips");
+      if (!ch) return;
+      var n = (S.convs || []).filter(function(c) {
+        return c.arch;
+      }).length;
+      var old = document.getElementById("archChip");
+      if (old) old.remove();
+      var b = document.createElement("button");
+      b.className = "chip" + (archView2() ? " on" : "");
+      b.id = "archChip";
+      b.textContent = "📦 الأرشيف" + (n ? " (" + n + ")" : "");
+      b.onclick = function() {
+        window._arch = archView2() ? 0 : 1;
+        renderDrawer();
+      };
+      ch.appendChild(b);
+    }, rows2 = function() {
+      var list = document.getElementById("convList");
+      if (!list) return;
+      list.querySelectorAll(".conv").forEach(function(el) {
+        var c = byId2(el.dataset.id);
+        if (!c) return;
+        var act = el.querySelector(".cact");
+        if (archView2()) {
+          if (!c.arch) {
+            el.remove();
+            return;
+          }
+          if (act && !act.querySelector(".unarch")) {
+            var r = document.createElement("button");
+            r.className = "unarch";
+            r.dataset.id = c.id;
+            r.title = "رجّع للقايمة";
+            r.textContent = "↩";
+            r.onclick = function(e) {
+              e.stopPropagation();
+              c.arch = 0;
+              save();
+              renderDrawer();
+              try {
+                toast("رجعت للقايمة ✅");
+              } catch (x) {
+              }
+            };
+            act.insertBefore(r, act.firstChild);
+          }
+        } else {
+          if (c.arch) {
+            el.remove();
+            return;
+          }
+          if (act && !act.querySelector(".archb")) {
+            var a = document.createElement("button");
+            a.className = "archb";
+            a.dataset.id = c.id;
+            a.title = "أرشف (يشيلها من القايمة)";
+            a.textContent = "📦";
+            a.onclick = function(e) {
+              e.stopPropagation();
+              var snap = c.arch || 0;
+              c.arch = Date.now();
+              save();
+              renderDrawer();
+              try {
+                showUndo("اتأرشفت: " + (c.title || "").slice(0, 22), function() {
+                  c.arch = snap;
+                  save();
+                  renderDrawer();
+                });
+              } catch (x) {
+              }
+              try {
+                toast("📦 اترشحت — تلاقيها في تبويب الأرشيف");
+              } catch (x) {
+              }
+            };
+            var del = act.querySelector(".del");
+            if (del) act.insertBefore(a, del);
+            else act.appendChild(a);
+          }
+        }
+      });
+      var empty = list.querySelector('div[style*="مفيش محادثات"]');
+      if (!list.querySelector(".conv") && archView2()) {
+        list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">الأرشيف فاضي</div>';
+      }
+    };
+    var byId = byId2, archView = archView2, chips = chips2, rows = rows2;
+    if (window.__ar) return;
+    window.__ar = 1;
+    var _rd = renderDrawer;
+    renderDrawer = function() {
+      var r = _rd.apply(this, arguments);
+      try {
+        chips2();
+        rows2();
+      } catch (e) {
+      }
+      return r;
+    };
+    try {
+      chips2();
+      rows2();
     } catch (e) {
     }
   } catch (e) {
