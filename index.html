@@ -8353,7 +8353,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.0";
+  var VER = "5.9.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8972,6 +8972,86 @@ window.addEventListener("load", () => {
         _os.apply(this, arguments);
         sync();
       };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      window.__reqLog = window.__reqLog || [];
+      var CAP = function() {
+        return Math.max(3, +S.rpmCap || 12);
+      };
+      var _f = window.fetch;
+      window.fetch = function(u) {
+        try {
+          if (String(u).indexOf("generativelanguage.googleapis.com") >= 0 && String(u).indexOf("generateContent") >= 0) {
+            window.__reqLog.push(Date.now());
+          }
+        } catch (e) {
+        }
+        return _f.apply(this, arguments);
+      };
+      window.__rpmCount = function() {
+        var n = Date.now() - 6e4;
+        window.__reqLog = window.__reqLog.filter(function(t2) {
+          return t2 > n;
+        });
+        return window.__reqLog.length;
+      };
+      var chip = document.createElement("span");
+      chip.id = "rpmChip";
+      chip.style.cssText = "font-size:11px;opacity:.75;margin:0 4px";
+      var mt = document.getElementById("modelTxt");
+      if (mt && mt.parentNode) mt.parentNode.insertBefore(chip, mt);
+      var upd = function() {
+        var n = window.__rpmCount();
+        chip.textContent = n ? "⚡" + n + "/" + CAP() : "";
+      };
+      setInterval(upd, 1500);
+      var _cg2 = callGemini;
+      callGemini = async function(msgs, onTok, opts) {
+        if (S.pace !== false && !(opts && opts.fast)) {
+          var guard = 0;
+          while (window.__rpmCount() >= CAP() && guard++ < 90) {
+            var wait = Math.max(1, Math.ceil((window.__reqLog[0] + 6e4 - Date.now()) / 1e3));
+            try {
+              opts && opts.onStatus && opts.onStatus("⏱ بنظّم السرعة عشان جوجل ما تحجبش المفتاح المجاني… استنى " + wait + " ثانية");
+            } catch (e) {
+            }
+            await new Promise(function(r2) {
+              setTimeout(r2, Math.min(1e3, wait * 1e3));
+            });
+            if (aborter && aborter.signal && aborter.signal.aborted) break;
+          }
+        }
+        var r = await _cg2.call(this, msgs, onTok, opts);
+        upd();
+        return r;
+      };
+      var sm = document.getElementById("liteTgl");
+      if (sm) {
+        var row = sm.parentNode;
+        var d = document.createElement("div");
+        d.className = "switch";
+        d.innerHTML = "<span>⏱ تنظيم السرعة: لو بعت طلبات كتير في دقيقة (أكتر من " + CAP() + ') التطبيق يستنى بدل ما جوجل تحجب المفتاح</span><div class="tgl" id="paceTgl"><i></i></div>';
+        row.parentNode.insertBefore(d, row.nextSibling);
+        var t = document.getElementById("paceTgl");
+        var sync = function() {
+          t.classList.toggle("on", S.pace !== false);
+        };
+        sync();
+        t.onclick = function() {
+          S.pace = S.pace === false;
+          save();
+          sync();
+          toast(S.pace !== false ? "⏱ تنظيم السرعة شغال" : "تنظيم السرعة اتقفل");
+        };
+        var _os = openSettings;
+        openSettings = function() {
+          _os.apply(this, arguments);
+          sync();
+        };
+      }
     } catch (e) {
     }
   })();
