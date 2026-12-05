@@ -8568,7 +8568,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.3.0";
+  var VER = "6.4.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -9592,6 +9592,129 @@ window.addEventListener("load", () => {
           sync();
         };
       }
+      (function() {
+        try {
+          let wire2 = function() {
+            var a2 = document.getElementById("callSet");
+            if (a2) a2.onclick = function() {
+              try {
+                openSettings();
+              } catch (e) {
+              }
+            };
+            var m = document.getElementById("callMenu");
+            if (m) m.onclick = function() {
+              try {
+                document.getElementById("drawer").classList.remove("hidden");
+              } catch (e) {
+              }
+            };
+            var e2 = document.getElementById("callEnd2");
+            if (e2) e2.onclick = function() {
+              try {
+                endCall();
+              } catch (e) {
+                try {
+                  document.getElementById("callEnd").click();
+                } catch (x) {
+                }
+              }
+            };
+            var mi2 = document.getElementById("callMic2");
+            if (mi2) mi2.onclick = function() {
+              var orig = document.getElementById("callMic");
+              if (orig) {
+                orig.click();
+                setTimeout(function() {
+                  mi2.classList.toggle("off", !!(window.listening === false || document.querySelector("#callMic.rec")));
+                }, 80);
+              }
+            };
+            var g2 = document.getElementById("callGo2");
+            if (g2) g2.onclick = function() {
+              var o = document.getElementById("callTypeGo");
+              if (o) o.click();
+            };
+            var i2 = document.getElementById("callType");
+            if (i2) i2.onkeydown = function(ev) {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                var o = document.getElementById("callTypeGo");
+                if (o) o.click();
+              }
+            };
+          };
+          var wire = wire2;
+          var st = document.createElement("style");
+          st.textContent = "#callbox{background:#000!important;justify-content:space-between!important;padding:0!important;gap:0!important}#callbox .mascotsvg,#callbox .masc{display:none!important}#callbox .calltag{display:none!important}#callOrb{width:min(58vw,240px);height:min(58vw,240px);border-radius:50%;margin:auto;background:radial-gradient(circle at 34% 28%,#ffffff 0%,#f2f3f7 38%,#d9dbe4 62%,#b9bcc9 100%);box-shadow:0 0 60px #ffffff33,0 0 140px #ffffff14;transform:scale(1);transition:transform .18s}#callbox.listening #callOrb{animation:orbL 1.6s ease-in-out infinite}#callbox.talking #callOrb{animation:orbT .85s ease-in-out infinite}@keyframes orbL{0%,100%{transform:scale(1);box-shadow:0 0 50px #ffffff22}50%{transform:scale(1.05);box-shadow:0 0 90px #ffffff44}}@keyframes orbT{0%,100%{transform:scale(1.02);box-shadow:0 0 70px #ffffff55}50%{transform:scale(1.14);box-shadow:0 0 130px #ffffff77}}#callStatus{position:absolute;top:78px;left:0;right:0;text-align:center;font-size:13.5px;color:#9aa0ae;background:none!important;padding:0!important}#callSub{display:none!important}#callTop{position:absolute;top:14px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px}#callTop .cbtn{width:44px;height:44px;border-radius:50%;border:1px solid #2a2d36;background:#15171d;color:#e9ebf1;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}#callBar{position:absolute;left:0;right:0;bottom:18px;display:flex;align-items:center;gap:10px;padding:0 14px}#callBar .cbtn{width:52px;height:52px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;flex:none}#callEnd2{background:#fff;color:#111}#callMic2{background:#22252d;color:#fff}#callMic2.off{background:#fff;color:#111}#callAsk{flex:1;display:flex;align-items:center;gap:8px;background:#15171d;border:1px solid #2a2d36;border-radius:26px;padding:6px 8px 6px 14px;min-width:0}#callAsk input{flex:1;background:none;border:0;outline:0;color:#e9ebf1;font-size:14.5px;min-width:0;padding:10px 0}#callAsk .plus{width:38px;height:38px;border-radius:50%;background:#fff!important;color:#111!important;border:0;font-size:20px;line-height:1;flex:none;cursor:pointer}#callAsk input{background:none!important;border:0!important}";
+          document.head.appendChild(st);
+          var cb = document.getElementById("callbox");
+          if (!cb) return;
+          var orb = document.createElement("div");
+          orb.id = "callOrb";
+          cb.insertBefore(orb, cb.querySelector("#callStatus"));
+          var top = document.createElement("div");
+          top.id = "callTop";
+          top.innerHTML = '<button class="cbtn" id="callSet" title="الإعدادات">⚙</button><button class="cbtn" id="callMenu" title="القائمة">☰</button>';
+          cb.appendChild(top);
+          var bar2 = document.createElement("div");
+          bar2.id = "callBar";
+          var end = document.getElementById("callEnd"), mic = document.getElementById("callMic"), hf = document.getElementById("callHf"), trow = document.getElementById("callTypeRow");
+          var ask = document.createElement("div");
+          ask.id = "callAsk";
+          var inp = document.getElementById("callType");
+          var go = document.getElementById("callTypeGo");
+          if (inp) {
+            inp.placeholder = "اسأل MUSE";
+            ask.appendChild(inp);
+          }
+          if (go) {
+            go.className = "plus";
+            go.id = "callGo2";
+            go.textContent = "+";
+            ask.appendChild(go);
+          }
+          bar2.appendChild(ask);
+          if (mic) {
+            mic.className = "cbtn";
+            mic.id = "callMic2";
+            mic.textContent = "🎙";
+            mic.title = "كتم";
+            bar2.appendChild(mic);
+          }
+          if (end) {
+            end.className = "cbtn";
+            end.id = "callEnd2";
+            end.textContent = "✕";
+            end.title = "اقفل المكالمة";
+            bar2.appendChild(end);
+          }
+          cb.appendChild(bar2);
+          if (hf) {
+            hf.className = "cbtn";
+            hf.id = "callHf2";
+            hf.style.fontSize = "15px";
+            top.insertBefore(hf, top.firstChild);
+          }
+          if (trow && trow.parentNode) trow.parentNode.removeChild(trow);
+          wire2();
+          var _sc = window.setCallState || setCallState;
+          if (typeof _sc === "function") {
+            window.setCallState = function() {
+              var r = _sc.apply(this, arguments);
+              try {
+                var cbx = document.getElementById("callbox");
+                var orb2 = document.getElementById("callOrb");
+                if (cbx && orb2) orb2.style.opacity = "1";
+              } catch (e) {
+              }
+              ;
+              return r;
+            };
+          }
+        } catch (e) {
+        }
+      })();
       (function() {
         try {
           let draw2 = function() {
