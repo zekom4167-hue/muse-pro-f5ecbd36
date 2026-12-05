@@ -3794,7 +3794,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast && m.vers && m.vers.length ? '<button data-ix="' + ix + '" data-act="ver">🔀 الرد السابق (' + m.vers.length + ")</button>" : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
@@ -3982,6 +3982,15 @@ function bindBubbles(root) {
     }
     if (b.dataset.act === "branch") branchFrom(+b.dataset.ix);
     if (b.dataset.act === "edit") editUserMsg(+b.dataset.ix);
+    if (b.dataset.act === "ver") {
+      if (busy || !m.vers || !m.vers.length) return;
+      m.vers.push(m.text);
+      m.text = m.vers.shift();
+      save();
+      renderChat();
+      toast("🔀 رجعتلك رد تاني (اضغط تاني للي بعده)");
+      return;
+    }
     if (b.dataset.act === "cont") {
       if (busy) return;
       const i = $("input");
@@ -5079,16 +5088,18 @@ async function callGemini(msgs, onTok, opts) {
 async function regen() {
   const c = curConv();
   if (!c || busy) return;
-  let _an = 0;
+  let _an = 0, _pv = [];
   while (c.msgs.length && c.msgs[c.msgs.length - 1].role === "ai") {
-    _an = c.msgs[c.msgs.length - 1].autoN || 0;
+    const _pm = c.msgs[c.msgs.length - 1];
+    _an = _pm.autoN || 0;
+    if (!_pm.err && _pm.text && !_pm.genimg) _pv = (_pm.vers || []).concat([String(_pm.text).slice(0, 8e3)]).slice(-4);
     c.msgs.pop();
   }
   if (!c.msgs.length) return;
   const _auto = window.__autoFlag;
   window.__autoFlag = false;
   window.__noCache = !_auto;
-  const am = { role: "ai", text: "", ts: Date.now(), autoN: _auto ? _an + 1 : 0 };
+  const am = { role: "ai", text: "", ts: Date.now(), autoN: _auto ? _an + 1 : 0, vers: _pv };
   c.msgs.push(am);
   save();
   renderChat();
@@ -8353,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.1";
+  var VER = "5.9.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
