@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.10.0";
+  var VER = "6.10.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11022,6 +11022,11 @@ window.addEventListener("load", () => {
       var ea = document.getElementById("expAll"), ia = document.getElementById("impAll"), fi = document.getElementById("impFile");
       if (!ea || !ia || !fi || ea.dataset.v2) return;
       ea.dataset.v2 = "1";
+      try {
+        var _p = document.querySelector("#drawer .panel"), _h = _p && _p.querySelector(".phd"), _row = ea.parentElement;
+        if (_p && _h && _row && _row.parentElement === _p && _h.nextElementSibling !== _row) _p.insertBefore(_row, _h.nextElementSibling);
+      } catch (e) {
+      }
       ea.onclick = function() {
         try {
           doBackup2();
@@ -11047,6 +11052,9 @@ window.addEventListener("load", () => {
     var d2 = d22, stamp = stamp2, cleanConv = cleanConv2, snap = snap2, counts = counts2, doBackup = doBackup2, doRestore = doRestore2, wire = wire2;
     if (window.__bk2) return;
     window.__bk2 = 1;
+    var _st = document.createElement("style");
+    _st.textContent = ".drawer .panel>.phd{flex:0 0 auto!important}.drawer .panel>.dr-act{flex:0 0 auto!important;flex-wrap:wrap!important;overflow:visible!important;padding:8px 8px 4px!important}.drawer .panel>.dr-act button{flex:1 1 44%!important;white-space:nowrap}";
+    document.head.appendChild(_st);
     var FIELDS = ["mem", "projects", "favs", "drafts", "cinst", "guestCap", "model", "theme", "lang", "accent", "speed", "hq", "simp", "big", "brief", "mob", "deep", "web", "exec", "voiceReply", "voiceURI"];
     ;
     window.__backupJSON = function() {
