@@ -8364,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.4";
+  var VER = "5.9.5";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8982,6 +8982,92 @@ window.addEventListener("load", () => {
       openSettings = function() {
         _os.apply(this, arguments);
         sync();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      let sync2 = function() {
+        var c = curConv();
+        u.style.display = c && c.preSum ? "" : "none";
+      };
+      var sync = sync2;
+      var da = document.querySelector("#drawer .dr-act");
+      if (!da) return;
+      var b2 = document.createElement("button");
+      b2.id = "sumConv";
+      b2.textContent = "🗜 لخّص المحادثة";
+      da.appendChild(b2);
+      var u = document.createElement("button");
+      u.id = "sumUndo";
+      u.textContent = "↩ تراجع عن التلخيص";
+      u.style.display = "none";
+      da.appendChild(u);
+      var _rd = renderDrawer;
+      renderDrawer = function() {
+        var r = _rd.apply(this, arguments);
+        try {
+          sync2();
+        } catch (e) {
+        }
+        return r;
+      };
+      b2.onclick = async function() {
+        var c = curConv();
+        if (!c || busy) return;
+        if (!c.msgs || c.msgs.length < 8) {
+          toast("المحادثة قصيرة (أقل من 8 رسايل) مش محتاجة تلخيص");
+          return;
+        }
+        var keep = 4, old = c.msgs.slice(0, -keep), rest = c.msgs.slice(-keep);
+        var txt = old.map(function(m) {
+          return (m.role === "user" ? "المستخدم: " : "المساعد: ") + String(m.text || "").slice(0, 1200);
+        }).join("\n\n").slice(0, 14e3);
+        busy = true;
+        try {
+          setSendStop();
+        } catch (e) {
+        }
+        toast("⏳ بلخّص المحادثة (طلب واحد)…");
+        $("drawer").classList.add("hidden");
+        try {
+          var sum = await callGemini([{ role: "user", text: "لخّص المحادثة التالية في نقاط مركزة تحفظ كل المعلومات والقرارات والأرقام المهمة اللي ممكن أحتاجها بعدين، بالعامية المصرية، من غير مقدمات:\n\n" + txt }], function() {
+          }, { noTools: true, sys: "أنت بتلخّص محادثات بدقة من غير ما تضيف معلومات من عندك." });
+          sum = String(sum || "").trim();
+          if (sum.length < 20) throw { kind: "empty" };
+          c.preSum = old;
+          c.msgs = [{ role: "ai", text: "📝 ملخص " + old.length + " رسالة سابقة:\n\n" + sum, ts: Date.now(), summ: true, pinned: true }].concat(rest);
+          save();
+          renderChat();
+          toast("✅ اتلخّصت المحادثة (تقدر تتراجع من القايمة ☰)");
+        } catch (e) {
+          toast("⚠️ التلخيص ما نفعش: " + String(errText(e) || "").slice(0, 90));
+        }
+        busy = false;
+        try {
+          resetSend();
+        } catch (e) {
+        }
+      };
+      u.onclick = function() {
+        var c = curConv();
+        if (!c || !c.preSum || busy) return;
+        var n = c.msgs.findIndex(function(m) {
+          return m.summ;
+        });
+        if (n < 0) {
+          c.preSum = null;
+          sync2();
+          return;
+        }
+        c.msgs = c.preSum.concat(c.msgs.slice(n + 1));
+        c.preSum = null;
+        save();
+        renderChat();
+        sync2();
+        $("drawer").classList.add("hidden");
+        toast("↩ رجعت المحادثة الأصلية");
       };
     } catch (e) {
     }
