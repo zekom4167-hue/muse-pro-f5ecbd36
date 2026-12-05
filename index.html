@@ -5038,7 +5038,21 @@ async function callGemini(msgs, onTok, opts) {
         const dec = new TextDecoder();
         let buf = "", full = "";
         for (; ; ) {
-          const { done, value } = await rd.read();
+          let _stall = null;
+          const _rr = await Promise.race([rd.read(), new Promise((rs) => {
+            _stall = setTimeout(() => rs({ stall: true }), window.__STALL || 3e4);
+          })]);
+          clearTimeout(_stall);
+          if (_rr.stall) {
+            try {
+              rd.cancel();
+            } catch (x) {
+            }
+            window.__fin = "STALL";
+            st("جوجل وقفت في نص الرد… خدت اللي وصل");
+            break;
+          }
+          const { done, value } = _rr;
           if (done) break;
           buf += dec.decode(value, { stream: true });
           let ix;
@@ -5140,7 +5154,7 @@ async function regen() {
     } });
     am.text = full;
     am.prov = window.__altProv || void 0;
-    am.trunc = window.__fin === "MAX_TOKENS";
+    am.trunc = window.__fin === "MAX_TOKENS" || window.__fin === "STALL";
     bumpUsage();
     try {
       delete window.__aud[um.ts];
@@ -6044,7 +6058,7 @@ async function sendMsg() {
     } });
     am.text = full;
     am.prov = window.__altProv || void 0;
-    am.trunc = window.__fin === "MAX_TOKENS";
+    am.trunc = window.__fin === "MAX_TOKENS" || window.__fin === "STALL";
     bumpUsage();
     try {
       delete window.__aud[um2.ts];
@@ -8381,7 +8395,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.8";
+  var VER = "5.9.9";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8910,7 +8924,7 @@ window.addEventListener("load", () => {
       window.__altProv = null;
       return _cg.call(this, msgs, onTok, opts).then(function(r) {
         try {
-          if (k && typeof r === "string" && r.length > 20 && !window.__altProv && window.__fin !== "MAX_TOKENS") {
+          if (k && typeof r === "string" && r.length > 20 && !window.__altProv && window.__fin !== "MAX_TOKENS" && window.__fin !== "STALL") {
             var db2 = load(), ks = Object.keys(db2).sort(function(a2, b2) {
               return db2[a2].at - db2[b2].at;
             });
