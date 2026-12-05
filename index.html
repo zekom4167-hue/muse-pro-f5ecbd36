@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.15.0";
+  var VER = "6.16.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11603,6 +11603,50 @@ window.addEventListener("load", () => {
       if (document.getElementById("promptList")) paint2();
     } catch (e) {
     }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let sweep2 = function() {
+      var n = 0;
+      (S.convs || []).forEach(function(c) {
+        (c.msgs || []).forEach(function(m) {
+          if (m && m.role === "ai" && !m.text && !m.err && !m.genimg && !m.pending) {
+            m.text = "⚠️ الرد اتقطع قبل ما يخلص (الصفحة اتقفلت أو النت قطع). دوس «حاول تاني».";
+            m.err = true;
+            m.errk = "cut";
+            n++;
+          }
+        });
+      });
+      if (n) {
+        try {
+          saveNow();
+        } catch (e) {
+          try {
+            save();
+          } catch (x) {
+          }
+        }
+      }
+      window.__cutFixed = n;
+      return n;
+    };
+    var sweep = sweep2;
+    if (window.__cut) return;
+    window.__cut = 1;
+    window.__cutSweep = sweep2;
+    window.addEventListener("load", function() {
+      setTimeout(function() {
+        try {
+          var n = sweep2();
+          if (n) renderChat();
+        } catch (e) {
+        }
+      }, 500);
+    });
   } catch (e) {
   }
 })();
