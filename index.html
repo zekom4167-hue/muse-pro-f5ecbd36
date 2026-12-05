@@ -6472,7 +6472,7 @@ function renderDrawer() {
     return !cf || (cf === "*star" ? c.star : c.folder === cf);
   });
   $("convList").innerHTML = list.length ? list.map(function(c) {
-    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span>' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + esc(c.title) + "<br><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
+    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span>' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "<br><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
       return m.role === "user";
     }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + '</small></span><span class="cact"><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
   }).join("") : '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">مفيش محادثات هنا</div>';
@@ -8289,18 +8289,16 @@ function boot() {
   $("input").addEventListener("input", (e) => {
     autosize(e.target);
     try {
-      localStorage.setItem("musepro.draft", e.target.value);
+      draftSave();
     } catch (x) {
     }
   });
-  try {
-    const dr = localStorage.getItem("musepro.draft");
-    if (dr && !$("input").value) {
-      $("input").value = dr;
-      autosize($("input"));
+  setTimeout(function() {
+    try {
+      draftInit();
+    } catch (x) {
     }
-  } catch (x) {
-  }
+  }, 0);
   $("input").addEventListener("focus", () => setTimeout(() => {
     try {
       $("chat").scrollTop = $("chat").scrollHeight;
@@ -8641,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.8.0";
+  var VER = "6.9.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10836,6 +10834,88 @@ window.addEventListener("load", () => {
     document.head.appendChild(st);
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addBtn2);
     else addBtn2();
+  } catch (e) {
+  }
+})();
+</script>
+
+<script>(function() {
+  try {
+    let inp2 = function() {
+      return document.getElementById("input");
+    }, prune2 = function() {
+      try {
+        var ids = {};
+        (S.convs || []).forEach(function(c) {
+          ids[c.id] = 1;
+        });
+        Object.keys(S.drafts).forEach(function(k) {
+          if (!ids[k]) delete S.drafts[k];
+        });
+      } catch (e) {
+      }
+    }, draftSave2 = function() {
+      var i = inp2();
+      if (!i || !S.cur) return;
+      var v = i.value;
+      if (v && v.trim()) S.drafts[S.cur] = v;
+      else delete S.drafts[S.cur];
+      prune2();
+      save();
+    }, draftSync2 = function() {
+      var i = inp2();
+      if (!i) return;
+      var id = S.cur || "";
+      if (i.dataset.cid === id) return;
+      i.dataset.cid = id;
+      i.value = S.drafts && S.drafts[id] || "";
+      try {
+        autosize(i);
+      } catch (e) {
+      }
+    };
+    var inp = inp2, prune = prune2, draftSave = draftSave2, draftSync = draftSync2;
+    window.__dp = (window.__dp || 0) + 1;
+    if (!S.drafts || typeof S.drafts !== "object") S.drafts = {};
+    window.draftSave = draftSave2;
+    window.draftSync = draftSync2;
+    window.draftInit = function() {
+      try {
+        localStorage.removeItem("musepro.draft");
+      } catch (e) {
+      }
+      var i = inp2();
+      if (i) i.dataset.cid = "__init";
+      draftSync2();
+    };
+    var _rc = renderChat;
+    renderChat = function() {
+      var r = _rc.apply(this, arguments);
+      try {
+        draftSync2();
+      } catch (e) {
+      }
+      return r;
+    };
+    var _sm = sendMsg;
+    sendMsg = function() {
+      var r = _sm.apply(this, arguments);
+      setTimeout(function() {
+        try {
+          var i = inp2();
+          if (i && !i.value.trim() && S.cur) {
+            delete S.drafts[S.cur];
+            save();
+            try {
+              renderDrawer();
+            } catch (e) {
+            }
+          }
+        } catch (e) {
+        }
+      }, 80);
+      return r;
+    };
   } catch (e) {
   }
 })();
