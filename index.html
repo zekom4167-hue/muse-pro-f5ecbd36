@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.18.0";
+  var VER = "6.19.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11683,6 +11683,35 @@ window.addEventListener("load", () => {
         }
       }, 500);
     });
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    if (window.__ui19) return;
+    window.__ui19 = 1;
+    var st = document.createElement("style");
+    st.textContent = "#input{max-height:132px!important;overflow-y:auto!important}.bub pre,#chat pre{overflow-x:auto!important;max-width:100%!important;direction:ltr;text-align:left}";
+    document.head.appendChild(st);
+    try {
+      autosize = function(t) {
+        t.style.height = "auto";
+        t.style.height = Math.max(56, Math.min(t.scrollHeight, 132)) + "px";
+        try {
+          if (t.scrollHeight > t.clientHeight) t.scrollTop = t.scrollHeight;
+        } catch (e) {
+        }
+      };
+    } catch (e) {
+    }
+    try {
+      document.addEventListener("input", function(e) {
+        var t = e.target;
+        if (t && t.id === "input" && t.scrollHeight > t.clientHeight) t.scrollTop = t.scrollHeight;
+      }, true);
+    } catch (e) {
+    }
   } catch (e) {
   }
 })();
