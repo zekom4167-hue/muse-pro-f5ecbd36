@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.21.0";
+  var VER = "6.22.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11827,6 +11827,78 @@ window.addEventListener("load", () => {
       }
       return r;
     };
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let nameFor2 = function(m) {
+      var t = String(m.text || "").replace(/^🎨\s*الصورة جاهزة[^«]*«/, "").replace(/»[\s\S]*$/, "").trim();
+      if (!t) t = String(m.text || "").slice(0, 40);
+      return "صورة: " + (t || "مولّدة").slice(0, 56);
+    }, saveGen2 = function(ix) {
+      var c = curConv();
+      var m = c && c.msgs && c.msgs[ix];
+      if (!m || !m.genimg) return false;
+      if (!window.libAdd) return false;
+      var nm = nameFor2(m);
+      window.libAdd("img", nm, m.genimg);
+      m.libSaved = 1;
+      save();
+      window.__savedImg = nm;
+      try {
+        toast("💾 الصورة اتحفظت في مكتبتي — هتلاقيها في تبويب مكتبتي");
+      } catch (e) {
+      }
+      try {
+        renderChat();
+      } catch (e) {
+      }
+      return true;
+    }, paint2 = function() {
+      document.querySelectorAll("#chat .msg.ai").forEach(function(el) {
+        var ix = el.dataset.mi;
+        if (ix === void 0) return;
+        var img = el.querySelector(".genimg");
+        if (!img) return;
+        if (el.querySelector(".gsbtn")) return;
+        var b = document.createElement("button");
+        b.className = "gsbtn";
+        b.textContent = "💾 احفظ الصورة في مكتبتي";
+        b.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            saveGen2(+ix);
+          } catch (x) {
+          }
+        };
+        var t = el.querySelector(".mtools");
+        if (t) t.appendChild(b);
+        else {
+          var bub = el.querySelector(".bub");
+          if (bub) bub.appendChild(b);
+        }
+      });
+    };
+    var nameFor = nameFor2, saveGen = saveGen2, paint = paint2;
+    if (window.__gs) return;
+    window.__gs = 1;
+    window.__saveGen = saveGen2;
+    var _rc = renderChat;
+    renderChat = function() {
+      var r = _rc.apply(this, arguments);
+      try {
+        paint2();
+      } catch (e) {
+      }
+      return r;
+    };
+    try {
+      paint2();
+    } catch (e) {
+    }
   } catch (e) {
   }
 })();
