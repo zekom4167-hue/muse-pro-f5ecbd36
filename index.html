@@ -3794,7 +3794,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast && m.vers && m.vers.length ? '<button data-ix="' + ix + '" data-act="ver">🔀 الرد السابق (' + m.vers.length + ")</button>" : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="fav">').concat((S.favs || []).some((f) => f.ts === m.ts) ? "⭐ محفوظ" : "☆ احفظ", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast && m.vers && m.vers.length ? '<button data-ix="' + ix + '" data-act="ver">🔀 الرد السابق (' + m.vers.length + ")</button>" : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
@@ -3989,6 +3989,23 @@ function bindBubbles(root) {
       save();
       renderChat();
       toast("🔀 رجعتلك رد تاني (اضغط تاني للي بعده)");
+      return;
+    }
+    if (b.dataset.act === "fav") {
+      S.favs = S.favs || [];
+      const k = S.favs.findIndex((f) => f.ts === m.ts);
+      if (k >= 0) {
+        S.favs.splice(k, 1);
+        toast("اتشالت من المحفوظات");
+      } else {
+        const c0 = curConv();
+        const q = c0 && c0.msgs[+b.dataset.ix - 1];
+        S.favs.unshift({ ts: m.ts, text: String(m.text).slice(0, 6e3), q: q && q.role === "user" ? String(q.text || "").slice(0, 160) : "", at: Date.now() });
+        S.favs = S.favs.slice(0, 100);
+        toast("⭐ اتحفظت (من ☰ ← المحفوظات)");
+      }
+      save();
+      renderChat();
       return;
     }
     if (b.dataset.act === "cont") {
@@ -8364,7 +8381,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.7";
+  var VER = "5.9.8";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8985,6 +9002,59 @@ window.addEventListener("load", () => {
       openSettings = function() {
         _os.apply(this, arguments);
         sync();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      let draw2 = function() {
+        var l = S.favs || [];
+        ov.innerHTML = '<div style="max-width:560px;margin:0 auto;background:var(--card,#fff);color:var(--txt,#111);border-radius:16px;padding:12px;border:1px solid var(--line,#ccc)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>⭐ المحفوظات (' + l.length + ')</b><button id="favX" class="icobtn">✕</button></div>' + (l.length ? l.map(function(f, i) {
+          return '<div style="border:1px solid var(--line,#ddd);border-radius:12px;padding:10px;margin:8px 0"><div style="font-size:12px;opacity:.7;margin-bottom:4px">' + (f.q ? esc(f.q.slice(0, 80)) : "") + '</div><div style="white-space:pre-wrap;max-height:120px;overflow:hidden;font-size:14px">' + esc(f.text.slice(0, 300)) + (f.text.length > 300 ? "…" : "") + '</div><div style="display:flex;gap:8px;margin-top:8px"><button data-fa="copy" data-i="' + i + '">📋 نسخ</button><button data-fa="use" data-i="' + i + '">↩ حطه في الخانة</button><button data-fa="del" data-i="' + i + '">🗑 مسح</button></div></div>';
+        }).join("") : '<div style="opacity:.7;padding:20px;text-align:center">لسه مفيش ردود محفوظة. دوس «☆ احفظ» تحت أي رد.</div>') + "</div>";
+        ov.querySelector("#favX").onclick = function() {
+          ov.style.display = "none";
+        };
+        ov.querySelectorAll("[data-fa]").forEach(function(b2) {
+          b2.onclick = function() {
+            var f = (S.favs || [])[+b2.dataset.i];
+            if (!f) return;
+            if (b2.dataset.fa === "copy") {
+              copyTxt(f.text);
+              toast("اتنسخ ✓");
+            } else if (b2.dataset.fa === "use") {
+              var i = document.getElementById("input");
+              i.value = f.text;
+              ov.style.display = "none";
+              i.focus();
+              try {
+                autosize(i);
+              } catch (e) {
+              }
+            } else {
+              S.favs.splice(+b2.dataset.i, 1);
+              save();
+              draw2();
+            }
+          };
+        });
+      };
+      var draw = draw2;
+      var da = document.querySelector("#drawer .dr-act");
+      if (!da) return;
+      var fb2 = document.createElement("button");
+      fb2.id = "favBtn";
+      fb2.textContent = "⭐ المحفوظات";
+      da.appendChild(fb2);
+      var ov = document.createElement("div");
+      ov.id = "favBox";
+      ov.style.cssText = "display:none;position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);padding:14px;overflow:auto";
+      document.body.appendChild(ov);
+      fb2.onclick = function() {
+        $("drawer").classList.add("hidden");
+        draw2();
+        ov.style.display = "block";
       };
     } catch (e) {
     }
