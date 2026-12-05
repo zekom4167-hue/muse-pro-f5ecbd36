@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.12.0";
+  var VER = "6.13.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10736,20 +10736,53 @@ window.addEventListener("load", () => {
       if (cnt) cnt.textContent = L.length + " ملف · " + fmt2(L.reduce(function(a, o) {
         return a + sz2(o);
       }, 0));
-      var q = inp ? String(inp.value || "").trim().toLowerCase() : "";
+      var q = inp ? String(inp.value || "").trim() : "";
+      var qn = q ? window.arQ ? window.arQ(q) : q.toLowerCase() : "";
+      function nmatch(o) {
+        if (!o._n) {
+          try {
+            o._n = window.arNorm ? window.arNorm(String(o.name)).n : String(o.name).toLowerCase();
+          } catch (e) {
+            o._n = String(o.name).toLowerCase();
+          }
+        }
+        return o._n;
+      }
+      function tmatch(o) {
+        if (o.text === void 0) return -1;
+        if (!o._tn) {
+          try {
+            var r = window.arNorm ? window.arNorm(String(o.text)) : { n: String(o.text).toLowerCase(), map: null };
+            o._tn = r.n;
+            o._tmap = r.map;
+          } catch (e) {
+            o._tn = String(o.text).toLowerCase();
+            o._tmap = null;
+          }
+        }
+        return qn ? o._tn.indexOf(qn) : -1;
+      }
       var list = q ? L.filter(function(o) {
-        return String(o.name).toLowerCase().indexOf(q) >= 0;
+        return nmatch(o).indexOf(qn) >= 0 || tmatch(o) >= 0;
       }) : L;
       if (!L.length) {
         out.innerHTML = '<div class="libempty">لسه مفيش ملفات محفوظة.<br>أي ملف أو صورة تبعتهم في أي محادثة هيتحفظوا هنا تلقائي، وتقدر تستخدمهم تاني من غير ما ترفعهم من جديد.</div>';
         return;
       }
       if (!list.length) {
-        out.innerHTML = '<div class="libempty">مفيش ملف بالاسم ده.</div>';
+        out.innerHTML = '<div class="libempty">مفيش ملف بالاسم أو الكلام ده.</div>';
         return;
       }
       out.innerHTML = list.map(function(o) {
         var meta = o.kind === "img" ? "صورة · " + fmt2(sz2(o)) + " · " + when2(o.at) : "مستند · " + (o.words || 0) + " كلمة · " + when2(o.at);
+        if (q && o.text && nmatch(o).indexOf(qn) < 0) {
+          var _tp = tmatch(o);
+          if (_tp >= 0) {
+            var _oi = o._tmap ? o._tmap[Math.max(0, _tp - 28)] : Math.max(0, _tp - 28);
+            var _s0 = Math.max(0, _oi - 4);
+            meta = "… " + String(o.text).substr(_s0, 90).replace(/\s+/g, " ") + " …";
+          }
+        }
         var nm = String(o.name);
         return '<div class="librow"><div class="libic ' + (o.kind === "img" ? "img" : "doc") + '">' + (o.kind === "img" ? '<img src="' + o.u + '" alt="">' : "📄") + '</div><div class="libtx"><b title="' + esc(nm) + '">' + esc(nm) + "</b><small>" + meta + '</small></div><button class="libgo" data-use="' + o.id + '">استخدم</button><button class="libdel" data-del="' + o.id + '" title="مسح">🗑</button></div>';
       }).join("");
@@ -10787,7 +10820,7 @@ window.addEventListener("load", () => {
       d.querySelector("#libClose").onclick = closeLib2;
       return d;
     }, openLib2 = function() {
-      ovEl = ovl2('<div class="libh"><b>مكتبتي</b><small id="libCount"></small></div><input type="search" id="libQ" placeholder="دوّر باسم الملف…" autocomplete="off" style="width:100%;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;margin:2px 0 12px"><div id="libOut"></div><div class="libnote">🔒 الملفات محفوظة على جهازك بس، وبتتحفظ لوحدها أول ما تبعت أي ملف أو صورة. لو المساحة اتملت، أقدم الملفات بتتشال تلقائي.</div><button class="btn ghost" id="libWipe" style="margin-top:10px">🗑 امسح المكتبة كلها</button>');
+      ovEl = ovl2('<div class="libh"><b>مكتبتي</b><small id="libCount"></small></div><input type="search" id="libQ" placeholder="دوّر بالاسم أو بالكلام اللي جوه…" autocomplete="off" style="width:100%;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;margin:2px 0 12px"><div id="libOut"></div><div class="libnote">🔒 الملفات محفوظة على جهازك بس، وبتتحفظ لوحدها أول ما تبعت أي ملف أو صورة. لو المساحة اتملت، أقدم الملفات بتتشال تلقائي.</div><button class="btn ghost" id="libWipe" style="margin-top:10px">🗑 امسح المكتبة كلها</button>');
       var inp = document.getElementById("libQ");
       if (inp) inp.oninput = paint2;
       var wb = document.getElementById("libWipe");
@@ -11273,6 +11306,69 @@ window.addEventListener("load", () => {
       } catch (x) {
       }
     }, true);
+    try {
+      paint2();
+    } catch (e) {
+    }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let nameFor2 = function(c, m) {
+      var t = String(m.text || "").replace(/[#*`>_\[\]]/g, " ").replace(/\s+/g, " ").trim();
+      var head = t.slice(0, 46) || "رد";
+      var base = c && c.title && c.title !== "محادثة جديدة" ? String(c.title).slice(0, 26) + " — " : "";
+      return (base + head).slice(0, 80);
+    }, saveAns2 = function(ix) {
+      var c = curConv();
+      var m = c && c.msgs && c.msgs[ix];
+      if (!m || m.role !== "ai" || !m.text) return false;
+      if (!window.libAdd) return false;
+      var name = nameFor2(c, m);
+      window.libAdd("doc", name, m.text);
+      window.__savedName = name;
+      try {
+        toast("💾 اتحفظ في مكتبتي — دوّر عليه بالكلام اللي جواه");
+      } catch (e) {
+      }
+      return true;
+    }, paint2 = function() {
+      document.querySelectorAll("#chat .msg.ai .mtools").forEach(function(t) {
+        if (t.querySelector(".svbtn")) return;
+        var ref = t.querySelector("button[data-ix]");
+        if (!ref) return;
+        var ix = ref.dataset.ix;
+        var b = document.createElement("button");
+        b.className = "svbtn";
+        b.dataset.ix = ix;
+        b.textContent = "💾 احفظ";
+        b.title = "احفظ الرد ده في مكتبتي";
+        b.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            saveAns2(+ix);
+          } catch (x) {
+          }
+        };
+        t.appendChild(b);
+      });
+    };
+    var nameFor = nameFor2, saveAns = saveAns2, paint = paint2;
+    if (window.__sv) return;
+    window.__sv = 1;
+    window.__saveAns = saveAns2;
+    var _rc = renderChat;
+    renderChat = function() {
+      var r = _rc.apply(this, arguments);
+      try {
+        paint2();
+      } catch (e) {
+      }
+      return r;
+    };
     try {
       paint2();
     } catch (e) {
