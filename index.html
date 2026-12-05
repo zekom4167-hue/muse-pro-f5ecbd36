@@ -4158,7 +4158,7 @@ function handleFiles(files) {
   }
 }
 function renderPending() {
-  $("pending").innerHTML = pendingImgs.map((s, i) => '<div class="pimg"><img src="'.concat(s, '"><button data-i="').concat(i, '">✕</button></div>')).join("") + pendingDocs.map((d, i) => '<div class="pimg pdoc">'.concat(d.loading ? "⏳" : "📄", " ").concat(d.name.length > 18 ? d.name.slice(0, 16) + "…" : d.name, '<button data-d="').concat(i, '">✕</button></div>')).join("");
+  $("pending").innerHTML = pendingImgs.map((s, i) => '<div class="pimg"><img src="'.concat(s, '"><button data-i="').concat(i, '">✕</button></div>')).join("") + pendingDocs.map((d, i) => '<div class="pimg pdoc">'.concat(d.loading ? "⏳" : "📄", " ").concat(d.name.length > 18 ? d.name.slice(0, 16) + "…" : d.name, '<button data-d="').concat(i, '">✕</button></div>')).join("") + pendingDocs.map((d, i) => d.pages && d.pages.total > d.pages.to - d.pages.from + 1 ? '<button class="chip rng" data-r="'.concat(i, '" style="font-size:12px;padding:7px 12px;width:100%;text-align:center;justify-content:center">📄 اتقرت صفحات ').concat(d.pages.from, "-").concat(d.pages.to, " من ").concat(d.pages.total, " — دوس تغيّر الصفحات</button>") : "").join("");
   if (pendingDocs.some((d) => !d.loading) && !($("input") && $("input").value.trim())) {
     $("pending").insertAdjacentHTML("beforeend", '<div class="docact" style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:4px"><button class="chip" data-q="لخّصلي الملف ده بشكل منظم وواضح: الفكرة العامة، أهم النقاط، وأي أرقام أو قرارات مهمة.">📝 لخّص الملف</button><button class="chip" data-q="طلّعلي أهم النقاط والأرقام والتواريخ من الملف ده في قايمة قصيرة.">🔑 أهم النقاط</button><button class="chip" data-q="اسألني 5 أسئلة اختبار على محتوى الملف ده مع الإجابات في الآخر.">❓ اسألني عليه</button></div>');
     $("pending").querySelectorAll(".docact .chip").forEach((b) => b.onclick = () => {
@@ -4173,6 +4173,10 @@ function renderPending() {
   $("pending").querySelectorAll("button[data-d]").forEach((b) => b.onclick = () => {
     pendingDocs.splice(+b.dataset.d, 1);
     renderPending();
+  });
+  $("pending").querySelectorAll("button.rng").forEach((b) => b.onclick = () => {
+    var d = pendingDocs[+b.dataset.r];
+    if (d) askRange(d);
   });
 }
 window.__makePdf = async function(title, msgs) {
@@ -4598,7 +4602,8 @@ function loadScript(src) {
     document.head.appendChild(s);
   });
 }
-async function extractDoc(f) {
+let _docMeta = null;
+async function extractDoc(f, range) {
   const name = f.name, ext = (name.split(".").pop() || "").toLowerCase();
   if (/^(txt|md|csv|json|log|xml|yaml|yml|html|css|js|ts|py|java|dart|kt|swift|c|cpp|cs|php|rb|go|rs|sql|sh)$/.test(ext)) {
     return (await f.text()).slice(0, 9e4);
@@ -4612,15 +4617,22 @@ async function extractDoc(f) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("lib/pdf.worker.min.js", location.href).href;
     const buf = await f.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-    let out = "";
-    const pages = Math.min(pdf.numPages, 60);
-    for (let p = 1; p <= pages; p++) {
+    let from = 1, to = Math.min(pdf.numPages, 60);
+    if (range && range.from) {
+      from = Math.max(1, Math.min(range.from, pdf.numPages));
+      to = Math.max(from, Math.min(range.to || from + 59, pdf.numPages));
+    }
+    let out = "", readTo = from - 1;
+    for (let p = from; p <= to; p++) {
       const pg = await pdf.getPage(p);
       const tc = await pg.getTextContent();
       out += "\n--- صفحة " + p + " ---\n" + tc.items.map((i) => i.str).join(" ");
+      readTo = p;
       if (out.length > 9e4) break;
     }
-    if (pdf.numPages > pages) out += "\n(تم قراءة أول " + pages + " صفحة من " + pdf.numPages + ")";
+    _docMeta = { total: pdf.numPages, from, to: readTo };
+    if (readTo < to) out += "\n(الملف طويل: اتقرا لحد صفحة " + readTo + " من " + pdf.numPages + ")";
+    else if (to < pdf.numPages) out += "\n(اتقرت صفحات " + from + "-" + to + " من " + pdf.numPages + ")";
     if (out.replace(/--- صفحة \d+ ---|\s/g, "").length < 30) {
       const k = await pdfScanToImages(pdf, 4);
       return "[PDF ممسوح ضوئياً بدون نص: اتحوّل أول " + k + " صفحة لصور والمساعد هيقراها بالنظر. الدقة على الخط اليدوي أو الصور الضعيفة مش مضمونة.]";
@@ -4651,8 +4663,13 @@ async function handleDocFiles(files) {
     const tmp = { name: f.name, text: "", loading: true };
     pendingDocs.push(tmp);
     renderPending();
+    _docMeta = null;
     try {
       const t = await extractDoc(f);
+      if (_docMeta) {
+        tmp.pages = _docMeta;
+        tmp.file = f;
+      }
       if (t === null) {
         pendingDocs = pendingDocs.filter((d) => d !== tmp);
         toast("نوع الملف ده لسه مش مدعوم — PDF أو Word أو Excel (xlsx) أو نصوص بس (الفيديو مش متاح في النسخة المجانية)");
@@ -4668,7 +4685,7 @@ async function handleDocFiles(files) {
         }
         ;
         try {
-          toast("📎 اتقرا «" + f.name + "» — حوالي " + t.trim().split(/\s+/).length + " كلمة" + (t.length >= 9e4 ? " (الملف طويل: اتقرا أول جزء بس)" : ""));
+          toast("📎 اتقرا «" + f.name + "» — حوالي " + t.trim().split(/\s+/).length + " كلمة" + (tmp.pages && tmp.pages.total > tmp.pages.to ? " (اتقرت صفحات " + tmp.pages.from + "-" + tmp.pages.to + " من " + tmp.pages.total + " — تقدر تغيّر الصفحات من الشريط تحت)" : t.length >= 9e4 ? " (الملف طويل: اتقرا أول جزء بس)" : ""));
         } catch (e) {
         }
       }
@@ -4679,6 +4696,52 @@ async function handleDocFiles(files) {
     renderPending();
   }
 }
+function askRange(d) {
+  if (!d || !d.file) return toast("الملف ده مش متاح للتحديد — ارفعه تاني");
+  var tot = d.pages.total, def = d.pages.to + 1 + "-" + Math.min(d.pages.to + 60, tot);
+  askText("صفحات «" + d.name + "» (من 1 لـ " + tot + ")", def, function(v) {
+    if (!v) return;
+    var s = String(v).replace(/[٠-٩]/g, function(c) {
+      return String.fromCharCode(c.charCodeAt(0) - 1584);
+    }).replace(/[۰-۹]/g, function(c) {
+      return String.fromCharCode(c.charCodeAt(0) - 1728);
+    });
+    var m = s.match(/(\d+)\s*(?:-|–|—|ل|إلى|الي|to)?\s*(\d+)?/);
+    if (!m) return toast("اكتب رقم صفحة أو مدى زي 61-120");
+    var from = +m[1], to = m[2] ? +m[2] : from;
+    if (from > to) {
+      var x = from;
+      from = to;
+      to = x;
+    }
+    reExtract(d, from, to);
+  }, "مثال: 61-120");
+}
+async function reExtract(d, from, to) {
+  if (d.loading) return;
+  d.loading = true;
+  renderPending();
+  try {
+    _docMeta = null;
+    var t = await extractDoc(d.file, { from, to });
+    if (t == null || !String(t).trim()) throw new Error("empty");
+    d.text = t;
+    if (_docMeta) d.pages = _docMeta;
+    d.loading = false;
+    renderPending();
+    try {
+      libAdd("doc", d.name, t);
+    } catch (e) {
+    }
+    toast("📄 اتقرت صفحات " + (d.pages ? d.pages.from + "-" + d.pages.to : "") + " — حوالي " + String(t).trim().split(/\s+/).length + " كلمة");
+  } catch (e) {
+    d.loading = false;
+    renderPending();
+    toast("مقدرتش أقرا الصفحات دي — جرّب مدى أصغر");
+  }
+}
+window.askRange = askRange;
+window.reExtract = reExtract;
 function docCtx() {
   return pendingDocs.map((d) => "[ملف مرفق: " + d.name + "]\n" + d.text + "\n[نهاية الملف]").join("\n\n");
 }
@@ -8578,7 +8641,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.7.0";
+  var VER = "6.8.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
