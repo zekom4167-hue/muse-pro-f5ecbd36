@@ -8364,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.6";
+  var VER = "5.9.7";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8986,6 +8986,74 @@ window.addEventListener("load", () => {
         _os.apply(this, arguments);
         sync();
       };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      var inp = document.getElementById("input");
+      if (!inp) return;
+      var tm = null;
+      window.__draftConv = null;
+      inp.addEventListener("input", function() {
+        var c = curConv();
+        if (!c) return;
+        c.draft = inp.value;
+        clearTimeout(tm);
+        tm = setTimeout(function() {
+          try {
+            save();
+          } catch (e) {
+          }
+        }, 700);
+      });
+      var _rc4 = renderChat;
+      renderChat = function() {
+        var r = _rc4.apply(this, arguments);
+        try {
+          var c = curConv();
+          var id = c ? c.id : null;
+          if (id !== window.__draftConv) {
+            var prev = window.__draftConv;
+            window.__draftConv = id;
+            if (prev !== null || c && c.draft) {
+              inp.value = c && c.draft || "";
+              try {
+                autosize(inp);
+              } catch (e) {
+              }
+            }
+          }
+        } catch (e) {
+        }
+        return r;
+      };
+      var _sm = sendMsg;
+      sendMsg = async function() {
+        var c = curConv();
+        var had = inp.value.trim();
+        var r = await _sm.apply(this, arguments);
+        try {
+          if (had && !inp.value.trim()) {
+            var c2 = curConv();
+            if (c2) c2.draft = "";
+            if (c) c.draft = "";
+          }
+        } catch (e) {
+        }
+        return r;
+      };
+      var c0 = curConv();
+      if (c0) {
+        window.__draftConv = c0.id;
+        if (c0.draft) {
+          inp.value = c0.draft;
+          try {
+            autosize(inp);
+          } catch (e) {
+          }
+        }
+      }
     } catch (e) {
     }
   })();
