@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.14.0";
+  var VER = "6.15.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11489,6 +11489,118 @@ window.addEventListener("load", () => {
     try {
       chips2();
       rows2();
+    } catch (e) {
+    }
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let mine2 = function() {
+      if (!Array.isArray(S.myPrompts)) S.myPrompts = [];
+      return S.myPrompts;
+    }, fill2 = function(t) {
+      var i = document.getElementById("input");
+      if (!i) return;
+      i.value = t;
+      try {
+        autosize(i);
+      } catch (e) {
+      }
+      try {
+        document.getElementById("prompts").classList.add("hidden");
+      } catch (e) {
+      }
+      try {
+        i.focus();
+      } catch (e) {
+      }
+    }, paint2 = function() {
+      var host = document.getElementById("promptList");
+      if (!host) return;
+      var old = document.getElementById("myPBox");
+      if (old) old.remove();
+      var L = mine2();
+      var box = document.createElement("div");
+      box.id = "myPBox";
+      box.style.cssText = "margin-bottom:14px";
+      box.innerHTML = '<b style="color:var(--acc2);font-size:13.5px">⭐ قوالبي</b><button class="fsbtn" id="myPSave" style="margin:8px 0 6px;display:block;width:100%">➕ احفظ اللي في خانة الرسالة كقالب</button><div id="myPList">' + (L.length ? L.map(function(t, i) {
+        return '<div class="conv" style="font-size:13px;padding:9px 10px;display:flex;gap:8px;align-items:center"><span data-mp="' + i + '" style="flex:1;cursor:pointer">' + esc(t) + '</span><button class="mydel" data-d="' + i + '" title="امسح القالب" style="background:none;border:0;color:var(--mut);font-size:15px;cursor:pointer">🗑</button></div>';
+      }).join("") : '<div style="font-size:12.5px;color:var(--mut);padding:6px 2px">لسه مفيش قوالب. اكتب طلبك في الخانة واضغط حفظ.</div>') + "</div>";
+      host.insertBefore(box, host.firstChild);
+      var sv = document.getElementById("myPSave");
+      if (sv) sv.onclick = function(e) {
+        e.stopPropagation();
+        var inp = document.getElementById("input");
+        var t = String(inp && inp.value || "").trim();
+        if (t.length < 8) {
+          try {
+            toast("اكتب الطلب في خانة الرسالة الأول (8 حروف على الأقل)");
+          } catch (x) {
+          }
+          return;
+        }
+        if (t.length > 400) {
+          try {
+            toast("القالب طويل — خليه أقل من 400 حرف");
+          } catch (x) {
+          }
+          return;
+        }
+        var L2 = mine2();
+        if (L2.indexOf(t) >= 0) {
+          try {
+            toast("القالب ده محفوظ عندك بالفعل");
+          } catch (x) {
+          }
+          return;
+        }
+        L2.unshift(t);
+        S.myPrompts = L2.slice(0, 30);
+        save();
+        paint2();
+        try {
+          toast("⭐ اتحفظ في قوالبي");
+        } catch (x) {
+        }
+      };
+      box.querySelectorAll("[data-mp]").forEach(function(el) {
+        el.onclick = function() {
+          fill2(mine2()[+el.dataset.mp] || "");
+        };
+      });
+      box.querySelectorAll(".mydel").forEach(function(b) {
+        b.onclick = function(e) {
+          e.stopPropagation();
+          var i = +b.dataset.d;
+          var L3 = mine2().slice();
+          L3.splice(i, 1);
+          S.myPrompts = L3;
+          save();
+          paint2();
+          try {
+            toast("اتمسح القالب");
+          } catch (x) {
+          }
+        };
+      });
+    };
+    var mine = mine2, fill = fill2, paint = paint2;
+    if (window.__mp) return;
+    window.__mp = 1;
+    window.__paintMyPrompts = paint2;
+    var _rp = renderPrompts;
+    renderPrompts = function() {
+      var r = _rp.apply(this, arguments);
+      try {
+        paint2();
+      } catch (e) {
+      }
+      return r;
+    };
+    try {
+      if (document.getElementById("promptList")) paint2();
     } catch (e) {
     }
   } catch (e) {
