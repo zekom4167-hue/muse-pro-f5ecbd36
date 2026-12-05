@@ -8364,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.2";
+  var VER = "5.9.3";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8983,6 +8983,76 @@ window.addEventListener("load", () => {
         _os.apply(this, arguments);
         sync();
       };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      let all2 = function() {
+        return DEF.map(function(d) {
+          return { k: d[0], t: d[1] };
+        }).concat((S.slash || []).map(function(x) {
+          return { k: x.k, t: x.t, u: 1 };
+        }));
+      }, hide2 = function() {
+        box2.style.display = "none";
+      }, show2 = function() {
+        var v = inp.value;
+        if (v.charAt(0) !== "/" || v.indexOf("\n") >= 0) {
+          hide2();
+          return;
+        }
+        var q2 = v.slice(1).trim();
+        var l = all2().filter(function(x) {
+          return !q2 || x.k.indexOf(q2) >= 0;
+        });
+        box2.innerHTML = l.map(function(x, i) {
+          return '<div class="sl" data-i="' + i + '" style="padding:9px 12px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px"><b>/' + esc(x.k) + '</b><span style="opacity:.7;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%">' + esc(x.t.trim().slice(0, 40)) + "</span></div>";
+        }).join("") + '<div class="sl" data-add="1" style="padding:9px 12px;border-radius:10px;cursor:pointer;opacity:.85">➕ أضف أمر خاص بيك</div>';
+        box2.style.display = "block";
+        box2.querySelectorAll(".sl").forEach(function(el) {
+          el.onclick = function() {
+            if (el.dataset.add) {
+              hide2();
+              askText("اسم الأمر (كلمة واحدة)", "", function(k) {
+                if (!k) return;
+                k = k.replace(/[\s\/]+/g, "").slice(0, 20);
+                askText("نص الأمر (هيتحط في خانة الكتابة)", "", function(t) {
+                  if (!t) return;
+                  S.slash = (S.slash || []).filter(function(x) {
+                    return x.k !== k;
+                  }).concat([{ k, t: t.slice(0, 300) + "\n\n" }]).slice(-30);
+                  save();
+                  toast("اتحفظ الأمر /" + k);
+                  inp.value = "/" + k;
+                  show2();
+                });
+              });
+              return;
+            }
+            var it = l[+el.dataset.i];
+            inp.value = it.t;
+            hide2();
+            inp.focus();
+            try {
+              autosize(inp);
+            } catch (e) {
+            }
+          };
+        });
+      };
+      var all = all2, hide = hide2, show = show2;
+      var DEF = [["تلخيص", "لخّص النص التالي في 5 نقاط واضحة بالعامية المصرية:\n\n"], ["ترجم", "ترجم النص التالي للإنجليزية بأسلوب طبيعي، ولو هو إنجليزي ترجمه للعربي:\n\n"], ["بسّط", "اشرح الموضوع التالي ببساطة كأني مبتدئ، مع مثال واحد:\n\n"], ["صحح", "صحّح الأخطاء الإملائية والنحوية في النص التالي من غير ما تغيّر المعنى، واعرض التعديلات:\n\n"], ["إيميل", "اكتب إيميل رسمي مهذب وقصير عن:\n\n"], ["خطة", "اعمل لي خطة خطوة بخطوة مع وقت تقريبي لكل خطوة لـ:\n\n"], ["كود", "اكتب كود نضيف مع شرح قصير وطريقة التشغيل لـ:\n\n"], ["قارن", "اعمل جدول مقارنة بين الخيارين التاليين مع التوصية:\n\n"]];
+      var inp = document.getElementById("input");
+      if (!inp) return;
+      var box2 = document.createElement("div");
+      box2.id = "slashBox";
+      box2.style.cssText = "display:none;position:fixed;left:10px;right:10px;bottom:150px;max-height:38vh;overflow:auto;z-index:60;background:var(--card,#fff);color:var(--txt,#111);border:1px solid var(--line,#ccc);border-radius:14px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+      document.body.appendChild(box2);
+      inp.addEventListener("input", show2);
+      document.addEventListener("click", function(e) {
+        if (e.target !== inp && !box2.contains(e.target)) hide2();
+      });
     } catch (e) {
     }
   })();
