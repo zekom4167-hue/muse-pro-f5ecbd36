@@ -4753,7 +4753,7 @@ async function callGemini(msgs, onTok, opts) {
     }
   };
   const body = {
-    systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (S.hq !== false && !fast && !(opts && opts.sys) ? HQP : "") + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") }] },
+    systemInstruction: { parts: [{ text: (opts && opts.sys || modeOf(curConv().mode).sys) + ownerCtx() + memCtx() + (S.hq !== false && !fast && !(opts && opts.sys) ? HQP : "") + (fast ? " [مكالمة صوتية: رد بجملتين أو تلاتة قصيرين بالعامية المصرية، من غير قوايم أو رموز.]" : "") + (!fast && !(opts && opts.sys) && S.lenMode === "short" ? " [الطول: خلي الرد مختصر جداً — أهم النقط بس، من غير مقدمة ولا تكرار، وأقصى 5 أسطر إلا لو المستخدم طلب تفاصيل.]" : !fast && !(opts && opts.sys) && S.lenMode === "long" ? " [الطول: رد مفصّل ومنظّم — شرح كامل بخطوات وأمثلة وأي تفاصيل مفيدة، من غير حشو.]" : "") }] },
     contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [...window.__aud && window.__aud[m.ts] ? [{ inlineData: { mimeType: "audio/wav", data: window.__aud[m.ts] } }] : [], ...(m.imgs || []).map((d) => ({ inlineData: { mimeType: "image/jpeg", data: d.split(",")[1] } })), { text: window.__aud && window.__aud[m.ts] ? "دي ملاحظة صوتية مني. اكتب الأول التفريغ الحرفي للي اتقال تحت عنوان «📝 التفريغ:» وبعدين رد عليها بالتفصيل." : m.text || " " }] })),
     generationConfig: { temperature: S.hq !== false && !fast && !(opts && opts.sys) ? { code: 0.2, analyze: 0.3, sec: 0.3, pc: 0.3, learn: 0.4, trans: 0.3, biz: 0.4, write: 0.6, task: 0.4 }[(curConv() || {}).mode] || 0.4 : 0.7, maxOutputTokens: fast ? 400 : 4096 }
   };
@@ -8457,7 +8457,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.0.0";
+  var VER = "6.0.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -9481,6 +9481,56 @@ window.addEventListener("load", () => {
           sync();
         };
       }
+      (function() {
+        try {
+          let paint2 = function() {
+            var m = S.lenMode || "normal";
+            d2.querySelectorAll(".lenb").forEach(function(b2) {
+              var on = b2.dataset.l === m;
+              b2.style.background = on ? "var(--acc)" : "var(--card)";
+              b2.style.color = on ? "#fff" : "inherit";
+              b2.style.borderColor = on ? "transparent" : "var(--line)";
+            });
+            chip2.textContent = m === "short" ? "✂️" : m === "long" ? "📚" : "";
+            chip2.title = "طول الرد: " + (m === "short" ? "مختصر" : m === "long" ? "مفصّل" : "عادي");
+          };
+          var paint = paint2;
+          var host = document.getElementById("paceTgl");
+          if (!host) return;
+          var row0 = host.closest(".switch");
+          if (!row0) return;
+          var d2 = document.createElement("div");
+          d2.className = "switch";
+          d2.innerHTML = '<span>📏 طول الرد الافتراضي: بيتحكم في طول كل إجابة جديدة (مش بيأثر على الرسايل القديمة)</span><div style="display:flex;gap:6px"><button class="lenb" data-l="short" style="font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card)">✂️ مختصر</button><button class="lenb" data-l="normal" style="font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card)">⚖️ عادي</button><button class="lenb" data-l="long" style="font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card)">📚 مفصّل</button></div>';
+          row0.parentNode.insertBefore(d2, row0.nextSibling);
+          var chip2 = document.createElement("span");
+          chip2.id = "lenChip";
+          chip2.style.cssText = "font-size:11px;cursor:pointer;margin:0 4px;opacity:.9";
+          var mt2 = document.getElementById("rpmChip");
+          if (mt2 && mt2.parentNode) mt2.parentNode.insertBefore(chip2, mt2.nextSibling);
+          d2.querySelectorAll(".lenb").forEach(function(b2) {
+            b2.onclick = function() {
+              S.lenMode = b2.dataset.l;
+              save();
+              paint2();
+              toast(b2.dataset.l === "short" ? "✂️ الردود بقت مختصرة" : b2.dataset.l === "long" ? "📚 الردود بقت مفصّلة" : "⚖️ طول الرد عادي");
+            };
+          });
+          chip2.onclick = function() {
+            S.lenMode = S.lenMode === "short" ? "long" : "short";
+            save();
+            paint2();
+            toast(S.lenMode === "short" ? "✂️ مختصر" : "📚 مفصّل");
+          };
+          paint2();
+          var _os3 = openSettings;
+          openSettings = function() {
+            _os3.apply(this, arguments);
+            paint2();
+          };
+        } catch (e) {
+        }
+      })();
       (function() {
         try {
           var host = document.getElementById("paceTgl");
