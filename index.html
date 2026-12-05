@@ -3776,6 +3776,64 @@ function renderChat() {
   const c = curConv();
   const el = $("chat");
   if (!c || !c.msgs.length) {
+    if ((S.homeStyle || "clean") !== "classic") {
+      el.innerHTML = '<div class="welcome clean">\n      <div class="cwrap">\n        <button class="crow" data-h="voice"><span class="ic">🎧</span><span class="tx">ابدأ دردشة صوتية</span></button>\n        <button class="crow" data-h="image"><span class="ic">🖼</span><span class="tx">إنشاء صورة أو ملصق</span></button>\n        <button class="crow" data-h="write"><span class="ic">✏️</span><span class="tx">الكتابة أو التحرير</span></button>\n      </div>\n      <div class="ctools">\n        <button class="chip" data-tool="sum">📝 لخّص نص أو ملف</button>\n        <button class="chip" data-tool="rw">✏️ أعد صياغة</button>\n        <button class="chip" data-tool="tr">🌍 ترجمة</button>\n        <button class="chip" data-tool="img">📷 حلّل صورة</button>\n        <button class="chip" id="allToolsHome">✨ كل الأدوات</button>\n      </div>\n    </div>';
+      try {
+        $("modes").classList.add("hidden");
+        $("subchips").classList.add("hidden");
+      } catch (e) {
+      }
+      el.querySelectorAll(".crow").forEach(function(b) {
+        b.onclick = function() {
+          var h = b.dataset.h;
+          if (h === "voice") {
+            try {
+              startCall();
+            } catch (e) {
+            }
+            return;
+          }
+          if (h === "image") {
+            var i = $("input");
+            i.value = "ارسم ";
+            i.focus();
+            try {
+              autosize(i);
+            } catch (e) {
+            }
+            ;
+            toast("اكتب وصف الصورة بعد «ارسم» — أو دوس 📷 لتحليل صورة");
+            return;
+          }
+          if (h === "write") {
+            curMode = "write";
+            try {
+              var cc = curConv();
+              if (cc && !cc.msgs.length) cc.mode = "write";
+            } catch (e) {
+            }
+            ;
+            renderModes();
+            $("input").focus();
+            toast("✍️ وضع الكتابة — اكتب اللي عايز يتكتب أو يتعدّل");
+            return;
+          }
+        };
+      });
+      el.querySelectorAll(".ctools [data-tool]").forEach(function(q) {
+        q.onclick = function() {
+          homeTool(q.dataset.tool);
+        };
+      });
+      var at = el.querySelector("#allToolsHome");
+      if (at) at.onclick = function() {
+        try {
+          openTools();
+        } catch (e) {
+        }
+      };
+      return;
+    }
     el.innerHTML = '<div class="welcome">\n    <svg class="spark" viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path fill="url(#g1)" d="M50 2 L58 42 L98 50 L58 58 L50 98 L42 58 L2 50 L42 42 Z"/></svg>\n    <svg class="mascotsvg" style="width:96px;height:96px;filter:drop-shadow(0 0 20px #8b5cf677)" viewBox="0 0 200 200"><defs><radialGradient id="mg1c" cx="45%" cy="35%"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c3aed"/></radialGradient><radialGradient id="mg2c" cx="50%" cy="50%"><stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#22d3ee"/></radialGradient></defs><circle cx="52" cy="58" r="26" fill="url(#mg1c)"/><circle cx="52" cy="58" r="13" fill="#4c1d95"/><circle cx="148" cy="58" r="26" fill="url(#mg1c)"/><circle cx="148" cy="58" r="13" fill="#4c1d95"/><rect x="96" y="8" width="8" height="26" rx="4" fill="#8b5cf6"/><path d="M100 4l3.5 7.5L111 15l-7.5 3.5L100 26l-3.5-7.5L89 15l7.5-3.5z" fill="#facc15"/><circle cx="100" cy="110" r="66" fill="url(#mg1c)"/><ellipse cx="100" cy="136" rx="30" ry="22" fill="#c4b5fd"/><circle cx="76" cy="100" r="12" fill="url(#mg2c)"/><circle cx="124" cy="100" r="12" fill="url(#mg2c)"/><circle cx="79" cy="97" r="4.5" fill="#fff"/><circle cx="127" cy="97" r="4.5" fill="#fff"/><ellipse cx="100" cy="128" rx="9" ry="6.5" fill="#312e81"/><path d="M88 143q12 9 24 0" stroke="#312e81" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M100 158l4 8.5 9 1.5-6.5 6.5 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6.5 9-1.5z" fill="#facc15" opacity=".95"/></svg><h1>'.concat((() => {
       const t = (/* @__PURE__ */ new Date()).getHours();
       return t < 5 ? "سهران يا بطل 🌙" : t < 12 ? "صباح الخير ☀️" : t < 18 ? "مساء النور 🌤" : "مساء الخير 🌙";
@@ -3786,6 +3844,10 @@ function renderChat() {
     });
     el.querySelectorAll(".qcard[data-tool]").forEach((q) => q.onclick = () => homeTool(q.dataset.tool));
     return;
+  }
+  try {
+    $("modes").classList.remove("hidden");
+  } catch (e) {
   }
   const _off = window._showAll === c.id ? 0 : Math.max(0, c.msgs.length - 60);
   el.innerHTML = (_off ? '<button class="chip" id="olderBtn" style="align-self:center;margin:6px auto;flex:none">⬆ عرض ' + _off + " رسالة أقدم</button>" : "") + c.msgs.slice(_off).map((m, ix0) => {
@@ -5037,6 +5099,56 @@ async function callGemini(msgs, onTok, opts) {
         const rd = res.body.getReader();
         const dec = new TextDecoder();
         let buf = "", full = "", _ar = 0;
+        const _cont = async function(cur, mm, kk, emit) {
+          let add = "", fin = null, stalled = false;
+          try {
+            const cb = JSON.parse(JSON.stringify(body));
+            cb.contents = (cb.contents || []).concat([{ role: "model", parts: [{ text: cur.slice(-6e3) }] }, { role: "user", parts: [{ text: "كمّل من آخر كلمة وقفت عندها من غير ما تعيد اللي فات ولا تكتب أي مقدمة" }] }]);
+            const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + mm + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(kk), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cb), signal: aborter && aborter.signal || void 0 });
+            if (!r2.ok || !r2.body) return { add: "", fin: null, stalled: false, ok: false };
+            const rd2 = r2.body.getReader(), dc2 = new TextDecoder();
+            let b2 = "";
+            for (; ; ) {
+              let _s2 = null;
+              const _q = await Promise.race([rd2.read(), new Promise((rs) => {
+                _s2 = setTimeout(() => rs({ stall: true }), window.__STALL || 3e4);
+              })]);
+              clearTimeout(_s2);
+              if (_q.stall) {
+                try {
+                  rd2.cancel();
+                } catch (x) {
+                }
+                stalled = true;
+                break;
+              }
+              if (_q.done) break;
+              b2 += dc2.decode(_q.value, { stream: true });
+              let ix2;
+              while ((ix2 = b2.indexOf("\n")) >= 0) {
+                const ln2 = b2.slice(0, ix2).trim();
+                b2 = b2.slice(ix2 + 1);
+                if (!ln2.startsWith("data:")) continue;
+                const d2 = ln2.slice(5).trim();
+                if (d2 === "[DONE]") continue;
+                try {
+                  const j2 = JSON.parse(d2);
+                  const c2 = j2.candidates && j2.candidates[0];
+                  const t2 = (c2 && c2.content && c2.content.parts || []).map(partTxt).join("");
+                  if (c2 && c2.finishReason) fin = c2.finishReason;
+                  if (t2) {
+                    add += t2;
+                    emit(add);
+                  }
+                } catch (x) {
+                }
+              }
+            }
+            return { add, fin, stalled, ok: true };
+          } catch (x) {
+            return { add, fin, stalled, ok: false };
+          }
+        };
         for (; ; ) {
           let _stall = null;
           const _rr = await Promise.race([rd.read(), new Promise((rs) => {
@@ -5055,60 +5167,19 @@ async function callGemini(msgs, onTok, opts) {
                 st("🔄 الرد اتقطع… بيكمّل تلقائي");
               } catch (x) {
               }
-              let _still = false;
-              try {
-                const cb = JSON.parse(JSON.stringify(body));
-                cb.contents = (cb.contents || []).concat([{ role: "model", parts: [{ text: full.slice(-6e3) }] }, { role: "user", parts: [{ text: "كمّل من آخر كلمة وقفت عندها من غير ما تعيد اللي فات ولا تكتب أي مقدمة" }] }]);
-                const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cb), signal: aborter && aborter.signal || void 0 });
-                if (r2.ok && r2.body) {
-                  const rd2 = r2.body.getReader(), dc2 = new TextDecoder();
-                  let b2 = "";
-                  for (; ; ) {
-                    let _s2 = null;
-                    const _r2 = await Promise.race([rd2.read(), new Promise((rs) => {
-                      _s2 = setTimeout(() => rs({ stall: true }), window.__STALL || 3e4);
-                    })]);
-                    clearTimeout(_s2);
-                    if (_r2.stall) {
-                      try {
-                        rd2.cancel();
-                      } catch (x) {
-                      }
-                      _still = true;
-                      break;
-                    }
-                    if (_r2.done) break;
-                    b2 += dc2.decode(_r2.value, { stream: true });
-                    let ix2;
-                    while ((ix2 = b2.indexOf("\n")) >= 0) {
-                      const ln2 = b2.slice(0, ix2).trim();
-                      b2 = b2.slice(ix2 + 1);
-                      if (!ln2.startsWith("data:")) continue;
-                      const d2 = ln2.slice(5).trim();
-                      if (d2 === "[DONE]") continue;
-                      try {
-                        const j2 = JSON.parse(d2);
-                        const c2 = j2.candidates && j2.candidates[0];
-                        const t2 = (c2 && c2.content && c2.content.parts || []).map(partTxt).join("");
-                        if (c2 && c2.finishReason) window.__fin = c2.finishReason;
-                        if (t2) {
-                          full += t2;
-                          onTok(full);
-                        }
-                      } catch (x) {
-                      }
-                    }
-                  }
-                }
-              } catch (x) {
-              }
-              if (!_still) {
-                window.__fin = null;
+              const _r = await _cont(full, m, k, function(add) {
+                onTok(full + add);
+              });
+              if (_r.ok) {
+                full += _r.add;
+                window.__fin = _r.stalled ? "STALL" : _r.fin === "MAX_TOKENS" ? "MAX_TOKENS" : null;
+              } else window.__fin = "STALL";
+              if (_r.ok && !_r.stalled) {
                 try {
                   st("✅ كمّل الرد لوحده");
                 } catch (x) {
                 }
-              } else window.__fin = "STALL";
+              }
               break;
             }
             st("جوجل وقفت في نص الرد… خدت اللي وصل");
@@ -5148,6 +5219,26 @@ async function callGemini(msgs, onTok, opts) {
                 onTok(full);
               }
             } catch (e) {
+            }
+          }
+        }
+        if (window.__fin === "MAX_TOKENS" && full && S.autoResume !== false && !body.tools && !(aborter && aborter.signal && aborter.signal.aborted)) {
+          for (let _t2 = 0; _t2 < 2 && window.__fin === "MAX_TOKENS"; _t2++) {
+            try {
+              st("➡️ الرد طويل… بيكمّل الباقي تلقائي (" + (_t2 + 1) + "/2)");
+            } catch (x) {
+            }
+            const _r3 = await _cont(full, m, k, function(add) {
+              onTok(full + add);
+            });
+            if (!_r3.ok || !_r3.add) break;
+            full += _r3.add;
+            window.__fin = _r3.stalled ? "STALL" : _r3.fin === "MAX_TOKENS" ? "MAX_TOKENS" : null;
+            if (!_r3.stalled) {
+              try {
+                st("✅ الرد كمل");
+              } catch (x) {
+              }
             }
           }
         }
@@ -8457,7 +8548,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.0.1";
+  var VER = "6.2.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -9481,6 +9572,339 @@ window.addEventListener("load", () => {
           sync();
         };
       }
+      (function() {
+        try {
+          let draw2 = function() {
+            var el = document.getElementById("connQ");
+            var q2 = (el && el.value || "").trim().toLowerCase();
+            var h = "";
+            SECS.forEach(function(sc) {
+              var items = SVC.filter(function(x) {
+                return x[4] === sc[0] && (!q2 || x[1].toLowerCase().indexOf(q2) >= 0);
+              });
+              if (!items.length) return;
+              h += '<div class="connsec">' + sc[1] + "</div>" + items.map(function(x) {
+                var on = !!(S.conns && S.conns[x[0]]);
+                return '<div class="connrow"><div class="connic" style="background:' + x[2] + '">' + x[3] + '</div><div class="connnm">' + x[1] + '<div class="connst">' + (on ? "متصل" : "غير متصل") + '</div></div><button class="connbtn" data-c="' + x[0] + '">' + (on ? "إدارة" : "اتصال") + "</button></div>";
+              }).join("");
+            });
+            var list = document.getElementById("connList");
+            list.innerHTML = h || '<div class="connst" style="padding:18px;text-align:center">مفيش خدمة بالاسم ده</div>';
+            list.querySelectorAll(".connbtn").forEach(function(b2) {
+              b2.onclick = function() {
+                var nm = (SVC.filter(function(x) {
+                  return x[0] === b2.dataset.c;
+                })[0] || [])[1] || "";
+                toast("🔗 ربط " + nm + " هيتفتح في التحديث الجاي");
+              };
+            });
+          };
+          var draw = draw2;
+          var SVC = [
+            ["slack", "Slack", "#4A154B", "💬", "work"],
+            ["hostinger", "Hostinger", "#673DE6", "🌐", "work"],
+            ["teams", "Microsoft Teams", "#6264A7", "👥", "work"],
+            ["zoom", "Zoom", "#2D8CFF", "📹", "work"],
+            ["rhythm", "Rhythm", "#FF6B6B", "🎵", "prod"],
+            ["mailopoly", "Mailopoly", "#F59E0B", "✉️", "prod"],
+            ["booking", "Booking.com", "#003580", "🏨", "travel"],
+            ["skyscanner", "Skyscanner", "#0770E3", "✈️", "travel"],
+            ["trip", "Trip.com", "#287DFA", "🧳", "travel"],
+            ["flightnet", "Flight Network", "#00A0E3", "🛫", "travel"],
+            ["tripadvisor", "Tripadvisor", "#34E0A1", "🦉", "travel"],
+            ["hevy", "Hevy", "#FF3B30", "🏋️", "health"],
+            ["coros", "COROS", "#FF6A00", "⌚", "health"],
+            ["fitnessai", "Fitness AI", "#22C55E", "🤖", "health"],
+            ["tredict", "Tredict", "#0EA5E9", "📈", "health"],
+            ["calorie", "Calorie Tracker", "#F97316", "🍎", "health"],
+            ["freddy", "freddy health", "#EC4899", "🩺", "health"],
+            ["rdc", "Remote Desktop Commander", "#64748B", "🖥", "tech"],
+            ["supabase", "Supabase", "#3ECF8E", "🗄", "tech"],
+            ["tinyfish", "TinyFish", "#14B8A6", "🐟", "tech"],
+            ["vercel", "Vercel", "#111111", "▲", "tech"],
+            ["wpvibe", "WPVibe", "#21759B", "🔧", "tech"]
+          ];
+          var SECS = [["work", "الشغل والتواصل"], ["prod", "المنتجات والإنتاجية"], ["travel", "السفر"], ["health", "الصحة واللياقة"], ["tech", "الأدوات التقنية"]];
+          var m = document.createElement("div");
+          m.className = "modal hidden";
+          m.id = "conns";
+          m.innerHTML = '<div class="scrim" data-close="conns"></div><div class="box"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">🧩 المكونات الإضافية</h3><button class="icobtn" data-close="conns">✕</button></div><div style="font-size:12px;opacity:.65;margin:-4px 0 10px">كل الخدمات دي جاهزة للربط. مفيش خدمة متصلة دلوقتي — الربط الفعلي في المرحلة الجاية.</div><input type="search" id="connQ" placeholder="🔎 ابحث عن خدمة…" style="width:100%;margin-bottom:6px"><div id="connList"></div></div>';
+          document.body.appendChild(m);
+          var st = document.createElement("style");
+          st.textContent = ".connsec{font-size:12px;opacity:.55;margin:14px 2px 8px}.connrow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}.connic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none;color:#fff}.connnm{flex:1;font-size:13.5px;line-height:1.3}.connst{font-size:11px;opacity:.6}.connbtn{font-size:11.5px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer;flex:none}";
+          document.head.appendChild(st);
+          m.querySelectorAll('[data-close="conns"]').forEach(function(e) {
+            e.onclick = function() {
+              m.classList.add("hidden");
+            };
+          });
+          window.openConns = function() {
+            try {
+              draw2();
+              document.getElementById("conns").classList.remove("hidden");
+              setTimeout(function() {
+                var q2 = document.getElementById("connQ");
+                if (q2) try {
+                  q2.focus();
+                } catch (e) {
+                }
+              }, 250);
+            } catch (e) {
+            }
+          };
+          try {
+            document.getElementById("connQ").oninput = draw2;
+          } catch (e) {
+          }
+        } catch (e) {
+        }
+      })();
+      (function() {
+        try {
+          let closeDr2 = function() {
+            try {
+              document.getElementById("drawer").classList.add("hidden");
+            } catch (e) {
+            }
+          }, $3 = function(i) {
+            return document.getElementById(i);
+          };
+          var closeDr = closeDr2, $2 = $3;
+          var st = document.createElement("style");
+          st.textContent = ".drsec{margin:2px 4px 6px}.drtitle{font-size:12px;opacity:.55;padding:10px 10px 4px;letter-spacing:.3px}.drawer .panel{overflow-y:auto}.dr-act{display:flex!important;gap:7px;overflow-x:auto;padding:8px 8px 4px;flex-wrap:nowrap}.dr-act button{flex:none;white-space:nowrap;font-size:11.5px;padding:8px 11px;border-radius:10px}.drrows{display:grid;grid-template-columns:1fr 1fr;gap:2px}.drmodes{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 6px}.drmodes .chip{font-size:11.5px;padding:7px 10px;border-radius:10px}.drrow{display:flex;align-items:center;gap:8px;width:100%;padding:9px 8px;background:none;border:0;color:inherit;font:inherit;font-size:12.5px;text-align:start;cursor:pointer;border-radius:10px}.drrow .i{font-size:16px;flex:none}.drrow .n{flex:1;line-height:1.25}.drrow:hover,.drrow:active{background:var(--card)}.drfoot{padding:10px 6px 14px;border-top:1px solid var(--line);margin-top:8px}";
+          document.head.appendChild(st);
+          var panel = document.querySelector("#drawer .panel");
+          if (!panel) return;
+          var hd = panel.querySelector(".phd");
+          if (hd) {
+            var b2 = hd.querySelector("b");
+            if (b2) b2.textContent = "MUSE PRO";
+          }
+          var ACT = {
+            img: function() {
+              var i = $3("input");
+              if (i) {
+                i.value = "ارسم ";
+                i.focus();
+                try {
+                  autosize(i);
+                } catch (e) {
+                }
+              }
+              closeDr2();
+              toast("اكتب وصف الصورة بعد «ارسم»");
+            },
+            pic: function() {
+              closeDr2();
+              try {
+                $3("imgBtn").click();
+              } catch (e) {
+              }
+            },
+            file: function() {
+              closeDr2();
+              try {
+                $3("docBtn").click();
+              } catch (e) {
+              }
+            },
+            vn: function() {
+              closeDr2();
+              try {
+                $3("vnBtn").click();
+              } catch (e) {
+              }
+            },
+            mic: function() {
+              closeDr2();
+              try {
+                $3("micBtn").click();
+              } catch (e) {
+              }
+            },
+            call: function() {
+              closeDr2();
+              try {
+                startCall();
+              } catch (e) {
+              }
+            },
+            web: function() {
+              closeDr2();
+              try {
+                $3("webBtn").click();
+              } catch (e) {
+              }
+            },
+            deep: function() {
+              closeDr2();
+              try {
+                $3("deepBtn").click();
+              } catch (e) {
+              }
+            },
+            exec: function() {
+              closeDr2();
+              try {
+                $3("execBtn").click();
+              } catch (e) {
+              }
+            },
+            tools: function() {
+              closeDr2();
+              try {
+                openTools();
+              } catch (e) {
+              }
+            },
+            conn: function() {
+              closeDr2();
+              try {
+                window.openConns();
+              } catch (e) {
+              }
+            },
+            fav: function() {
+              closeDr2();
+              try {
+                $3("favBtn").click();
+              } catch (e) {
+              }
+            },
+            prompts: function() {
+              closeDr2();
+              try {
+                $3("promptsBtn").click();
+              } catch (e) {
+              }
+            },
+            find: function() {
+              closeDr2();
+              try {
+                $3("findBtn").click();
+              } catch (e) {
+              }
+            },
+            set: function() {
+              closeDr2();
+              try {
+                openSettings();
+              } catch (e) {
+              }
+            },
+            lab: function() {
+              closeDr2();
+              try {
+                $3("labBtn").click();
+              } catch (e) {
+              }
+            },
+            newc: function() {
+              closeDr2();
+              try {
+                $3("newChatBtn").click();
+              } catch (e) {
+              }
+            }
+          };
+          var ROWS = [["img", "🖼", "إنشاء صورة"], ["pic", "📷", "تحليل صورة"], ["file", "📄", "ملف أو PDF"], ["vn", "🎙️", "ملاحظة صوتية"], ["mic", "🎤", "اتكلم"], ["call", "📞", "مكالمة صوتية"], ["web", "🌐", "بحث إنترنت"], ["deep", "🔬", "بحث معمّق"], ["exec", "🐍", "تشغيل كود"], ["tools", "✨", "أدوات سريعة"], ["conn", "🧩", "المكونات الإضافية"], ["fav", "⭐", "المحفوظات"], ["prompts", "📚", "البرومبتات"], ["find", "🔎", "بحث في المحادثة"], ["set", "⚙", "الإعدادات"], ["lab", "🔐", "معمل المالك"], ["newc", "＋", "محادثة جديدة"]];
+          var msec = document.createElement("div");
+          msec.className = "drsec";
+          msec.innerHTML = '<div class="drtitle">الأقسام</div><div class="drmodes">' + MODES.filter(function(m) {
+            return !m.owner || S.owner;
+          }).map(function(m) {
+            return '<button class="chip ' + (m.id === curMode ? "on" : "") + '" data-mode="' + m.id + '">' + m.i + " " + m.n + "</button>";
+          }).join("") + "</div>";
+          if (hd && hd.parentNode) hd.parentNode.insertBefore(msec, hd.nextSibling);
+          msec.querySelectorAll(".chip").forEach(function(b3) {
+            b3.onclick = function() {
+              curMode = b3.dataset.mode;
+              try {
+                var cc = curConv();
+                if (cc && !cc.msgs.length) cc.mode = curMode;
+              } catch (e) {
+              }
+              try {
+                renderModes();
+              } catch (e) {
+              }
+              closeDr2();
+              var mm = MODES.filter(function(m) {
+                return m.id === curMode;
+              })[0];
+              toast((mm ? mm.i + " " : "") + "الوضع: " + (mm ? mm.n : curMode));
+            };
+          });
+          var sec = document.createElement("div");
+          sec.className = "drsec";
+          sec.innerHTML = '<div class="drtitle">الأدوات</div><div class="drrows">' + ROWS.map(function(r) {
+            return '<button class="drrow" data-t="' + r[0] + '"><span class="i">' + r[1] + '</span><span class="n">' + r[2] + "</span></button>";
+          }).join("") + "</div>";
+          if (hd && hd.parentNode) hd.parentNode.insertBefore(sec, hd.nextSibling);
+          sec.querySelectorAll(".drrow").forEach(function(b3) {
+            b3.onclick = function() {
+              var f = ACT[b3.dataset.t];
+              if (f) try {
+                f();
+              } catch (e) {
+              }
+            };
+          });
+          var conv = panel.querySelector("#convList");
+          if (conv && conv.parentNode) {
+            var lab = document.createElement("div");
+            lab.className = "drtitle";
+            lab.textContent = "المحادثات الأخيرة";
+            conv.parentNode.insertBefore(lab, conv);
+          }
+        } catch (e) {
+        }
+      })();
+      (function() {
+        try {
+          let paint2 = function() {
+            var m = S.homeStyle || "clean";
+            d2.querySelectorAll(".hstb").forEach(function(b2) {
+              var on = b2.dataset.h === m;
+              b2.style.background = on ? "var(--acc)" : "var(--card)";
+              b2.style.color = on ? "#fff" : "inherit";
+              b2.style.borderColor = on ? "transparent" : "var(--line)";
+            });
+          };
+          var paint = paint2;
+          var st = document.createElement("style");
+          st.textContent = ".welcome.clean{display:flex;flex-direction:column;min-height:100%;padding:0 2px 4px;text-align:start}.welcome.clean .cwrap{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:26px 0 10px}.welcome.clean .crow{display:flex;align-items:center;gap:18px;width:100%;padding:20px 18px;border-radius:18px;background:transparent;border:0;color:inherit;font:inherit;font-size:17px;text-align:start;cursor:pointer;transition:background .15s}.welcome.clean .crow .ic{font-size:22px;line-height:1;flex:none;opacity:.95}.welcome.clean .crow .tx{flex:1}.welcome.clean .crow:hover,.welcome.clean .crow:active{background:var(--card)}.welcome.clean .ctools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:20px 0 6px;margin-top:18px;border-top:1px solid var(--line)}.welcome.clean .ctools .chip{font-size:12.5px;padding:8px 12px;border-radius:11px}.welcome.clean .cmodes{padding:22px 0 0;margin-top:16px;border-top:1px solid var(--line)}.welcome.clean .cmlbl{font-size:12.5px;opacity:.6;margin:0 4px 12px;letter-spacing:.3px}.welcome.clean .cmrow{display:flex;flex-wrap:wrap;gap:9px}.welcome.clean .cmrow .chip{font-size:12.5px;padding:9px 13px;border-radius:11px}";
+          document.head.appendChild(st);
+          var host = document.getElementById("paceTgl");
+          if (!host) return;
+          var row0 = host.closest(".switch");
+          if (!row0) return;
+          var d2 = document.createElement("div");
+          d2.className = "switch";
+          d2.innerHTML = '<span>🏠 شكل الصفحة الرئيسية: نضيف زي ChatGPT، أو الشكل القديم بكروت الأقسام</span><div style="display:flex;gap:6px"><button class="hstb" data-h="clean" style="font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card)">نضيف</button><button class="hstb" data-h="classic" style="font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card)">القديم</button></div>';
+          row0.parentNode.insertBefore(d2, row0.nextSibling);
+          d2.querySelectorAll(".hstb").forEach(function(b2) {
+            b2.onclick = function() {
+              S.homeStyle = b2.dataset.h;
+              save();
+              paint2();
+              try {
+                renderChat();
+              } catch (e) {
+              }
+              ;
+              toast(b2.dataset.h === "clean" ? "🏠 الشكل النضيف" : "🏠 الشكل القديم");
+            };
+          });
+          paint2();
+          var _os4 = openSettings;
+          openSettings = function() {
+            _os4.apply(this, arguments);
+            paint2();
+          };
+        } catch (e) {
+        }
+      })();
       (function() {
         try {
           let paint2 = function() {
