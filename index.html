@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.17.0";
+  var VER = "6.18.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10894,7 +10894,17 @@ window.addEventListener("load", () => {
       if (v && v.trim()) S.drafts[S.cur] = v;
       else delete S.drafts[S.cur];
       prune2();
-      save();
+      saveDrafts2();
+    }, saveDrafts2 = function() {
+      try {
+        localStorage.setItem("musepro.drafts", JSON.stringify({ at: Date.now(), d: S.drafts || {} }));
+        window.__draftWrites = (window.__draftWrites || 0) + 1;
+      } catch (e) {
+        try {
+          save();
+        } catch (x) {
+        }
+      }
     }, draftSync2 = function() {
       var i = inp2();
       if (!i) return;
@@ -10907,14 +10917,40 @@ window.addEventListener("load", () => {
       } catch (e) {
       }
     };
-    var inp = inp2, prune = prune2, draftSave = draftSave2, draftSync = draftSync2;
+    var inp = inp2, prune = prune2, draftSave = draftSave2, saveDrafts = saveDrafts2, draftSync = draftSync2;
     window.__dp = (window.__dp || 0) + 1;
     if (!S.drafts || typeof S.drafts !== "object") S.drafts = {};
     window.draftSave = draftSave2;
     window.draftSync = draftSync2;
+    try {
+      var _sn0 = saveNow;
+      saveNow = function() {
+        var r = _sn0.apply(this, arguments);
+        try {
+          localStorage.setItem("musepro.drafts", JSON.stringify({ at: Date.now(), d: S.drafts || {} }));
+        } catch (e) {
+        }
+        return r;
+      };
+    } catch (e) {
+    }
     window.draftInit = function() {
       try {
         localStorage.removeItem("musepro.draft");
+      } catch (e) {
+      }
+      try {
+        var raw = localStorage.getItem("musepro.drafts");
+        if (raw) {
+          var o = JSON.parse(raw);
+          if (o && o.d && typeof o.d === "object") {
+            var keep = {};
+            Object.keys(o.d).forEach(function(k) {
+              keep[k] = o.d[k];
+            });
+            S.drafts = keep;
+          }
+        }
       } catch (e) {
       }
       var i = inp2();
