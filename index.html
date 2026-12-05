@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.11.0";
+  var VER = "6.12.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11177,6 +11177,106 @@ window.addEventListener("load", () => {
       }
       return r;
     };
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let lastMe2 = function() {
+      var els = document.querySelectorAll("#chat .msg.me"), last = null;
+      els.forEach(function(e) {
+        last = e;
+      });
+      return last;
+    }, paint2 = function() {
+      var el = lastMe2();
+      if (!el) return;
+      if (document.querySelector("#chat .edtools")) return;
+      try {
+        if (typeof busy !== "undefined" && busy) return;
+      } catch (e) {
+      }
+      var b = el.querySelector(".bub");
+      if (!b) return;
+      b.insertAdjacentHTML("beforeend", '<div class="mtools edtools"><button class="edbtn" data-mi="' + el.dataset.mi + '">✏️ عدّل رسالتي</button></div>');
+    }, editLast2 = function(ix) {
+      var c = curConv();
+      if (!c) return;
+      var m = c.msgs[ix];
+      if (!m || m.role !== "user") return;
+      var after = c.msgs.slice(ix), ai = after.filter(function(x) {
+        return x.role === "ai" && !x.err;
+      }).length;
+      function apply() {
+        var snap = JSON.parse(JSON.stringify(c.msgs));
+        c.msgs.splice(ix, after.length);
+        save();
+        renderChat();
+        renderDrawer();
+        var inp = document.getElementById("input");
+        if (inp) {
+          inp.value = m.text || "";
+          try {
+            autosize(inp);
+          } catch (e) {
+          }
+          try {
+            localStorage.removeItem("musepro.draft");
+          } catch (e) {
+          }
+          try {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          } catch (e) {
+          }
+        }
+        try {
+          showUndo("اتشالت رسالتك" + (ai ? " والرد بتاعها" : "") + " — ترجّعها؟", function() {
+            c.msgs = snap;
+            save();
+            renderChat();
+            renderDrawer();
+          });
+        } catch (e) {
+        }
+        try {
+          toast("✏️ عدّل اللي انت عايزه وبعدين ابعت تاني");
+        } catch (e) {
+        }
+        window.__editResult = { ix, removed: after.length, text: m.text };
+        return true;
+      }
+      if (after.length > 1 && !confirm("عشان تعدّل الرسالة دي، الرد اللي بعدها (" + ai + ") هيتشال. تقدر ترجّعه من «تراجع». تكمل؟")) return false;
+      return apply();
+    };
+    var lastMe = lastMe2, paint = paint2, editLast = editLast2;
+    if (window.__ed) return;
+    window.__ed = 1;
+    window.__editLast = editLast2;
+    var _rc = renderChat;
+    renderChat = function() {
+      var r = _rc.apply(this, arguments);
+      try {
+        paint2();
+      } catch (e) {
+      }
+      return r;
+    };
+    document.addEventListener("click", function(e) {
+      var b = e.target.closest && e.target.closest(".edbtn");
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        editLast2(+b.dataset.mi);
+      } catch (x) {
+      }
+    }, true);
+    try {
+      paint2();
+    } catch (e) {
+    }
   } catch (e) {
   }
 })();
