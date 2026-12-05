@@ -3794,7 +3794,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ افتح الإعدادات</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button></div>' : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
     const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
@@ -3982,6 +3982,13 @@ function bindBubbles(root) {
     }
     if (b.dataset.act === "branch") branchFrom(+b.dataset.ix);
     if (b.dataset.act === "edit") editUserMsg(+b.dataset.ix);
+    if (b.dataset.act === "cont") {
+      if (busy) return;
+      const i = $("input");
+      i.value = "كمّل من آخر كلمة وقفت عندها من غير ما تعيد اللي فات";
+      sendMsg();
+      return;
+    }
     if (b.dataset.act === "sugg") suggestFollow(+b.dataset.ix);
   });
 }
@@ -4742,6 +4749,7 @@ async function callGemini(msgs, onTok, opts) {
   if (!keys.length) throw { kind: "key" };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   aborter = new AbortController();
+  window.__fin = null;
   const sig = aborter.signal;
   let sawRpm = false, sawDay = false, sawZero = false, okRpm = false, n429 = 0;
   const WD = window.__WD || (window.__adWD ? window.__adWD() : 22e3);
@@ -5017,6 +5025,11 @@ async function callGemini(msgs, onTok, opts) {
             try {
               const j = JSON.parse(data);
               const t = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(partTxt).join("");
+              try {
+                const fr = j.candidates && j.candidates[0] && j.candidates[0].finishReason;
+                if (fr) window.__fin = fr;
+              } catch (x) {
+              }
               const gm = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
               if (gm && gm.groundingChunks) {
                 gm.groundingChunks.forEach((g) => {
@@ -5099,6 +5112,7 @@ async function regen() {
     } });
     am.text = full;
     am.prov = window.__altProv || void 0;
+    am.trunc = window.__fin === "MAX_TOKENS";
     bumpUsage();
     try {
       delete window.__aud[um.ts];
@@ -6002,6 +6016,7 @@ async function sendMsg() {
     } });
     am.text = full;
     am.prov = window.__altProv || void 0;
+    am.trunc = window.__fin === "MAX_TOKENS";
     bumpUsage();
     try {
       delete window.__aud[um2.ts];
@@ -8338,7 +8353,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.8.4";
+  var VER = "5.9.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8864,7 +8879,7 @@ window.addEventListener("load", () => {
       window.__altProv = null;
       return _cg.call(this, msgs, onTok, opts).then(function(r) {
         try {
-          if (k && typeof r === "string" && r.length > 20 && !window.__altProv) {
+          if (k && typeof r === "string" && r.length > 20 && !window.__altProv && window.__fin !== "MAX_TOKENS") {
             var db2 = load(), ks = Object.keys(db2).sort(function(a2, b2) {
               return db2[a2].at - db2[b2].at;
             });
