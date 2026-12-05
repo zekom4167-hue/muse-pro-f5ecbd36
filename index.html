@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.10.1";
+  var VER = "6.11.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11064,6 +11064,119 @@ window.addEventListener("load", () => {
     window.addEventListener("load", function() {
       setTimeout(wire2, 60);
     });
+  } catch (e) {
+  }
+})();
+</script>
+<script>(function() {
+  try {
+    let bytes2 = function(o) {
+      try {
+        return new Blob([JSON.stringify(o)]).size;
+      } catch (e) {
+        try {
+          return JSON.stringify(o).length * 2;
+        } catch (x) {
+          return 0;
+        }
+      }
+    }, mb2 = function(b) {
+      return b / 1048576 >= 1 ? (b / 1048576).toFixed(2) + " ميجا" : Math.max(1, Math.round(b / 1024)) + " كيلو";
+    }, imgStats2 = function() {
+      var n = 0, sz = 0;
+      (S.convs || []).forEach(function(c) {
+        (c.msgs || []).forEach(function(m) {
+          if (m.imgs && m.imgs.length) {
+            n += m.imgs.length;
+            sz += bytes2(m.imgs);
+          }
+        });
+      });
+      return { n, sz };
+    }, warn2 = function() {
+      if (window.__storWarned) return;
+      window.__storWarned = 1;
+      window.__storFull = 1;
+      try {
+        toast("⚠️ مساحة التخزين على الجهاز اتملّت — الرسايل الجديدة مش بتتحفظ. اعمل نسخة احتياطية من درج المحادثات، وبعدين امسح الصور القديمة من الإعدادات.");
+      } catch (e) {
+      }
+      try {
+        renderStor2();
+      } catch (e) {
+      }
+    }, stats2 = function() {
+      var ic = imgStats2();
+      return { data: bytes2(S), imgs: ic.n, imgBytes: ic.sz, cap: 5 * 1048576 };
+    }, renderStor2 = function() {
+      var box = document.getElementById("storBox");
+      if (!box) return;
+      var s = stats2(), pct = Math.min(100, Math.round(s.data / s.cap * 100)), col = pct >= 85 ? "var(--bad)" : pct >= 65 ? "#f5b94a" : "var(--acc)";
+      document.getElementById("storTxt").innerHTML = '<div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:' + pct + "%;background:" + col + '"></i></div>المستخدم: <b>' + mb2(s.data) + "</b> من حوالي 5 ميجا (" + pct + "%) · صور محفوظة: <b>" + s.imgs + "</b>" + (s.imgs ? " (" + mb2(s.imgBytes) + ")" : "") + (window.__storFull ? '<br><b style="color:var(--bad)">⚠️ المساحة مليانة — الرسايل الجديدة مش بتتحفظ</b>' : "");
+      return s;
+    }, cleanImgs2 = function() {
+      var ic = imgStats2();
+      if (!ic.n) {
+        toast("مفيش صور محفوظة تمسحها");
+        return false;
+      }
+      if (!confirm("هيتم مسح " + ic.n + " صورة (" + mb2(ic.sz) + ") من المحادثات القديمة. الكلام بيفضل زي ما هو، والمحادثة الحالية مش هتتأثر. تكمل؟")) return false;
+      var before = bytes2(S), keep = S.cur, n = 0;
+      (S.convs || []).forEach(function(c) {
+        if (c.id === keep) return;
+        (c.msgs || []).forEach(function(m) {
+          if (m.imgs && m.imgs.length) {
+            n += m.imgs.length;
+            delete m.imgs;
+          }
+        });
+      });
+      saveNow();
+      var after = bytes2(S);
+      window.__cleanResult = { n, freed: before - after };
+      try {
+        renderStor2();
+      } catch (e) {
+      }
+      toast("🧹 اتمسح " + n + " صورة · اتوفّر " + mb2(Math.max(0, before - after)));
+      return true;
+    }, wire2 = function() {
+      var row = document.querySelector("#settings .rowb");
+      if (!row || document.getElementById("storBox")) return;
+      row.insertAdjacentHTML("beforebegin", '<div class="fld" id="storBox"><label>💾 مساحة التخزين على الجهاز</label><div id="storTxt" style="font-size:12.5px;line-height:1.7"></div><button class="fsbtn" id="storClean" style="margin:6px 0 0">🧹 امسح الصور القديمة</button></div>');
+      document.getElementById("storClean").onclick = function() {
+        cleanImgs2();
+      };
+    };
+    var bytes = bytes2, mb = mb2, imgStats = imgStats2, warn = warn2, stats = stats2, renderStor = renderStor2, cleanImgs = cleanImgs2, wire = wire2;
+    if (window.__storGuard) return;
+    window.__storGuard = 1;
+    saveNow = function() {
+      if (_svT) {
+        clearTimeout(_svT);
+        _svT = 0;
+      }
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(S));
+        window.__storFull = 0;
+      } catch (e) {
+        warn2();
+      }
+    };
+    window.saveNow = saveNow;
+    window.__storStats = stats2;
+    window.__renderStor = renderStor2;
+    window.__cleanImgs = cleanImgs2;
+    var _os = openSettings;
+    openSettings = function() {
+      var r = _os.apply(this, arguments);
+      try {
+        wire2();
+        renderStor2();
+      } catch (e) {
+      }
+      return r;
+    };
   } catch (e) {
   }
 })();
