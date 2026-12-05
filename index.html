@@ -8364,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.3";
+  var VER = "5.9.4";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8982,6 +8982,51 @@ window.addEventListener("load", () => {
       openSettings = function() {
         _os.apply(this, arguments);
         sync();
+      };
+    } catch (e) {
+    }
+  })();
+  (function() {
+    try {
+      window.__ctxEst = function() {
+        var c = curConv();
+        if (!c || !c.msgs) return 0;
+        var h = c.msgs.slice(S.hq !== false ? -20 : S.speed ? -8 : -12);
+        var n = 0;
+        h.forEach(function(m) {
+          n += String(m.text || "").length;
+        });
+        return Math.round(n / 3);
+      };
+      var chip = document.createElement("span");
+      chip.id = "ctxChip";
+      chip.style.cssText = "font-size:11px;opacity:.75;margin:0 4px";
+      var mt = document.getElementById("modelTxt");
+      if (mt && mt.parentNode) mt.parentNode.insertBefore(chip, mt);
+      var upd = function() {
+        var t = window.__ctxEst();
+        if (t < 500) {
+          chip.textContent = "";
+          return;
+        }
+        chip.textContent = "📏~" + (t >= 1e3 ? (t / 1e3).toFixed(1) + "k" : t);
+        chip.title = "تقدير تقريبي لحجم المحادثة اللي بتتبعت لجوجل (توكن)";
+        chip.style.color = t > 12e3 ? "#d97706" : "";
+        chip.style.opacity = t > 12e3 ? 1 : 0.75;
+        if (t > 12e3 && !window.__ctxWarned) {
+          window.__ctxWarned = 1;
+          toast("📏 المحادثة بقت طويلة (~" + Math.round(t / 1e3) + "k توكن): بتستهلك حصة أكتر وأبطأ. الأفضل تبدأ محادثة جديدة (+).");
+        }
+      };
+      setInterval(upd, 2e3);
+      var _rc3 = renderChat;
+      renderChat = function() {
+        var r = _rc3.apply(this, arguments);
+        try {
+          upd();
+        } catch (e) {
+        }
+        return r;
       };
     } catch (e) {
     }
