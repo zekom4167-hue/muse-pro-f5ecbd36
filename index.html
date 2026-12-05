@@ -8364,7 +8364,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.5";
+  var VER = "5.9.6";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -8782,7 +8782,10 @@ window.addEventListener("load", () => {
         if (!busy && window.__sendQ && window.__sendQ.length) {
           var i = document.getElementById("input");
           if (i && !i.value.trim()) {
-            i.value = window.__sendQ.shift();
+            var qq = window.__sendQ.splice(0);
+            i.value = qq.length > 1 ? "عندي " + qq.length + " أسئلة، جاوب عليهم بالترتيب:\n" + qq.map(function(t, n) {
+              return n + 1 + ") " + t;
+            }).join("\n") : qq[0];
             sendMsg();
           }
         }
