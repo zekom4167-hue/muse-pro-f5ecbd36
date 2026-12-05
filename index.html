@@ -5036,7 +5036,7 @@ async function callGemini(msgs, onTok, opts) {
         }
         const rd = res.body.getReader();
         const dec = new TextDecoder();
-        let buf = "", full = "";
+        let buf = "", full = "", _ar = 0;
         for (; ; ) {
           let _stall = null;
           const _rr = await Promise.race([rd.read(), new Promise((rs) => {
@@ -5049,6 +5049,68 @@ async function callGemini(msgs, onTok, opts) {
             } catch (x) {
             }
             window.__fin = "STALL";
+            if (_ar < 1 && S.autoResume !== false && full.length > 10 && !body.tools && !(aborter && aborter.signal && aborter.signal.aborted)) {
+              _ar++;
+              try {
+                st("🔄 الرد اتقطع… بيكمّل تلقائي");
+              } catch (x) {
+              }
+              let _still = false;
+              try {
+                const cb = JSON.parse(JSON.stringify(body));
+                cb.contents = (cb.contents || []).concat([{ role: "model", parts: [{ text: full.slice(-6e3) }] }, { role: "user", parts: [{ text: "كمّل من آخر كلمة وقفت عندها من غير ما تعيد اللي فات ولا تكتب أي مقدمة" }] }]);
+                const r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cb), signal: aborter && aborter.signal || void 0 });
+                if (r2.ok && r2.body) {
+                  const rd2 = r2.body.getReader(), dc2 = new TextDecoder();
+                  let b2 = "";
+                  for (; ; ) {
+                    let _s2 = null;
+                    const _r2 = await Promise.race([rd2.read(), new Promise((rs) => {
+                      _s2 = setTimeout(() => rs({ stall: true }), window.__STALL || 3e4);
+                    })]);
+                    clearTimeout(_s2);
+                    if (_r2.stall) {
+                      try {
+                        rd2.cancel();
+                      } catch (x) {
+                      }
+                      _still = true;
+                      break;
+                    }
+                    if (_r2.done) break;
+                    b2 += dc2.decode(_r2.value, { stream: true });
+                    let ix2;
+                    while ((ix2 = b2.indexOf("\n")) >= 0) {
+                      const ln2 = b2.slice(0, ix2).trim();
+                      b2 = b2.slice(ix2 + 1);
+                      if (!ln2.startsWith("data:")) continue;
+                      const d2 = ln2.slice(5).trim();
+                      if (d2 === "[DONE]") continue;
+                      try {
+                        const j2 = JSON.parse(d2);
+                        const c2 = j2.candidates && j2.candidates[0];
+                        const t2 = (c2 && c2.content && c2.content.parts || []).map(partTxt).join("");
+                        if (c2 && c2.finishReason) window.__fin = c2.finishReason;
+                        if (t2) {
+                          full += t2;
+                          onTok(full);
+                        }
+                      } catch (x) {
+                      }
+                    }
+                  }
+                }
+              } catch (x) {
+              }
+              if (!_still) {
+                window.__fin = null;
+                try {
+                  st("✅ كمّل الرد لوحده");
+                } catch (x) {
+                }
+              } else window.__fin = "STALL";
+              break;
+            }
             st("جوجل وقفت في نص الرد… خدت اللي وصل");
             break;
           }
@@ -8395,7 +8457,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "5.9.9";
+  var VER = "6.0.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -9419,6 +9481,35 @@ window.addEventListener("load", () => {
           sync();
         };
       }
+      (function() {
+        try {
+          var host = document.getElementById("paceTgl");
+          if (!host) return;
+          var row0 = host.closest(".switch");
+          if (!row0) return;
+          var d2 = document.createElement("div");
+          d2.className = "switch";
+          d2.innerHTML = '<span>🔄 كمّل تلقائي: لو رد جوجل اتقطع في النص، التطبيق يكمّل لوحده من غير ما تدوس زرار</span><div class="tgl" id="arTgl"><i></i></div>';
+          row0.parentNode.insertBefore(d2, row0.nextSibling);
+          var t2 = document.getElementById("arTgl");
+          var sync2 = function() {
+            t2.classList.toggle("on", S.autoResume !== false);
+          };
+          sync2();
+          t2.onclick = function() {
+            S.autoResume = S.autoResume === false;
+            save();
+            sync2();
+            toast(S.autoResume !== false ? "🔄 الكمل التلقائي شغال" : "الكمل التلقائي اتقفل — هيظهرلك زرار كمّل");
+          };
+          var _os2 = openSettings;
+          openSettings = function() {
+            _os2.apply(this, arguments);
+            sync2();
+          };
+        } catch (e) {
+        }
+      })();
     } catch (e) {
     }
   })();
