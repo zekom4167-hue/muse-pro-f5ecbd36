@@ -1509,9 +1509,11 @@ button {
 }
 .ownerline b {
   color: #fff;
-  font-size: 17px;
+  font-size: 15px;
   font-family: sans-serif;
-  letter-spacing: .5px;
+  letter-spacing: .4px;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
 }
 .composer {
   border-top: 1px solid var(--line);
@@ -8639,7 +8641,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.25.0";
+  var VER = "6.25.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11912,13 +11914,23 @@ window.addEventListener("load", () => {
         if (anchor && !document.getElementById(id)) anchor.insertAdjacentHTML(pos || "afterend", block2(id, small));
       } catch (e) {
       }
+    }, css2 = function() {
+      try {
+        if (document.getElementById("mmcss")) return;
+        var st = document.createElement("style");
+        st.id = "mmcss";
+        st.textContent = "#aboutBox b,#aboutNote b,.idmini b,.own b,#idMini b{white-space:nowrap;unicode-bidi:plaintext}";
+        document.head.appendChild(st);
+      } catch (e) {
+      }
     }, paint2 = function() {
+      css2();
       add2(document.getElementById("aboutNote"), "mmAbout", false);
       add2(document.querySelector("#chat .welcome"), "mmHome", true, "beforeend");
       add2(document.querySelector("#setup .ownerline"), "mmSetup", false);
       add2(document.querySelector("#prompts .box") || document.querySelector("#prompts"), "mmPrompts", true, "beforeend");
     };
-    var block = block2, add = add2, paint = paint2;
+    var block = block2, add = add2, css = css2, paint = paint2;
     if (window.__mm) return;
     window.__mm = 1;
     var SVG = '<svg width="30" height="24" viewBox="0 0 40 30" fill="none" aria-label="MM" style="flex:none;display:block"><rect x="1.2" y="1.2" width="37.6" height="27.6" rx="7.5" stroke="currentColor" stroke-opacity=".45" stroke-width="1.7"/><path d="M8 22.5V8.5l6.4 8 6.4-8v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.6 22.5V8.5l6.4 8 4-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></svg>';
