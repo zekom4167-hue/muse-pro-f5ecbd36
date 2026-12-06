@@ -6610,7 +6610,7 @@ function openSettings() {
   $("voiceTgl").classList.toggle("on", !!S.voiceReply);
   $("ownerTgl").classList.toggle("on", !!S.owner);
   $("capFld").classList.toggle("hidden", !S.owner);
-  $("aboutNote").innerHTML = "<b>عن MUSE PRO:</b> مساعد ذكاء اصطناعي بيشتغل بنماذج Google Gemini المجانية. الحصة اليومية المجانية بتحددها جوجل (متغيرة، وبتتجدد كل يوم). المحادثات متسجلة على جهازك بس. <b>المالك والمطور: ENG/ MOHAMED MAGED 👑 — © ENG/ MOHAMED MAGED، جميع الحقوق محفوظة.</b>";
+  $("aboutNote").innerHTML = '<b>عن MUSE PRO:</b> مساعد ذكاء اصطناعي بيشتغل بنماذج Google Gemini المجانية. الحصة اليومية المجانية بتحددها جوجل (متغيرة، وبتتجدد كل يوم). المحادثات متسجلة على جهازك بس. <b>المالك والمطور:</b> <span style="white-space:nowrap;unicode-bidi:plaintext">ENG/ MOHAMED MAGED</span> 👑 — © جميع الحقوق محفوظة.';
   loadVoices();
   $("settings").classList.remove("hidden");
 }
@@ -8641,7 +8641,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.25.1";
+  var VER = "6.25.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10476,7 +10476,7 @@ window.addEventListener("load", () => {
       var integText = integText2, showOut = showOut2;
       var a = document.createElement("div");
       a.id = "aboutBox";
-      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> — المالك والمطور: <b>ENG/ MOHAMED MAGED</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><button id="secBtn">🛡 مركز الأمان</button><button id="onbBtn">👋 الجولة التعريفية</button><div id="diagOut"></div>';
+      a.innerHTML = "<b>MUSE PRO v" + VER + '</b> · <b>ENG/ MOHAMED MAGED</b><br><span id="featLine"></span><br><button id="diagBtn">🩺 فحص الجهاز</button><button id="whatsBtn">✨ الجديد</button><button id="integBtn">🛡 فحص السلامة</button><button id="keyBtn">🔑 حالة المفاتيح</button><button id="repBtn">📋 تقرير مشكلة</button><button id="secBtn">🛡 مركز الأمان</button><button id="onbBtn">👋 الجولة التعريفية</button><div id="diagOut"></div>';
       box.appendChild(a);
       var OFFU = "https://zekom4167-hue.github.io/muse-pro-f5ecbd36/";
       async function sha(buf) {
@@ -11919,7 +11919,7 @@ window.addEventListener("load", () => {
         if (document.getElementById("mmcss")) return;
         var st = document.createElement("style");
         st.id = "mmcss";
-        st.textContent = "#aboutBox b,#aboutNote b,.idmini b,.own b,#idMini b{white-space:nowrap;unicode-bidi:plaintext}";
+        st.textContent = "#aboutBox b,.idmini b,.own b,#idMini b{white-space:nowrap;unicode-bidi:plaintext}";
         document.head.appendChild(st);
       } catch (e) {
       }
