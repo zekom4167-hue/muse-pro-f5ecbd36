@@ -8639,7 +8639,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.23.0";
+  var VER = "6.24.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11906,34 +11906,23 @@ window.addEventListener("load", () => {
 <script>(function() {
   try {
     let block2 = function(id, small) {
-      return '<div id="' + id + '" style="display:flex;align-items:center;justify-content:center;gap:9px;direction:ltr;' + (small ? "margin:10px 0 0;padding-top:9px;" : "margin-top:16px;padding-top:13px;") + 'border-top:1px solid var(--line);color:var(--mut)">' + SVG + '<span style="font-size:' + (small ? "10.5" : "11.5") + 'px;letter-spacing:.09em;white-space:nowrap;font-weight:600">ENG/ MOHAMED MAGED · OWNER</span></div>';
+      return '<div id="' + id + '" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;direction:ltr;' + (small ? "margin:9px 0 0;padding-top:8px;" : "margin:12px 0 0;padding-top:10px;") + 'border-top:1px solid var(--line);color:var(--mut)">' + SVG + '<span style="font-size:' + (small ? "10" : "11") + 'px;letter-spacing:.055em;white-space:nowrap;font-weight:600">' + TXT + "</span></div>";
+    }, add2 = function(anchor, id, small, pos) {
+      try {
+        if (anchor && !document.getElementById(id)) anchor.insertAdjacentHTML(pos || "afterend", block2(id, small));
+      } catch (e) {
+      }
     }, paint2 = function() {
-      try {
-        var an = document.getElementById("aboutNote");
-        if (an && !document.getElementById("mmAbout")) {
-          an.insertAdjacentHTML("afterend", block2("mmAbout", false));
-        }
-      } catch (e) {
-      }
-      try {
-        var w = document.querySelector(".welcome");
-        if (w && !document.getElementById("mmWelcome")) {
-          w.insertAdjacentHTML("beforeend", block2("mmWelcome", true));
-        }
-      } catch (e) {
-      }
-      try {
-        var p = document.querySelector("#prompts .box") || document.querySelector("#prompts");
-        if (p && !document.getElementById("mmPrompts")) {
-          p.insertAdjacentHTML("beforeend", block2("mmPrompts", true));
-        }
-      } catch (e) {
-      }
+      add2(document.getElementById("aboutNote"), "mmAbout", false);
+      add2(document.querySelector("#chat .welcome"), "mmHome", true, "beforeend");
+      add2(document.querySelector("#setup .ownerline"), "mmSetup", false);
+      add2(document.querySelector("#prompts .box") || document.querySelector("#prompts"), "mmPrompts", true, "beforeend");
     };
-    var block = block2, paint = paint2;
+    var block = block2, add = add2, paint = paint2;
     if (window.__mm) return;
     window.__mm = 1;
-    var SVG = '<svg width="34" height="26" viewBox="0 0 40 30" fill="none" aria-label="MM" style="flex:none;display:block"><rect x="1.2" y="1.2" width="37.6" height="27.6" rx="7.5" stroke="currentColor" stroke-opacity=".45" stroke-width="1.6"/><path d="M8 22.5V8.5l6.4 8 6.4-8v14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.6 22.5V8.5l6.4 8 4-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></svg>';
+    var SVG = '<svg width="30" height="24" viewBox="0 0 40 30" fill="none" aria-label="MM" style="flex:none;display:block"><rect x="1.2" y="1.2" width="37.6" height="27.6" rx="7.5" stroke="currentColor" stroke-opacity=".45" stroke-width="1.7"/><path d="M8 22.5V8.5l6.4 8 6.4-8v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.6 22.5V8.5l6.4 8 4-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></svg>';
+    var TXT = "ENG/ MOHAMED MAGED · OWNER &amp; DESIGNER";
     window.__mmPaint = paint2;
     var _os = openSettings;
     openSettings = function() {
