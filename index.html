@@ -8645,7 +8645,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.26.1";
+  var VER = "6.26.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11166,6 +11166,28 @@ window.addEventListener("load", () => {
             save();
             if (lb) lb.textContent = r.value;
           };
+        }
+        try {
+          var sel = document.getElementById("voiceSel"), hasAr = false;
+          try {
+            hasAr = (window.speechSynthesis && speechSynthesis.getVoices() || []).some(function(v) {
+              return v.lang && /^ar/i.test(v.lang);
+            });
+          } catch (e) {
+          }
+          var n = document.getElementById("ttsNoAr");
+          if (sel && sel.parentNode) {
+            if (!n) {
+              n = document.createElement("div");
+              n.id = "ttsNoAr";
+              n.className = "note";
+              n.style.cssText = "margin-top:6px;font-size:12px;line-height:1.8;color:#ffb86b";
+              n.textContent = "مفيش صوت عربي متسجّل على الجهاز ده — نزّله من إعدادات أندرويد ← النطق ← Google TTS ← تثبيت بيانات الصوت ← العربية. بعدها الصوت هيتقرا عربي واضح بدل ما يتقرا غلط.";
+              sel.parentNode.appendChild(n);
+            }
+            n.style.display = hasAr ? "none" : "block";
+          }
+        } catch (e) {
         }
         var b = document.getElementById("ttsTest");
         if (b && !b.dataset.w) {
