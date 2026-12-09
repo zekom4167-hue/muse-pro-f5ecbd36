@@ -3422,6 +3422,8 @@ html.mob {
       <div class="fld"><label>النموذج</label><select id="modelSel" dir="ltr"></select></div>
       <div class="switch"><span>قراءة الردود بصوت عالي 🔊</span><div class="tgl" id="voiceTgl"><i></i></div></div>
       <div class="fld" style="margin-top:12px"><label>الصوت</label><select id="voiceSel"></select></div>
+      <div class="fld"><label>سرعة النطق <b id="ttsRateLbl" dir="ltr">0.95</b></label><input id="ttsRate" type="range" min="0.7" max="1.3" step="0.05" dir="ltr"></div>
+      <button class="btn" id="ttsTest" style="background:#1d1740;border:1px solid #8b5cf6">🔊 جرّب الصوت</button>
       <div class="switch"><span>وضع المالك 👑 (بدون حد يومي داخل التطبيق)</span><div class="tgl" id="ownerTgl"><i></i></div></div>
       <div class="fld hidden" id="capFld" style="margin-top:12px"><label>حد الاستخدام اليومي للضيوف (رسالة)</label><input id="capInput" type="number" min="1" max="500" dir="ltr"></div>
       <div class="fld"><label>مفتاح API</label><input id="keyEdit" type="password" dir="ltr" autocomplete="off"></div>
@@ -4802,7 +4804,9 @@ let voices = [];
 function loadVoices() {
   voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
   const ar = voices.filter((v) => v.lang && v.lang.startsWith("ar"));
-  $("voiceSel").innerHTML = (ar.length ? ar : voices.slice(0, 20)).map((v) => '<option value="'.concat(v.voiceURI, '" ').concat(v.voiceURI === S.voiceURI ? "selected" : "", ">").concat(v.name, "</option>")).join("") || '<option value="">صوت الجهاز الافتراضي</option>';
+  const en = voices.filter((v) => v.lang && v.lang.startsWith("en")).slice(0, 6);
+  const list = ar.concat(en);
+  $("voiceSel").innerHTML = '<option value="" ' + (S.voiceURI ? "" : "selected") + ">تلقائي — أعمق صوت عربي متاح (مفضّل)</option>" + list.map((v) => '<option value="'.concat(v.voiceURI, '" ').concat(v.voiceURI === S.voiceURI ? "selected" : "", ">").concat(v.name, " (").concat(v.lang, ")</option>")).join("");
 }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
 function speak(text) {
@@ -8641,7 +8645,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.25.2";
+  var VER = "6.26.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10992,6 +10996,223 @@ window.addEventListener("load", () => {
 })();
 </script>
 
+
+<script>(function() {
+  try {
+    let rate2 = function() {
+      var r = parseFloat(S && S.ttsRate);
+      return r >= 0.7 && r <= 1.3 ? r : 0.95;
+    }, norm2 = function(t) {
+      t = String(t == null ? "" : t);
+      t = t.replace(/```[\s\S]*?```/g, " كود على الشاشة. ");
+      t = t.replace(/`([^`]*)`/g, "$1");
+      t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+      t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+      t = t.replace(/^\s*\|.*\|\s*$/gm, " جدول على الشاشة. ");
+      t = t.replace(/^\s*[-*•]\s+/gm, " ");
+      t = t.replace(/^\s*\d+[.)]\s+/gm, " ");
+      t = t.replace(/[#>*_~|^]+/g, " ");
+      t = t.replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "");
+      try {
+        t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{25A0}-\u{25FF}]/gu, " ");
+      } catch (e) {
+      }
+      t = t.replace(/(\d)[,٬](\d)/g, "$1$2");
+      t = t.replace(/(\d)\s*[٪%]/g, "$1 في المية");
+      t = t.replace(/[\u0660-\u0669]/g, function(d) {
+        return String(d.charCodeAt(0) - 1632);
+      });
+      t = t.replace(/\s*\n\s*/g, " ، ");
+      t = t.replace(/([.!؟?،؛:,])\s*(?=[.!؟?،؛:,])/g, "");
+      t = t.replace(/[ \t\u00a0]+/g, " ");
+      t = t.replace(/^[ ،,.;]+|[ ،,.;]+$/g, "");
+      return t.trim();
+    }, chunks2 = function(t, max) {
+      max = max || 190;
+      var raw = t.split(/([.!?؟؛:])\s+/), parts = [], i;
+      for (i = 0; i < raw.length; i += 2) parts.push(((raw[i] || "") + (raw[i + 1] || "")).trim());
+      var out = [], buf = "";
+      for (i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        if (!p) continue;
+        while (p.length > max) {
+          out.push(p.slice(0, max));
+          p = p.slice(max);
+        }
+        if ((buf + " " + p).trim().length > max) {
+          if (buf.trim()) out.push(buf.trim());
+          buf = p;
+        } else buf = (buf ? buf + " " : "") + p;
+      }
+      if (buf.trim()) out.push(buf.trim());
+      return out;
+    }, runs2 = function(chunk) {
+      var w = chunk.split(/\s+/), out = [], cur = "", cl = null, i;
+      for (i = 0; i < w.length; i++) {
+        var x = w[i], hasAr = /[\u0600-\u06FF]/.test(x), hasEn = /[A-Za-z]/.test(x);
+        var lang = hasEn && !hasAr ? "en" : hasAr ? "ar" : cl || "ar";
+        if (cl === null) cl = lang;
+        if (lang !== cl) {
+          if (cur.trim()) out.push({ t: cur.trim(), lang: cl });
+          cur = "";
+          cl = lang;
+        }
+        cur += x + " ";
+      }
+      if (cur.trim()) out.push({ t: cur.trim(), lang: cl });
+      return out;
+    }, plan2 = function(text) {
+      var t = norm2(text), out = [], cs = chunks2(t), i, j, r;
+      for (i = 0; i < cs.length; i++) {
+        r = runs2(cs[i]);
+        for (j = 0; j < r.length; j++) out.push(r[j]);
+      }
+      return out;
+    }, pick2 = function(lang) {
+      try {
+        let sc2 = function(v) {
+          var n = String(v.name || "") + " " + String(v.voiceURI || ""), x = 0;
+          if (/network|neural|wavenet|online|premium|enhanced|google/i.test(n)) x += 4;
+          if (v.localService === false) x += 1;
+          if (lang === "ar") {
+            if (MALE.test(n)) x += 6;
+            if (FEM.test(n)) x -= 6;
+            if (/EG|SA|XA/i.test(v.lang)) x += 1;
+          } else {
+            if (/google|natural|neural/i.test(n)) x += 2;
+          }
+          return x;
+        };
+        var sc = sc2;
+        var vs = window.speechSynthesis && speechSynthesis.getVoices() || [];
+        var re = lang === "en" ? /^en/i : /^ar/i;
+        var cand = vs.filter(function(v) {
+          return v.lang && re.test(v.lang);
+        });
+        if (!cand.length) return null;
+        if (lang === "ar" && S && S.voiceURI) {
+          var sel = cand.filter(function(v) {
+            return v.voiceURI === S.voiceURI;
+          })[0];
+          if (sel) return sel;
+        }
+        cand.sort(function(a, b) {
+          return sc2(b) - sc2(a);
+        });
+        return cand[0] || null;
+      } catch (e) {
+        return null;
+      }
+    }, stop2 = function() {
+      try {
+        window.speechSynthesis && speechSynthesis.cancel();
+      } catch (e) {
+      }
+      gen++;
+      window.__ttsBusy = false;
+    }, play2 = function(text, onDone) {
+      if (!window.speechSynthesis) {
+        onDone && onDone();
+        return false;
+      }
+      var segs = plan2(text);
+      if (!segs.length) {
+        onDone && onDone();
+        return false;
+      }
+      stop2();
+      var my = gen, i = 0;
+      function next() {
+        if (my !== gen) return;
+        if (i >= segs.length) {
+          window.__ttsBusy = false;
+          onDone && onDone();
+          return;
+        }
+        var sg = segs[i++], u = new SpeechSynthesisUtterance(sg.t);
+        u.lang = sg.lang === "en" ? "en-US" : "ar-EG";
+        var v = pick2(sg.lang);
+        if (v) u.voice = v;
+        try {
+          u.rate = rate2();
+          u.pitch = sg.lang === "en" ? PITCH_EN : PITCH_AR;
+        } catch (e) {
+        }
+        u.onend = function() {
+          next();
+        };
+        u.onerror = function() {
+          next();
+        };
+        window.__ttsBusy = true;
+        try {
+          speechSynthesis.speak(u);
+        } catch (e) {
+          next();
+        }
+      }
+      next();
+      return true;
+    }, wire2 = function() {
+      try {
+        var r = document.getElementById("ttsRate");
+        if (r && !r.dataset.w) {
+          r.dataset.w = "1";
+          r.value = String(rate2());
+          var lb = document.getElementById("ttsRateLbl");
+          if (lb) lb.textContent = r.value;
+          r.oninput = function() {
+            S.ttsRate = parseFloat(r.value) || 0.95;
+            save();
+            if (lb) lb.textContent = r.value;
+          };
+        }
+        var b = document.getElementById("ttsTest");
+        if (b && !b.dataset.w) {
+          b.dataset.w = "1";
+          b.onclick = function() {
+            if (window.speechSynthesis && speechSynthesis.getVoices().length === 0) toast("الجهاز لسه بيحمّل الأصوات — جرّب تاني بعد لحظة");
+            window.__ttsTest();
+          };
+        }
+      } catch (e) {
+      }
+    };
+    var rate = rate2, norm = norm2, chunks = chunks2, runs = runs2, plan = plan2, pick = pick2, stop = stop2, play = play2, wire = wire2;
+    if (window.__tts2) return;
+    window.__tts2 = 1;
+    var PITCH_AR = 0.88, PITCH_EN = 0.95;
+    var FEM = /(hoda|hala|laila|layla|salma|zariyah|amina|amany|amani|sana|shahira|zeina|mariam|maryam|female|woman)/i;
+    var MALE = /(maged|majed|hamed|hameed|naayf|naif|tarik|tariq|shakir|hamza|ahmed|omar|khalid|khaled|male|man\b)/i;
+    var gen = 0;
+    window.__ttsPlan = plan2;
+    window.__ttsNorm = norm2;
+    window.__ttsPick = pick2;
+    window.__ttsStop = stop2;
+    window.speak = function(t) {
+      play2(t);
+    };
+    window.speakThen = function(t, cb) {
+      play2(t, cb);
+    };
+    window.__ttsTest = function() {
+      play2("أهلاً يا محمد. MUSE PRO شغال تمام، وده اختبار للصوت: عندك 25 رسالة في 3 دقايق، والنسخة " + (window.__VER || "") + " جاهزة.");
+    };
+    var _os = openSettings;
+    openSettings = function() {
+      var x = _os.apply(this, arguments);
+      try {
+        wire2();
+      } catch (e) {
+      }
+      return x;
+    };
+    setTimeout(wire2, 900);
+    setTimeout(wire2, 3e3);
+  } catch (e) {
+  }
+})();
+</script>
 </body>
 </html>
 <script>(function() {
