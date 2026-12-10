@@ -4581,6 +4581,70 @@ window.__makePdf = async function(title, msgs) {
       y += opt.lh || LH;
     });
   }
+  function drawTable(rows) {
+    var fs = 24, pad = 12, cols = 0;
+    rows.forEach(function(r) {
+      cols = Math.max(cols, r.length);
+    });
+    if (!cols) return;
+    var cw = (W - 2 * M) / cols;
+    function cellLines(txt) {
+      cx.font = "400 " + fs + "px " + F;
+      var ws = String(txt || "").split(/\s+/).filter(Boolean), ls = [], cur = "";
+      ws.forEach(function(w) {
+        var t = cur ? cur + " " + w : w;
+        if (cx.measureText(t).width > cw - 2 * pad && cur) {
+          ls.push(cur);
+          cur = w;
+        } else cur = t;
+      });
+      if (cur) ls.push(cur);
+      return ls.length ? ls : [""];
+    }
+    rows.forEach(function(r, ri) {
+      var cells = [], h = 0;
+      for (var c = 0; c < cols; c++) {
+        var l = cellLines(r[c] || "");
+        cells.push(l);
+        h = Math.max(h, l.length);
+      }
+      var rh = h * (fs + 10) + 2 * pad;
+      if (y + rh > H - 90) np();
+      if (ri === 0) {
+        cx.fillStyle = "#f1ecff";
+        cx.fillRect(M, y, W - 2 * M, rh);
+      }
+      cx.strokeStyle = "#cfc6ea";
+      cx.lineWidth = 1.5;
+      cx.direction = "rtl";
+      cx.textAlign = "right";
+      for (var c2 = 0; c2 <= cols; c2++) {
+        var xx = M + c2 * cw;
+        cx.beginPath();
+        cx.moveTo(xx, y);
+        cx.lineTo(xx, y + rh);
+        cx.stroke();
+      }
+      cx.beginPath();
+      cx.moveTo(M, y);
+      cx.lineTo(W - M, y);
+      cx.moveTo(M, y + rh);
+      cx.lineTo(W - M, y + rh);
+      cx.stroke();
+      for (var c3 = 0; c3 < cols; c3++) {
+        var lft = M + (cols - 1 - c3) * cw;
+        cx.fillStyle = ri === 0 ? "#4c1d95" : "#1b1736";
+        cx.font = (ri === 0 ? "700 " : "400 ") + fs + "px " + F;
+        cx.direction = "rtl";
+        cx.textAlign = "right";
+        cells[c3].forEach(function(l2, i2) {
+          cx.fillText(l2, lft + cw - pad, y + pad + fs + i2 * (fs + 10));
+        });
+      }
+      y += rh;
+    });
+    y += 12;
+  }
   np();
   line(title || "MUSE PRO", { bold: true, fs: 40, lh: 62, color: "#4c1d95" });
   y += 6;
@@ -4588,22 +4652,41 @@ window.__makePdf = async function(title, msgs) {
   msgs.forEach(function(m) {
     y += 14;
     line(m.role === "user" ? "أنت" : "MUSE PRO", { bold: true, fs: 26, color: m.role === "user" ? "#6d3df0" : "#0f9f74", lh: 40 });
-    String(m.text || "").split("\n").forEach(function(raw) {
+    var _ls = String(m.text || "").split("\n"), _li = 0;
+    while (_li < _ls.length) {
+      var raw = _ls[_li];
+      if (/^\s*\|.*\|\s*$/.test(raw) && /^\s*\|[:\s\-|]+\|\s*$/.test(_ls[_li + 1] || "")) {
+        var rows = [];
+        while (_li < _ls.length && /^\s*\|.*\|\s*$/.test(_ls[_li])) {
+          rows.push(_ls[_li].replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map(function(c) {
+            return c.trim().replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+          }));
+          _li++;
+        }
+        rows = rows.filter(function(r) {
+          return !r.every(function(c) {
+            return /^:?-{2,}:?$/.test(c) || !c;
+          });
+        });
+        if (rows.length) drawTable(rows);
+        continue;
+      }
+      _li++;
       if (/^```/.test(raw.trim())) {
         inCode = !inCode;
-        return;
+        continue;
       }
       if (inCode) {
         line(raw.slice(0, 120), { mono: true, fs: 24, lh: 36, color: "#333" });
-        return;
+        continue;
       }
       var t = raw.replace(/^#{1,6}\s*/, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^\s*[-*]\s+/, "• ");
       if (!t.trim()) {
         y += 14;
-        return;
+        continue;
       }
       line(t);
-    });
+    }
     y += 10;
     cx.strokeStyle = "#e4def8";
     cx.lineWidth = 2;
@@ -4926,6 +5009,58 @@ function xlsxBlob(title, text) {
   return new Blob([b], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 window.__xlsxBlob = xlsxBlob;
+function htmlFromMd(title, text) {
+  var b = _mdBlocks(text), h = "";
+  b.forEach(function(x) {
+    if (x.t === "table") {
+      h += "<table>" + x.rows.map(function(r, ri) {
+        return "<tr>" + r.map(function(c) {
+          return (ri === 0 ? "<th>" : "<td>") + _x(c) + (ri === 0 ? "</th>" : "</td>");
+        }).join("") + "</tr>";
+      }).join("") + "</table>";
+    } else if (x.t === "h") {
+      var lv = Math.min(x.lvl + 1, 4);
+      h += "<h" + lv + ">" + _x(x.txt) + "</h" + lv + ">";
+    } else if (x.t === "li") {
+      h += '<div class="li">• ' + _x(x.txt) + "</div>";
+    } else h += "<p>" + _x(x.txt) + "</p>";
+  });
+  return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>' + _x(title || "MUSE PRO") + '</title><style>@page{size:A4;margin:18mm}body{font-family:"Cairo","Segoe UI",Arial,sans-serif;font-size:13pt;line-height:1.9;color:#111}h1{font-size:20pt;text-align:center;margin:0 0 14px}h2{font-size:16pt}h3,h4{font-size:14pt}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12pt}th,td{border:1px solid #999;padding:6px 8px;text-align:right}th{background:#eee}.li{margin:2px 0}p{margin:8px 0}.ft{margin-top:18px;border-top:1px solid #ccc;padding-top:6px;color:#666;font-size:10pt;text-align:center}</style></head><body><h1>' + _x(title || "MUSE PRO") + "</h1>" + h + '<div class="ft">MUSE PRO — ENG/ MOHAMED MAGED</div></body></html>';
+}
+function printDoc(title, text) {
+  var html = htmlFromMd(title, text), w = null;
+  try {
+    w = window.open("", "_blank");
+  } catch (e) {
+  }
+  if (!w) {
+    try {
+      var u = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      window.open(u, "_blank");
+      toast("اتفتح في تاب جديد — اضغط Ctrl+P أو شارك ← طباعة ← حفظ PDF");
+      return;
+    } catch (e2) {
+      toast("الطباعة مش متاحة هنا — استخدم زر ملف PDF العادي");
+      return;
+    }
+  }
+  try {
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(function() {
+      try {
+        w.print();
+      } catch (e) {
+      }
+    }, 500);
+  } catch (e) {
+    toast("الطباعة مش متاحة هنا — استخدم زر ملف PDF العادي");
+  }
+}
+window.__printDoc = printDoc;
+window.__htmlFromMd = htmlFromMd;
 function plainText(t) {
   return String(t || "").replace(/```[a-z]*\n?/gi, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/`([^`]+)`/g, "$1");
 }
@@ -4940,7 +5075,16 @@ function showShare(title, msgs) {
   o.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit";
   o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px 24px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>مشاركة وتصدير</b><button id="shX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div><div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div>';
   document.body.appendChild(o);
-  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["docx", "📄 ملف Word"], ["xlsx", "📊 ملف Excel"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  var _sug = /^\s*\|.*\|/m.test(txt) ? "xlsx" : txt.length > 1200 ? "docx" : "pdf";
+  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["docx", "📄 ملف Word"], ["xlsx", "📊 ملف Excel"], ["prt", "🖨️ طباعة / PDF بنص"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  items = items.filter(function(it) {
+    return it[0] === _sug;
+  }).concat(items.filter(function(it) {
+    return it[0] !== _sug;
+  }));
+  items.forEach(function(it) {
+    if (it[0] === _sug) it[1] = "★ " + it[1] + " (المقترح)";
+  });
   if (window.Android && Android.saveFile) items.push(["dl", "💾 حفظ PDF في التنزيلات"]);
   var g = o.querySelector("#shG");
   items.forEach(function(it) {
@@ -5002,6 +5146,11 @@ function showShare(title, msgs) {
         } catch (e) {
           r = "fail";
         }
+      }
+      if (it[0] === "prt") {
+        printDoc(title, txt);
+        o.remove();
+        return;
       }
       if (it[0] === "md") {
         r = await shareBlob(base + ".md", new Blob([txt], { type: "text/markdown" }));
@@ -9614,7 +9763,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.34.0";
+  var VER = "6.34.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
