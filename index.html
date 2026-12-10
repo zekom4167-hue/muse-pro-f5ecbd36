@@ -3102,6 +3102,33 @@ button:focus-visible {
   white-space: nowrap;
   flex: 0 0 auto;
 }
+.cvempty {
+  padding: 26px 16px;
+  text-align: center;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.cvempty b {
+  display: block;
+  color: var(--txt);
+  font-size: 14px;
+  margin: 6px 0 2px;
+}
+.cve-sub {
+  font-size: 12px;
+}
+.cve-btn {
+  margin-top: 10px;
+  background: var(--acc,#4f46e5);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
 #toBottom {
   position: fixed;
   left: 16px;
@@ -6683,6 +6710,13 @@ function folderList() {
   });
   return f;
 }
+function emptyConvs() {
+  var q = (window._cq || "").trim(), cf = window._cf || "";
+  if (q) return '<div class="cvempty"><div style="font-size:22px">🔍</div><b>مفيش محادثة فيها «' + esc(q) + '»</b><div class="cve-sub">جرّب كلمة تانية، أو ابحث في كل الرسايل من تحت.</div><button class="cve-btn" id="cvClearQ">امسح البحث</button></div>';
+  if (cf === "*star") return '<div class="cvempty"><div style="font-size:22px">⭐</div><b>لسه مفيش محادثات في المفضلة</b><div class="cve-sub">دوس ⭐ جنب أي محادثة عشان تلاقيها هنا.</div></div>';
+  if (cf) return '<div class="cvempty"><div style="font-size:22px">🗂</div><b>مفيش محادثات في المجلد ده</b><button class="cve-btn" id="cvClearF">شوف كل المحادثات</button></div>';
+  return '<div class="cvempty"><div style="font-size:22px">📭</div><b>لسه مفيش محادثات</b><div class="cve-sub">أول ما تبدأ محادثة هتلاقيها هنا، ومحفوظة على موبايلك.</div><button class="cve-btn" id="cvNew">+ ابدأ محادثة</button></div>';
+}
 function convTs(c) {
   var t = c && c.ts || 0;
   (c && c.msgs || []).forEach(function(m) {
@@ -6767,7 +6801,7 @@ function renderDrawer() {
     return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span class="ctxt"><b class="ctitle">' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "</b><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
       return m.role === "user";
     }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + " · " + relTime(convTs(c)) + '</small></span><span class="cact"><button class="cmore" data-id="' + c.id + '" title="خيارات">⋯</button><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
-  }).join("") : '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">مفيش محادثات هنا</div>';
+  }).join("") : emptyConvs();
   function byId(id) {
     return S.convs.find(function(c) {
       return c.id === id;
@@ -6783,6 +6817,50 @@ function renderDrawer() {
       $("drawer").classList.add("hidden");
     };
   });
+  try {
+    var _n = $("cvNew");
+    if (_n) _n.onclick = function() {
+      try {
+        $("drawer").classList.add("hidden");
+        newConv();
+        renderChat();
+        var i = $("input");
+        if (i) {
+          i.value = "";
+        }
+        setTimeout(function() {
+          try {
+            var j = $("input");
+            if (j) {
+              j.focus();
+              if (j.setSelectionRange) j.setSelectionRange(j.value.length, j.value.length);
+            }
+          } catch (e) {
+          }
+        }, 220);
+      } catch (e) {
+      }
+    };
+  } catch (e) {
+  }
+  try {
+    var _cq = $("cvClearQ");
+    if (_cq) _cq.onclick = function() {
+      window._cq = "";
+      var q = $("convQ");
+      if (q) q.value = "";
+      renderDrawer();
+    };
+  } catch (e) {
+  }
+  try {
+    var _cf = $("cvClearF");
+    if (_cf) _cf.onclick = function() {
+      window._cf = "";
+      renderDrawer();
+    };
+  } catch (e) {
+  }
   $("convList").querySelectorAll(".cmore").forEach(function(b) {
     b.onclick = function(e) {
       e.stopPropagation();
@@ -8949,7 +9027,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.0";
+  var VER = "6.31.1";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
