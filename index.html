@@ -9303,7 +9303,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.9";
+  var VER = "6.32.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -13506,6 +13506,24 @@ window.addEventListener("load", () => {
     document.addEventListener("visibilitychange", sync2);
     setInterval(sync2, 4e3);
     sync2();
+  } catch (e) {
+  }
+})();
+(function() {
+  try {
+    var _lu = 0;
+    document.addEventListener("visibilitychange", function() {
+      try {
+        if (document.visibilityState === "visible") {
+          var n = Date.now();
+          if (n - _lu > 36e5) {
+            _lu = n;
+            if (window.__checkUpdate) window.__checkUpdate(false);
+          }
+        }
+      } catch (e) {
+      }
+    });
   } catch (e) {
   }
 })();
