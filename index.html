@@ -167,14 +167,30 @@
       var d = document.createElement("div");
       d.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#2a0f1c;color:#fff;border:1px solid #ff6b6b;border-radius:14px;padding:14px;font:14px/1.7 sans-serif;direction:rtl;text-align:right";
       var ua = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || "?";
-      d.innerHTML = '<b>حصل خطأ في MUSE PRO</b><br>ابعت الرسالة دي لمحمد عشان تتصلح:<br><code style="direction:ltr;display:block;word-break:break-all;background:#0006;padding:6px;border-radius:8px;margin:6px 0;font-size:12px"></code><button style="background:#8b5cf6;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:14px">إعادة تحميل</button> <button style="background:#0000;color:#fff;border:1px solid #fff5;border-radius:10px;padding:8px 14px;font-size:14px">إخفاء</button>';
+      d.innerHTML = '<b>حصلت مشكلة مؤقتة في التطبيق</b><div style="margin:6px 0 10px">محادثاتك ومفاتيحك في أمان. دوس «تحديث الصفحة» والدنيا هترجع طبيعية. لو المشكلة رجعت، ابعت التقرير لمحمد واحد بزر «انسخ التقرير».</div><button style="background:#8b5cf6;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px">🔄 تحديث الصفحة</button> <button style="background:#0000;color:#fff;border:1px solid #fff5;border-radius:10px;padding:9px 14px;font-size:14px">📋 انسخ التقرير</button> <button style="background:#0000;color:#fff;border:1px solid #fff5;border-radius:10px;padding:9px 14px;font-size:14px">إخفاء</button><div style="margin-top:8px"><button style="background:#0000;color:#fff9;border:0;padding:2px 0;font-size:12px;text-decoration:underline">تفاصيل تقنية</button><code style="display:none;direction:ltr;text-align:left;word-break:break-all;background:#0006;padding:6px;border-radius:8px;margin:6px 0;font-size:11.5px"></code></div>';
       d.querySelector("code").textContent = String(msg).slice(0, 300) + " | webview " + ua;
       var b = d.querySelectorAll("button");
       b[0].onclick = function() {
         location.reload();
       };
       b[1].onclick = function() {
+        try {
+          var rep = "MUSE PRO تقرير مشكلة\n" + String(msg).slice(0, 300) + "\nwebview " + ua;
+          navigator.clipboard.writeText(rep).then(function() {
+            b[1].textContent = "✅ اتنسخ";
+          }, function() {
+            b[1].textContent = "مقدرتش أنسخ";
+          });
+        } catch (e) {
+          b[1].textContent = "مقدرتش أنسخ";
+        }
+      };
+      b[2].onclick = function() {
         d.remove();
+      };
+      b[3].onclick = function() {
+        var c = d.querySelector("code");
+        if (c) c.style.display = c.style.display === "none" ? "block" : "none";
       };
       document.body.appendChild(d);
     }
@@ -3744,7 +3760,71 @@ function renderUsage() {
   const u = usedToday();
   $("usageTxt").innerHTML = S.owner ? "النهاردة: <b>".concat(u, "</b> رسالة — <b>المالك بدون حد 👑</b>") : "النهاردة: <b>".concat(u, "</b> من <b>").concat(S.guestCap, "</b> رسالة");
   $("modelTxt").textContent = ((_a = MODELS.find((m) => m.id === S.model)) == null ? void 0 : _a.label.split("—")[0].trim()) || S.model;
+  try {
+    var _mt = $("modelTxt");
+    if (_mt && !_mt.__ms) {
+      _mt.__ms = 1;
+      _mt.style.cursor = "pointer";
+      _mt.title = "تبديل النموذج";
+      _mt.onclick = function() {
+        try {
+          window.__modelSheet();
+        } catch (e) {
+        }
+      };
+    }
+  } catch (e) {
+  }
 }
+window.__modelSheet = function() {
+  try {
+    var cur = String(S.model || "");
+    var ov = document.createElement("div");
+    ov.id = "modelSheet";
+    ov.style.cssText = "position:fixed;inset:0;z-index:9600;background:#0009;display:flex;align-items:flex-end;justify-content:center";
+    ov.innerHTML = '<div style="background:var(--card);color:var(--txt);border-radius:18px 18px 0 0;padding:14px 14px 22px;width:100%;max-width:520px;direction:rtl"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:15px">النموذج</b><button id="msClose" style="border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer">✕</button></div><div style="font-size:12px;color:var(--mut);margin-bottom:10px">بيتطبق على المحادثة دي من الرسالة الجاية.</div>' + MODELS.map(function(m) {
+      return '<button class="msrow" data-id="' + m.id + '" style="width:100%;text-align:right;margin:6px 0;padding:12px;border-radius:12px;border:1px solid var(--line);background:' + (m.id === cur ? "var(--acc,#4f46e5)" : "transparent") + ";color:" + (m.id === cur ? "#fff" : "var(--txt)") + ';font:inherit;font-size:13.5px;cursor:pointer">' + (m.id === cur ? "✓ " : "") + m.label + "</button>";
+    }).join("") + "</div>";
+    document.body.appendChild(ov);
+    var close = function() {
+      try {
+        ov.remove();
+      } catch (e) {
+      }
+    };
+    ov.addEventListener("click", function(e) {
+      if (e.target === ov) close();
+    });
+    var cb = ov.querySelector("#msClose");
+    if (cb) cb.onclick = close;
+    Array.prototype.forEach.call(ov.querySelectorAll(".msrow"), function(b) {
+      b.onclick = function() {
+        var id = b.dataset.id;
+        S.model = id;
+        var c = window.__curConv ? window.__curConv() : null;
+        if (c) c.model = id;
+        save();
+        try {
+          renderUsage();
+        } catch (e) {
+        }
+        try {
+          renderChat();
+        } catch (e) {
+        }
+        close();
+        try {
+          var mm = MODELS.filter(function(m) {
+            return m.id === id;
+          })[0];
+          toast("✅ الردود الجاية بـ " + String(mm.label).split("—")[0].trim());
+        } catch (e) {
+        }
+      };
+    });
+  } catch (e) {
+  }
+};
 async function sha(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -9027,7 +9107,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.1";
+  var VER = "6.31.3";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
