@@ -3096,6 +3096,12 @@ button:focus-visible {
 #netOffBar.on {
   transform: none;
 }
+.ginfo {
+  font-size: 11.5px;
+  color: var(--mut);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
 #toBottom {
   position: fixed;
   left: 16px;
@@ -3501,7 +3507,7 @@ html.mob {
     <div id="chat"></div>
     <div class="composer">
       <div class="pending" id="pending"></div>
-      <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><button class="fsbtn" id="findBtn" title="بحث في المحادثة" aria-label="بحث في المحادثة">🔍</button><span id="modelTxt"></span></div>
+      <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><button class="fsbtn" id="findBtn" title="بحث في المحادثة" aria-label="بحث في المحادثة">🔍</button><span id="genInfo" class="ginfo"></span><span id="modelTxt"></span></div>
       <div class="inbox">
         <textarea id="input" rows="2" placeholder="اكتب رسالتك هنا… أو دوس المايك واتكلم"></textarea>
         <div class="toolrow"><div class="tstrip">
@@ -6380,13 +6386,59 @@ function errText(e) {
   } catch (e) {
   }
 })();
+var _gt0 = 0, _gtm = 0;
+function genStart() {
+  try {
+    clearInterval(_gtm);
+    _gt0 = Date.now();
+    var e = $("genInfo");
+    if (!e) return;
+    var ut = $("usageTxt");
+    if (ut) ut.style.display = "none";
+    ["ctxChip", "rpmChip"].forEach(function(id) {
+      var c = document.getElementById(id);
+      if (c) c.style.display = "none";
+    });
+    e.textContent = "⏳ بيكتب… 0 ث";
+    _gtm = setInterval(function() {
+      try {
+        var s2 = Math.round((Date.now() - _gt0) / 1e3);
+        e.textContent = "⏳ بيكتب… " + s2 + " ث";
+      } catch (x) {
+      }
+    }, 1e3);
+  } catch (e2) {
+  }
+}
+function genStop() {
+  try {
+    clearInterval(_gtm);
+    var e = $("genInfo");
+    if (e) e.textContent = "";
+    var ut = $("usageTxt");
+    if (ut) ut.style.display = "";
+    ["ctxChip", "rpmChip"].forEach(function(id) {
+      var c = document.getElementById(id);
+      if (c) c.style.display = "";
+    });
+    if (!_gt0) return;
+    var s2 = Math.round((Date.now() - _gt0) / 1e3);
+    _gt0 = 0;
+    if (s2 >= 3) toast("✅ الرد خلص في " + s2 + " ثانية");
+  } catch (e2) {
+  }
+}
 function setSendStop() {
-  $("sendBtn").textContent = "⏹";
+  $("sendBtn").textContent = "⬹";
+  $("sendBtn").title = "إيقاف الرد";
   $("sendBtn").disabled = false;
+  genStart();
 }
 function resetSend() {
   $("sendBtn").textContent = "➤";
+  $("sendBtn").title = "إرسال";
   $("sendBtn").disabled = false;
+  genStop();
 }
 async function sendMsg() {
   const inp = $("input");
@@ -8897,7 +8949,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.9";
+  var VER = "6.31.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
