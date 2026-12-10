@@ -3927,7 +3927,7 @@ function renderChat() {
     const body = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text || "");
     const isLast = m.role === "ai" && ix === c.msgs.length - 1;
     const srcs = m.role === "ai" && m.src && m.src.length ? '<div class="srcs">🌐 المصادر: ' + m.src.map((x) => '<a href="' + esc(x.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a>").join(" ") + "</div>" : "";
-    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "nokey" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ ضيف المفتاح دلوقتي</button>' : (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ صلّح المفتاح</button>' : m.errk === "quota" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">🔑 ضيف مفتاح احتياطي</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button>') + "</div>" : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="fav">').concat((S.favs || []).some((f) => f.ts === m.ts) ? "⭐ محفوظ" : "☆ احفظ", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast && m.vers && m.vers.length ? '<button data-ix="' + ix + '" data-act="ver">🔀 الرد السابق (' + m.vers.length + ")</button>" : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button></div>' : "";
+    const tools = m.role === "ai" && m.err ? isLast ? '<div class="mtools">' + (m.errk === "nokey" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ ضيف المفتاح دلوقتي</button>' : (m.errk === "key" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">⚙ صلّح المفتاح</button>' : m.errk === "quota" ? '<button class="errbtn" data-ix="' + ix + '" data-act="openset">🔑 ضيف مفتاح احتياطي</button>' : "") + '<button class="errbtn" data-ix="' + ix + '" data-act="regen">↻ حاول تاني</button>') + "</div>" : "" : m.role === "ai" && m.text ? '<div class="mtools"><button data-ix="'.concat(ix, '" data-act="speak">🔊 اسمع</button><button data-ix="').concat(ix, '" data-act="copyall">📋 نسخ الرد</button><button data-ix="').concat(ix, '" data-act="pinm">').concat(m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت", '</button><button data-ix="').concat(ix, '" data-act="fav">').concat((S.favs || []).some((f) => f.ts === m.ts) ? "⭐ محفوظ" : "☆ احفظ", '</button><button data-ix="').concat(ix, '" data-act="share">📤 شارك</button><button data-ix="').concat(ix, '" data-act="branch">🌿 فرع</button>').concat(isLast && m.trunc ? '<button class="errbtn" data-ix="' + ix + '" data-act="cont">➡️ كمّل الرد (اتقطع)</button>' : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="sugg">💡 كمّل</button>' : "").concat(isLast && m.vers && m.vers.length ? '<button data-ix="' + ix + '" data-act="ver">🔀 الرد السابق (' + m.vers.length + ")</button>" : "").concat(isLast ? '<button data-ix="' + ix + '" data-act="regen">↻ إعادة</button>' : "", "</div>") : m.role === "user" && m.text ? '<div class="mtools"><button data-ix="' + ix + '" data-act="pinm">' + (m.pinned ? "📍 شيل التثبيت" : "📌 ثبّت") + '</button><button data-ix="' + ix + '" data-act="edit">✏️ عدّل</button><button data-ix="' + ix + '" data-act="copyall">📋 نسخ</button></div>' : "";
     const extra = m.role === "ai" && m.text && !m.err ? '<div class="wc">📝 ' + wcnt(m.text) + "</div>" + (isLast ? qrowHTML(m.text) : "") : "";
     const sg = m.role === "ai" && m.sugg && m.sugg.length ? '<div class="sugg">' + m.sugg.map((q) => '<button data-q="' + esc(q) + '">' + esc(q) + "</button>").join("") + "</div>" : "";
     return '<div class="msg '.concat(m.role === "user" ? "me" : "ai").concat(m.pinned ? " pinned" : "", '" data-mi="').concat(ix, '">').concat(m.role === "ai" ? '<div class="av">'.concat(SPARK, "</div>") : "", '<div class="bub">').concat(thumbs).concat(m.genimg ? '<img class="zoom genimg" src="' + esc(m.genimg) + '" alt="صورة مولّدة" style="width:100%;max-width:360px;border-radius:14px;margin-bottom:8px;background:#1b1736;min-height:120px">' : "").concat(body || '<span class="typing"><i></i><i></i><i></i></span>').concat(m.prov ? '<div class="prov">⚡ رد من ' + esc(m.prov) + " (جوجل كان مزحوم)</div>" : "").concat(srcs).concat(tools).concat(extra).concat(sg, "</div></div>");
@@ -8733,7 +8733,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.2";
+  var VER = "6.30.4";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11872,6 +11872,25 @@ window.addEventListener("load", () => {
     document.addEventListener("visibilitychange", sync2);
     setInterval(sync2, 4e3);
     sync2();
+  } catch (e) {
+  }
+})();
+(function() {
+  try {
+    window.addEventListener("online", function() {
+      try {
+        var c = curConv();
+        if (!c || !c.msgs || !c.msgs.length) return;
+        var m = c.msgs[c.msgs.length - 1];
+        if (!m || m.role !== "ai" || !m.err || m.netTried) return;
+        if (!/مفيش اتصال|الاتصال/.test(String(m.text || ""))) return;
+        if (typeof busy !== "undefined" && busy) return;
+        m.netTried = 1;
+        toast("🌐 النت رجع — بجرب تاني لوحدي");
+        regen();
+      } catch (e) {
+      }
+    });
   } catch (e) {
   }
 })();
