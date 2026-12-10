@@ -1538,6 +1538,11 @@ button {
 .appslnk a:active {
   color: #fff;
 }
+.appslnk.setlnk {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 .composer {
   border-top: 1px solid var(--line);
   background: rgba(16, 12, 38, .8);
@@ -3468,6 +3473,7 @@ html.mob {
       </div>
       <button class="btn" style="margin-top:12px" data-close="settings">حفظ وقفل</button>
       <div class="note" id="aboutNote"></div>
+      <div class="appslnk setlnk"><a href="https://zekom4167-hue.github.io/apps/">كل برامج محمد ماجد</a></div>
     </div>
   </div>
 
@@ -8712,7 +8718,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.29.3";
+  var VER = "6.29.4";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
