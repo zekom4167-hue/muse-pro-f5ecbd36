@@ -1549,6 +1549,15 @@ button {
   backdrop-filter: blur(12px);
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
 }
+.netbar {
+  background: #7c2d12;
+  color: #fde68a;
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: 7px 12px;
+  text-align: center;
+  border-top: 1px solid #f59e0b55;
+}
 .pending {
   display: flex;
   gap: 8px;
@@ -3398,6 +3407,7 @@ html.mob {
     <div class="subchips hidden" id="subchips"></div>
     <div id="fbar" class="hidden"><input id="fin" type="search" placeholder="دوّر في المحادثة…" autocomplete="off"><span id="fcnt"></span><button id="fup" aria-label="السابق">▲</button><button id="fdn" aria-label="التالي">▼</button><button id="fx" aria-label="إغلاق">✕</button></div>
     <div id="chat"></div>
+    <div id="netbar" class="netbar hidden">📴 مفيش اتصال بالنت — رسايلك محفوظة وهنكمّل أول ما يرجع</div>
     <div class="composer">
       <div class="pending" id="pending"></div>
       <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><button class="fsbtn" id="findBtn" title="بحث في المحادثة" aria-label="بحث في المحادثة">🔍</button><span id="modelTxt"></span></div>
@@ -6137,7 +6147,7 @@ function errText(e) {
   if (e.kind === "key") return "🔑 جوجل رفضت المفتاح المسجّل — غالباً ناقص حرف أو فيه مسافة زيادة. افتح ⚙ الإعدادات، امسح الخانة والصق المفتاح كامل من أول AIza لآخره، وبعدين دوس «اختبر المفتاح».";
   if (e.kind === "blocked") return "⚠️ جوجل رفضت الرد على الطلب ده لأسباب أمان. جرب تصيغه بشكل تاني.";
   if (e.kind === "empty") return "⚠️ الرد رجع فاضي من جوجل. دوس «إعادة» وجرب تاني.";
-  if (e.kind === "net") return "⚠️ مفيش اتصال بالنت. اتأكد من الشبكة وجرب تاني.";
+  if (e.kind === "net") return "📴 مفيش اتصال بالنت دلوقتي. رسالتك متسجلة هنا مش ضايعة — أول ما الشبكة ترجع دوس «↻ حاول تاني» وهيكمّل من غير ما تكتبها تاني.";
   if (e.kind === "http" && e.status === 503) return "⏳ الخدمة مضغوطة دلوقتي عند جوجل — جربت كذا مرة تلقائي. دوس إعادة بعد ثواني.";
   try {
     window.__lastRaw = String(e && e.msg || "").slice(0, 300);
@@ -8718,7 +8728,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.29.4";
+  var VER = "6.30.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11829,6 +11839,34 @@ window.addEventListener("load", () => {
       } catch (e) {
       }
     }, 3500);
+  } catch (e) {
+  }
+})();
+(function() {
+  try {
+    let sync2 = function() {
+      try {
+        var off = navigator.onLine === false;
+        if (off) {
+          was = 1;
+        }
+        b.classList.toggle("hidden", !off);
+        if (!off && was) {
+          was = 0;
+          toast("✅ النت رجع — كمّل عادي");
+        }
+      } catch (e) {
+      }
+    };
+    var sync = sync2;
+    var b = document.getElementById("netbar");
+    if (!b) return;
+    var was = 0;
+    window.addEventListener("online", sync2);
+    window.addEventListener("offline", sync2);
+    document.addEventListener("visibilitychange", sync2);
+    setInterval(sync2, 4e3);
+    sync2();
   } catch (e) {
   }
 })();
