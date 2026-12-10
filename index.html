@@ -7086,6 +7086,10 @@ function renderProj() {
   $("projDel").disabled = !pr;
 }
 function openSettings() {
+  try {
+    setTimeout(updBakNote, 30);
+  } catch (e) {
+  }
   $("speedTgl").classList.toggle("on", !!S.speed);
   $("hqTgl").classList.toggle("on", S.hq !== false);
   ["simp", "big", "brief", "mob"].forEach(function(k) {
@@ -7107,6 +7111,57 @@ function openSettings() {
   $("aboutNote").innerHTML = '<b>عن MUSE PRO:</b> مساعد ذكاء اصطناعي بيشتغل بنماذج Google Gemini المجانية. الحصة اليومية المجانية بتحددها جوجل (متغيرة، وبتتجدد كل يوم). المحادثات متسجلة على جهازك بس. <b>المالك والمطور:</b> <span style="white-space:nowrap;unicode-bidi:plaintext">ENG/ MOHAMED MAGED</span> 👑 — © جميع الحقوق محفوظة.';
   loadVoices();
   $("settings").classList.remove("hidden");
+}
+try {
+  (function() {
+    var _bj = window.__backupJSON;
+    if (_bj && !_bj.__st) {
+      var w = function() {
+        try {
+          S.lastBak = Date.now();
+          save();
+        } catch (e) {
+        }
+        ;
+        return _bj.apply(this, arguments);
+      };
+      w.__st = 1;
+      window.__backupJSON = w;
+    }
+  })();
+} catch (e) {
+}
+function updBakNote() {
+  try {
+    var box = document.querySelector("#settings .box");
+    if (!box) return;
+    var host = null;
+    var kids = Array.prototype.slice.call(box.children);
+    for (var i = 0; i < kids.length; i++) {
+      var tx = (kids[i].textContent || "").replace(/\s+/g, " ");
+      if (tx.indexOf("نسخة احتياطية") >= 0 || tx.indexOf("نسخ احتياطي") >= 0) {
+        host = kids[i];
+        break;
+      }
+    }
+    var el = document.getElementById("bakNote");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bakNote";
+      el.style.cssText = "font-size:12px;line-height:1.8;padding:6px 2px 10px;color:var(--mut)";
+      if (host && host.parentNode) host.parentNode.insertBefore(el, host.nextSibling);
+      else box.appendChild(el);
+    }
+    var t = S.lastBak || 0;
+    var n = (S.convs || []).length;
+    var txt;
+    if (!t) txt = "💾 لسه ما عملتش نسخة احتياطية — محادثاتك على الموبايل بس.";
+    else txt = "💾 آخر نسخة احتياطية: " + relTime(t) + " — عندك " + n + " محادثة.";
+    el.textContent = txt;
+    var stale = !t || Date.now() - t > 14 * 864e5;
+    el.style.color = stale ? "#f59e0b" : "var(--mut)";
+  } catch (e) {
+  }
 }
 function setFilter() {
   try {
@@ -9181,7 +9236,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.5";
+  var VER = "6.31.6";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
