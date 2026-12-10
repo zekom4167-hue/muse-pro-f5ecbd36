@@ -9564,8 +9564,10 @@ window.addEventListener("load", () => {
         var t = window.__ctxEst();
         if (t < 500) {
           chip.textContent = "";
+          chip.style.display = "none";
           return;
         }
+        chip.style.display = "";
         chip.textContent = "📏~" + (t >= 1e3 ? (t / 1e3).toFixed(1) + "k" : t);
         chip.title = "تقدير تقريبي لحجم المحادثة اللي بتتبعت لجوجل (توكن)";
         chip.style.color = t > 12e3 ? "#d97706" : "";
