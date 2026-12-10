@@ -1519,6 +1519,23 @@ button {
   white-space: nowrap;
   unicode-bidi: plaintext;
 }
+.appslnk {
+  margin: 10px auto 4px;
+  text-align: center;
+}
+.appslnk a {
+  display: inline-block;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #c4b5fd;
+  text-decoration: underline;
+  font-family: inherit;
+  border-radius: 10px;
+}
+.appslnk a:active {
+  color: #fff;
+}
 .composer {
   border-top: 1px solid var(--line);
   background: rgba(16, 12, 38, .8);
@@ -3353,6 +3370,7 @@ html.mob {
         <div class="note">المفتاح بيتسجل على موبايلك بس، ومش بيتبعت لأي حد غير جوجل عشان يرد عليك. الاستخدام مجاني ضمن الحصة اليومية المجانية من جوجل.</div>
       </div>
       <div class="ownerline">المالك والمطور: <b>ENG/ MOHAMED MAGED</b> 👑<br>© ENG/ MOHAMED MAGED — جميع الحقوق محفوظة</div>
+      <div class="appslnk"><a href="https://zekom4167-hue.github.io/apps/">كل برامج محمد ماجد</a></div>
     </div>
   </div>
 
@@ -8692,7 +8710,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.29.1";
+  var VER = "6.29.2";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
