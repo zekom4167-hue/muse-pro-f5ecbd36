@@ -4732,6 +4732,141 @@ async function shareBlob(name, blob) {
     return "fail";
   }
 }
+function _crc32(u8) {
+  var t = _crc32.t;
+  if (!t) {
+    t = _crc32.t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+      t[n] = c >>> 0;
+    }
+  }
+  var c = 4294967295;
+  for (var i = 0; i < u8.length; i++) c = t[(c ^ u8[i]) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function zipStore(files) {
+  var enc = new TextEncoder(), parts = [], cd = [], off = 0;
+  files.forEach(function(f) {
+    var name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+    var crc = _crc32(data), lh = new Uint8Array(30 + name.length), dv = new DataView(lh.buffer);
+    dv.setUint32(0, 67324752, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 2048, true);
+    dv.setUint16(8, 0, true);
+    dv.setUint16(10, 0, true);
+    dv.setUint16(12, 33, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    parts.push(lh, data);
+    var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+    cv.setUint32(0, 33639248, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 2048, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 33, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint32(42, off, true);
+    ch.set(name, 46);
+    cd.push(ch);
+    off += lh.length + data.length;
+  });
+  var cdsz = cd.reduce(function(a, b) {
+    return a + b.length;
+  }, 0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 101010256, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdsz, true);
+  ev.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, eocd], { type: "application/zip" });
+}
+function _x(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function _mdBlocks(t) {
+  var lines = String(t || "").replace(/\r/g, "").split("\n"), out = [], i = 0;
+  function cells(l2) {
+    return l2.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map(function(c) {
+      return c.trim().replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+    });
+  }
+  while (i < lines.length) {
+    var l = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:\-|]+\|\s*$/.test(lines[i + 1] || "")) {
+      var rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        rows.push(cells(lines[i]));
+        i++;
+      }
+      rows = rows.filter(function(r) {
+        return !r.every(function(c) {
+          return /^:?-{2,}:?$/.test(c) || !c;
+        });
+      });
+      out.push({ t: "table", rows });
+      continue;
+    }
+    var m = l.match(/^(#{1,6})\s+(.*)$/);
+    if (m) {
+      out.push({ t: "h", lvl: m[1].length, txt: m[2] });
+      i++;
+      continue;
+    }
+    m = l.match(/^\s*([-*•]|\d+[.)])\s+(.*)$/);
+    if (m) {
+      out.push({ t: "li", txt: m[2] });
+      i++;
+      continue;
+    }
+    if (!l.trim()) {
+      i++;
+      continue;
+    }
+    out.push({ t: "p", txt: l });
+    i++;
+  }
+  return out;
+}
+function docxBlob(title, text) {
+  var body = _mdBlocks(text).map(function(b) {
+    if (b.t === "table") {
+      var w = Math.max.apply(null, b.rows.map(function(r) {
+        return r.length;
+      })) || 1;
+      return '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="6" w:color="999999"/><w:left w:val="single" w:sz="6" w:color="999999"/><w:bottom w:val="single" w:sz="6" w:color="999999"/><w:right w:val="single" w:sz="6" w:color="999999"/><w:insideH w:val="single" w:sz="6" w:color="999999"/><w:insideV w:val="single" w:sz="6" w:color="999999"/></w:tblBorders></w:tblPr><w:tblGrid>' + Array(w + 1).join('<w:gridCol w:w="2400"/>') + "</w:tblGrid>" + b.rows.map(function(r, ri) {
+        return "<w:tr>" + r.map(function(c) {
+          return '<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:pPr><w:bidi/>' + (ri === 0 ? '<w:jc w:val="center"/>' : '<w:jc w:val="right"/>') + "</w:pPr><w:r><w:rPr><w:rtl/>" + (ri === 0 ? "<w:b/>" : "") + '<w:sz w:val="22"/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/></w:rPr><w:t xml:space="preserve">' + _x(c) + "</w:t></w:r></w:p></w:tc>";
+        }).join("") + "</w:tr>";
+      }).join("") + "</w:tbl><w:p><w:pPr><w:bidi/></w:pPr></w:p>";
+    }
+    if (b.t === "h") {
+      var sz = b.lvl <= 1 ? 34 : b.lvl === 2 ? 30 : 26;
+      return '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="180" w:after="80"/></w:pPr><w:r><w:rPr><w:rtl/><w:b/><w:sz w:val="' + sz + '"/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/></w:rPr><w:t xml:space="preserve">' + _x(b.txt) + "</w:t></w:r></w:p>";
+    }
+    if (b.t === "li") {
+      return '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:ind w:right="360" w:hanging="240"/></w:pPr><w:r><w:rPr><w:rtl/><w:sz w:val="24"/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/></w:rPr><w:t xml:space="preserve">• ' + _x(b.txt) + "</w:t></w:r></w:p>";
+    }
+    var tt = String(b.txt).replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+    return '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:rtl/><w:sz w:val="24"/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/></w:rPr><w:t xml:space="preserve">' + _x(tt) + "</w:t></w:r></w:p>";
+  }).join("");
+  var head = '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:after="200"/></w:pPr><w:r><w:rPr><w:rtl/><w:b/><w:sz w:val="40"/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/></w:rPr><w:t xml:space="preserve">' + _x(title || "MUSE PRO") + "</w:t></w:r></w:p>";
+  var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + head + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  return zipStore([{ name: "[Content_Types].xml", data: ct }, { name: "_rels/.rels", data: rels }, { name: "word/document.xml", data: doc }]);
+}
+window.__docxBlob = docxBlob;
 function plainText(t) {
   return String(t || "").replace(/```[a-z]*\n?/gi, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/`([^`]+)`/g, "$1");
 }
@@ -4746,7 +4881,7 @@ function showShare(title, msgs) {
   o.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit";
   o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px 24px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>مشاركة وتصدير</b><button id="shX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div><div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div>';
   document.body.appendChild(o);
-  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["docx", "📄 ملف Word"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
   if (window.Android && Android.saveFile) items.push(["dl", "💾 حفظ PDF في التنزيلات"]);
   var g = o.querySelector("#shG");
   items.forEach(function(it) {
@@ -4785,6 +4920,16 @@ function showShare(title, msgs) {
         try {
           var pp = await window.__makePdf(title, msgs);
           r = await nativeSave(base + ".pdf", pp.blob, false);
+        } catch (e) {
+          r = "fail";
+        }
+      }
+      if (it[0] === "docx") {
+        b.textContent = "⏳ بجهّز Word…";
+        try {
+          var dx = docxBlob(title, txt);
+          r = await shareBlob(base + ".docx", dx);
+          window.__lastShare = "docx:" + dx.size;
         } catch (e) {
           r = "fail";
         }
@@ -5147,6 +5292,11 @@ async function handleDocFiles(files) {
       }
       if (t === null) {
         pendingDocs = pendingDocs.filter((d) => d !== tmp);
+        var _e = (f.name.split(".").pop() || "").toLowerCase();
+        if (_e === "doc" || _e === "rtf" || _e === "odt") {
+          toast("ملف Word القديم («." + _e + "») مش بيتقرا — افتحه في Word واحفظه بصيغة .docx أو PDF وارفعه تاني");
+          continue;
+        }
         toast("نوع الملف ده لسه مش مدعوم — PDF أو Word أو Excel (xlsx) أو نصوص بس (الفيديو مش متاح في النسخة المجانية)");
       } else if (!t.trim()) {
         pendingDocs = pendingDocs.filter((d) => d !== tmp);
@@ -9395,7 +9545,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.32.3";
+  var VER = "6.33.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
