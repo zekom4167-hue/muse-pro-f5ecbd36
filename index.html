@@ -4867,6 +4867,65 @@ function docxBlob(title, text) {
   return zipStore([{ name: "[Content_Types].xml", data: ct }, { name: "_rels/.rels", data: rels }, { name: "word/document.xml", data: doc }]);
 }
 window.__docxBlob = docxBlob;
+function _col(n) {
+  var s = "";
+  while (n > 0) {
+    var m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+function _cellVal(v) {
+  var s = String(v == null ? "" : v).replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+  var txt = false;
+  if (/^[=+@\-]/.test(s)) txt = true;
+  if (/^0\d/.test(s)) txt = true;
+  if (/^\d{15,}$/.test(s)) txt = true;
+  if (s === "") txt = true;
+  if (!txt && /^-?\d+(\.\d+)?$/.test(s)) return { num: s };
+  return { str: s };
+}
+function xlsxBlob(title, text) {
+  var blocks = _mdBlocks(text), rows = null;
+  for (var i = 0; i < blocks.length; i++) {
+    if (blocks[i].t === "table" && blocks[i].rows.length) {
+      rows = blocks[i].rows;
+      break;
+    }
+  }
+  if (!rows) {
+    rows = String(text || "").split("\n").map(function(l) {
+      return [l];
+    }).filter(function(r) {
+      return String(r[0]).trim();
+    });
+  }
+  var xml = "";
+  rows.forEach(function(r, ri) {
+    xml += '<row r="' + (ri + 1) + '">';
+    r.forEach(function(c, ci) {
+      var ref = _col(ci + 1) + (ri + 1), v = _cellVal(c), st = ri === 0 ? ' s="1"' : "";
+      xml += '<c r="' + ref + '"' + st + (v.num !== void 0 ? "" : ' t="inlineStr"') + ">" + (v.num !== void 0 ? "<v>" + v.num + "</v>" : '<is><t xml:space="preserve">' + _x(v.str) + "</t></is>") + "</c>";
+    });
+    xml += "</row>";
+  });
+  var cols = Math.max.apply(null, rows.map(function(r) {
+    return r.length;
+  })) || 1;
+  var colXml = "<cols>";
+  for (var k = 1; k <= cols; k++) colXml += '<col min="' + k + '" max="' + k + '" width="18" customWidth="1"/>';
+  colXml += "</cols>";
+  var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="1" tabSelected="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>' + colXml + "<sheetData>" + xml + '</sheetData><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/></worksheet>';
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var wbr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var b = zipStore([{ name: "[Content_Types].xml", data: ct }, { name: "_rels/.rels", data: rels }, { name: "xl/workbook.xml", data: wb }, { name: "xl/_rels/workbook.xml.rels", data: wbr }, { name: "xl/styles.xml", data: styles }, { name: "xl/worksheets/sheet1.xml", data: sheet }]);
+  return new Blob([b], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+window.__xlsxBlob = xlsxBlob;
 function plainText(t) {
   return String(t || "").replace(/```[a-z]*\n?/gi, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/`([^`]+)`/g, "$1");
 }
@@ -4881,7 +4940,7 @@ function showShare(title, msgs) {
   o.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit";
   o.innerHTML = '<div style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px 24px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>مشاركة وتصدير</b><button id="shX" style="border:0;background:transparent;color:var(--mut);font-size:20px">✕</button></div><div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div>';
   document.body.appendChild(o);
-  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["docx", "📄 ملف Word"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
+  var items = [["wa", "💬 واتساب"], ["copy", "📋 نسخ النص"], ["pdf", "📕 ملف PDF"], ["docx", "📄 ملف Word"], ["xlsx", "📊 ملف Excel"], ["md", "📝 ملف Markdown"], ["txt", "📄 ملف نص"]];
   if (window.Android && Android.saveFile) items.push(["dl", "💾 حفظ PDF في التنزيلات"]);
   var g = o.querySelector("#shG");
   items.forEach(function(it) {
@@ -4930,6 +4989,16 @@ function showShare(title, msgs) {
           var dx = docxBlob(title, txt);
           r = await shareBlob(base + ".docx", dx);
           window.__lastShare = "docx:" + dx.size;
+        } catch (e) {
+          r = "fail";
+        }
+      }
+      if (it[0] === "xlsx") {
+        b.textContent = "⏳ بجهّز Excel…";
+        try {
+          var xb = xlsxBlob(title, txt);
+          r = await shareBlob(base + ".xlsx", xb);
+          window.__lastShare = "xlsx:" + xb.size;
         } catch (e) {
           r = "fail";
         }
@@ -9545,7 +9614,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.33.0";
+  var VER = "6.34.0";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
