@@ -4986,6 +4986,96 @@ function loadScript(src) {
   });
 }
 let _docMeta = null;
+function _pdfNorm(t) {
+  try {
+    return String(t).normalize("NFKC");
+  } catch (e) {
+    return String(t);
+  }
+}
+function _pdfLine(parts) {
+  try {
+    parts.sort(function(a, b) {
+      return a.x - b.x;
+    });
+    var ar = false;
+    parts.forEach(function(p) {
+      if (/[\u0600-\u06FF\uFE70-\uFEFF]/.test(p.s)) ar = true;
+    });
+    if (!ar) {
+      var o = "";
+      for (var i = 0; i < parts.length; i++) {
+        var g = i > 0 ? parts[i].x - (parts[i - 1].x + (parts[i - 1].w || 0)) : 0;
+        o += (i > 0 && g > (parts[i].h || 10) * 0.3 ? " " : "") + _pdfNorm(parts[i].s);
+      }
+      return o.replace(/\s{2,}/g, " ").trim();
+    }
+    var pieces = [];
+    var pendSp = false;
+    for (var j = parts.length - 1; j >= 0; j--) {
+      var q = parts[j];
+      var sp = false;
+      if (j < parts.length - 1) {
+        var r = parts[j + 1];
+        var gap = r.x - (q.x + (q.w || 0));
+        sp = /^\s*$/.test(q.s) || /^\s*$/.test(r.s) || gap > Math.max(1.5, (q.h || 10) * 0.15);
+      }
+      if (/^\s*$/.test(q.s)) {
+        pendSp = true;
+        continue;
+      }
+      sp = sp || pendSp;
+      pendSp = false;
+      var t = _pdfNorm(q.s);
+      var m = t.match(/^([.,:;!?\u060C]+)([0-9A-Za-z])/);
+      if (m) t = t.slice(m[1].length) + m[1];
+      pieces.push({ s: t, sp });
+    }
+    var out = "";
+    for (var k = 0; k < pieces.length; k++) {
+      out += (k > 0 && pieces[k].sp ? " " : "") + pieces[k].s;
+    }
+    out = out.replace(/\s{2,}/g, " ").trim();
+    var mp = out.match(/^([.,;:!?\u060C\u061B]+)(?=[\u0600-\u06FF])/);
+    if (mp) out = out.slice(mp[1].length).trim() + mp[1];
+    return out;
+  } catch (e) {
+    return "";
+  }
+}
+function _pdfText(tc) {
+  try {
+    var items = tc && tc.items || [];
+    var lines = [];
+    items.forEach(function(it) {
+      if (!it || !it.str) return;
+      var tr = it.transform || [1, 0, 0, 1, 0, 0];
+      var x = tr[4] || 0, y = tr[5] || 0, h = Math.abs(tr[3]) || it.height || 10;
+      var L = null;
+      for (var i = 0; i < lines.length; i++) {
+        if (Math.abs(lines[i].y - y) <= Math.max(2, h * 0.4)) {
+          L = lines[i];
+          break;
+        }
+      }
+      if (!L) {
+        L = { y, parts: [] };
+        lines.push(L);
+      }
+      L.parts.push({ x, w: it.width || 0, h, s: it.str });
+    });
+    lines.sort(function(a, b) {
+      return b.y - a.y;
+    });
+    return lines.map(function(L) {
+      return _pdfLine(L.parts);
+    }).filter(function(t) {
+      return t && t.trim();
+    }).join("\n");
+  } catch (e) {
+    return "";
+  }
+}
 async function extractDoc(f, range) {
   const name = f.name, ext = (name.split(".").pop() || "").toLowerCase();
   if (/^(txt|md|csv|json|log|xml|yaml|yml|html|css|js|ts|py|java|dart|kt|swift|c|cpp|cs|php|rb|go|rs|sql|sh)$/.test(ext)) {
@@ -5000,24 +5090,26 @@ async function extractDoc(f, range) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("lib/pdf.worker.min.js", location.href).href;
     const buf = await f.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-    let from = 1, to = Math.min(pdf.numPages, 60);
+    let from = 1, to = Math.min(pdf.numPages, 30);
     if (range && range.from) {
       from = Math.max(1, Math.min(range.from, pdf.numPages));
-      to = Math.max(from, Math.min(range.to || from + 59, pdf.numPages));
+      to = Math.max(from, Math.min(range.to || from + 29, pdf.numPages));
     }
     let out = "", readTo = from - 1;
     for (let p = from; p <= to; p++) {
       const pg = await pdf.getPage(p);
       const tc = await pg.getTextContent();
-      out += "\n--- صفحة " + p + " ---\n" + tc.items.map((i) => i.str).join(" ");
+      out += "\n--- صفحة " + p + " ---\n" + _pdfText(tc);
       readTo = p;
       if (out.length > 9e4) break;
     }
     _docMeta = { total: pdf.numPages, from, to: readTo };
+    out = "(الملف " + pdf.numPages + " صفحة — اتقرت صفحات " + from + "-" + readTo + ")" + out;
     if (readTo < to) out += "\n(الملف طويل: اتقرا لحد صفحة " + readTo + " من " + pdf.numPages + ")";
-    else if (to < pdf.numPages) out += "\n(اتقرت صفحات " + from + "-" + to + " من " + pdf.numPages + ")";
+    else if (to < pdf.numPages) out += "\n(اتقرت صفحات " + from + "-" + to + " من " + pdf.numPages + " — الباقي من شريط الصفحات تحت)";
     if (out.replace(/--- صفحة \d+ ---|\s/g, "").length < 30) {
       const k = await pdfScanToImages(pdf, 4);
+      _docMeta = { total: pdf.numPages, from: 1, to: k, scan: true };
       return "[PDF ممسوح ضوئياً بدون نص: اتحوّل أول " + k + " صفحة لصور والمساعد هيقراها بالنظر. الدقة على الخط اليدوي أو الصور الضعيفة مش مضمونة.]";
     }
     return out.slice(0, 9e4);
@@ -5068,7 +5160,7 @@ async function handleDocFiles(files) {
         }
         ;
         try {
-          toast("📎 اتقرا «" + f.name + "» — حوالي " + t.trim().split(/\s+/).length + " كلمة" + (tmp.pages && tmp.pages.total > tmp.pages.to ? " (اتقرت صفحات " + tmp.pages.from + "-" + tmp.pages.to + " من " + tmp.pages.total + " — تقدر تغيّر الصفحات من الشريط تحت)" : t.length >= 9e4 ? " (الملف طويل: اتقرا أول جزء بس)" : ""));
+          toast("📎 اتقرا «" + f.name + "» — حوالي " + t.trim().split(/\s+/).length + " كلمة" + (tmp.pages ? tmp.pages.scan ? " (PDF سكان: اتحوّل أول " + tmp.pages.to + " صفحة من " + tmp.pages.total + " لصور والمساعد شافها)" : " (صفحات " + tmp.pages.from + "-" + tmp.pages.to + " من " + tmp.pages.total + (tmp.pages.total > tmp.pages.to ? " — الباقي من الشريط تحت" : "") + ")" : t.length >= 9e4 ? " (الملف طويل: اتقرا أول جزء بس)" : ""));
         } catch (e) {
         }
       }
@@ -5081,7 +5173,7 @@ async function handleDocFiles(files) {
 }
 function askRange(d) {
   if (!d || !d.file) return toast("الملف ده مش متاح للتحديد — ارفعه تاني");
-  var tot = d.pages.total, def = d.pages.to + 1 + "-" + Math.min(d.pages.to + 60, tot);
+  var tot = d.pages.total, def = d.pages.to + 1 + "-" + Math.min(d.pages.to + 30, tot);
   askText("صفحات «" + d.name + "» (من 1 لـ " + tot + ")", def, function(v) {
     if (!v) return;
     var s = String(v).replace(/[٠-٩]/g, function(c) {
@@ -9303,7 +9395,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.32.0";
+  var VER = "6.32.3";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
