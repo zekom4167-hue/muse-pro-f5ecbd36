@@ -6712,7 +6712,14 @@ function nextResetText() {
     const d0 = f(Date.now());
     for (let m = 1; m <= 1500; m++) {
       const t = Date.now() + m * 6e4;
-      if (f(t) !== d0) return new Date(t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      if (f(t) !== d0) {
+        const hh = new Date(t).toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
+        const H = parseInt(hh.slice(0, 2), 10);
+        const suf = H < 12 ? "ص" : "م";
+        let h12 = H % 12;
+        if (h12 === 0) h12 = 12;
+        return "⁦" + h12 + ":" + hh.slice(3, 5) + "⁩ " + suf;
+      }
     }
   } catch (e) {
   }
@@ -8733,7 +8740,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.5";
+  var VER = "6.30.6";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
