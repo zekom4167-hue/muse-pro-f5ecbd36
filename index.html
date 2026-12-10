@@ -7172,6 +7172,10 @@ function openSettings() {
   $("ownerTgl").classList.toggle("on", !!S.owner);
   $("capFld").classList.toggle("hidden", !S.owner);
   $("aboutNote").innerHTML = '<b>عن MUSE PRO:</b> مساعد ذكاء اصطناعي بيشتغل بنماذج Google Gemini المجانية. الحصة اليومية المجانية بتحددها جوجل (متغيرة، وبتتجدد كل يوم). المحادثات متسجلة على جهازك بس. <b>المالك والمطور:</b> <span style="white-space:nowrap;unicode-bidi:plaintext">ENG/ MOHAMED MAGED</span> 👑 — © جميع الحقوق محفوظة.';
+  try {
+    $("aboutNote").innerHTML += '<br><span style="opacity:.8">النسخة: <span dir="ltr" style="unicode-bidi:isolate">' + (window.__VER || "") + "</span></span>";
+  } catch (e) {
+  }
   loadVoices();
   $("settings").classList.remove("hidden");
 }
@@ -9299,7 +9303,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.8";
+  var VER = "6.31.9";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
