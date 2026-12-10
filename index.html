@@ -1992,6 +1992,48 @@ button {
   color: var(--mut);
   font-size: 11px;
 }
+.conv {
+  flex-wrap: wrap;
+  padding: 9px 10px;
+}
+.conv .ctxt {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.conv .ctitle {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.conv small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.conv .cact {
+  flex: 0 0 auto;
+}
+.conv .cact button {
+  display: none;
+}
+.conv .cact .cmore {
+  display: inline-flex;
+}
+.conv.open .cact {
+  flex: 1 1 100%;
+  order: 3;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.conv.open .cact button {
+  display: inline-flex;
+}
 .drtabs {
   display: flex;
   gap: 6px;
@@ -6573,6 +6615,40 @@ function folderList() {
   });
   return f;
 }
+function convTs(c) {
+  var t = c && c.ts || 0;
+  (c && c.msgs || []).forEach(function(m) {
+    if (m && m.ts && m.ts > t) t = m.ts;
+  });
+  return t;
+}
+function relTime(ts) {
+  try {
+    var d = Date.now() - (ts || 0);
+    if (d < 0) d = 0;
+    var m = Math.floor(d / 6e4);
+    var ar = function(n, one, two, many) {
+      return n === 1 ? one : n === 2 ? two : n <= 10 ? n + " " + many : n + " " + one;
+    };
+    if (m < 1) return "دلوقتي";
+    if (m < 60) return "من " + ar(m, "دقيقة", "دقيقتين", "دقايق");
+    var dt = new Date(ts || 0), now = /* @__PURE__ */ new Date();
+    var same = dt.toDateString() === now.toDateString();
+    if (same) {
+      var hh = dt.getHours(), sf = hh < 12 ? "ص" : "م", h12 = hh % 12;
+      if (h12 === 0) h12 = 12;
+      return "الساعة ⁦" + h12 + ":" + String(dt.getMinutes()).padStart(2, "0") + "⁩ " + sf;
+    }
+    var y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    if (dt.toDateString() === y.toDateString()) return "امبارح";
+    var days = Math.round((new Date(now.toDateString()) - new Date(dt.toDateString())) / 864e5);
+    if (days < 7) return "من " + ar(days, "يوم", "يومين", "أيام");
+    return dt.getDate() + "/" + (dt.getMonth() + 1) + "/" + String(dt.getFullYear()).slice(2);
+  } catch (e) {
+    return "";
+  }
+}
 function drTab(t) {
   var p = document.querySelector("#drawer .panel");
   if (!p) return;
@@ -6620,9 +6696,9 @@ function renderDrawer() {
     return !cf || (cf === "*star" ? c.star : c.folder === cf);
   });
   $("convList").innerHTML = list.length ? list.map(function(c) {
-    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span>' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "<br><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
+    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span class="ctxt"><b class="ctitle">' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "</b><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
       return m.role === "user";
-    }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + '</small></span><span class="cact"><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
+    }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + " · " + relTime(convTs(c)) + '</small></span><span class="cact"><button class="cmore" data-id="' + c.id + '" title="خيارات">⋯</button><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
   }).join("") : '<div style="padding:18px;text-align:center;color:var(--mut);font-size:13px">مفيش محادثات هنا</div>';
   function byId(id) {
     return S.convs.find(function(c) {
@@ -6637,6 +6713,13 @@ function renderDrawer() {
       renderChat();
       renderDrawer();
       $("drawer").classList.add("hidden");
+    };
+  });
+  $("convList").querySelectorAll(".cmore").forEach(function(b) {
+    b.onclick = function(e) {
+      e.stopPropagation();
+      var el = b.closest(".conv");
+      if (el) el.classList.toggle("open");
     };
   });
   $("convList").querySelectorAll(".pin").forEach(function(b) {
@@ -8798,7 +8881,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.7";
+  var VER = "6.30.8";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
