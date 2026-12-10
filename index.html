@@ -1992,6 +1992,39 @@ button {
   color: var(--mut);
   font-size: 11px;
 }
+.drtabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.drtab {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--mut);
+  border-radius: 10px;
+  padding: 7px 4px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.drtab.on {
+  background: var(--acc,#4f46e5);
+  border-color: transparent;
+  color: #fff;
+}
+#drawer .panel.drpanel-tools #convQWrap,
+#drawer .panel.drpanel-tools .drtitle,
+#drawer .panel.drpanel-tools #convSort,
+#drawer .panel.drpanel-tools #convChips,
+#drawer .panel.drpanel-tools #convList,
+#drawer .panel.drpanel-tools #gsBtn {
+  display: none;
+}
+#drawer .panel.drpanel-conv .dr-act,
+#drawer .panel.drpanel-conv .drsec {
+  display: none !important;
+}
 .conv.on,
 .conv:active {
   background: var(--card2);
@@ -3442,7 +3475,8 @@ html.mob {
     <div class="scrim" data-close="drawer"></div>
     <div class="panel">
       <div class="phd"><b>محادثاتك</b><button class="icobtn" data-close="drawer">✕</button></div>
-      <div style="padding:8px 10px 0"><input type="search" id="convQ" placeholder="🔎 ابحث في محادثاتك" style="width:100%"></div>
+      <div class="drtabs" id="drTabs"><button class="drtab on" data-t="conv">💬 المحادثات</button><button class="drtab" data-t="tools">🧰 أدوات وملفات</button></div>
+      <div id="convQWrap" style="padding:8px 10px 0"><input type="search" id="convQ" placeholder="🔎 ابحث في محادثاتك" style="width:100%"></div>
       <div class="dr-act"><button id="expOne">⬇️ تصدير المحادثة</button><button id="shareConv">📤 مشاركة / PDF</button><button id="expAll">💾 نسخة احتياطية</button><button id="impAll">📥 استرجاع</button><input type="file" id="impFile" accept=".json,application/json" class="hidden"></div>
       <div class="convlist" id="convList"></div>
     </div>
@@ -6539,6 +6573,26 @@ function folderList() {
   });
   return f;
 }
+function drTab(t) {
+  var p = document.querySelector("#drawer .panel");
+  if (!p) return;
+  p.classList.toggle("drpanel-conv", t !== "tools");
+  p.classList.toggle("drpanel-tools", t === "tools");
+  Array.prototype.forEach.call(document.querySelectorAll("#drTabs .drtab"), function(b) {
+    b.classList.toggle("on", b.dataset.t === t);
+  });
+  try {
+    p.scrollTop = 0;
+  } catch (e) {
+  }
+}
+try {
+  document.getElementById("drTabs").addEventListener("click", function(e) {
+    var b = e.target.closest(".drtab");
+    if (b) drTab(b.dataset.t);
+  });
+} catch (e) {
+}
 function renderDrawer() {
   var cf = window._cf || "";
   var fl = folderList();
@@ -8414,6 +8468,10 @@ function boot() {
   };
   $("menuBtn").onclick = () => {
     renderDrawer();
+    try {
+      drTab("conv");
+    } catch (e) {
+    }
     $("drawer").classList.remove("hidden");
   };
   $("settingsBtn").onclick = openSettings;
@@ -8740,7 +8798,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.6";
+  var VER = "6.30.7";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
