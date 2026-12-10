@@ -1262,9 +1262,13 @@ button {
   border: 1px solid var(--line);
   background: transparent;
   color: var(--mut);
-  border-radius: 8px;
-  padding: 3px 9px;
-  font-size: 11.5px;
+  border-radius: 9px;
+  padding: 6px 11px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
   cursor: pointer;
 }
 .mtools button:active {
@@ -1699,8 +1703,10 @@ button {
   border: 1px solid var(--line);
   background: rgba(139, 92, 246, .1);
   color: var(--txt);
-  border-radius: 8px;
-  padding: 2px 9px;
+  border-radius: 9px;
+  padding: 4px 10px;
+  min-height: 32px;
+  min-width: 32px;
   font-size: 13px;
   font-family: inherit;
   cursor: pointer;
@@ -2205,7 +2211,12 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 110px;
+  max-width: 190px;
+}
+@media (max-width: 560px) {
+  .hd .t small {
+    display: none;
+  }
 }
 @media (max-width: 430px) {
   .t small {
@@ -3132,7 +3143,7 @@ body {
   }
   .usage {
     font-size: 11px;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: nowrap;
   }
   .usage #modelTxt {
