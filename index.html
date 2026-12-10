@@ -3079,6 +3079,23 @@ button:focus-visible {
 #offBar.on {
   transform: none;
 }
+#netOffBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 9000;
+  background: #3b2a05;
+  color: #ffd978;
+  text-align: center;
+  font-size: 13px;
+  padding: 6px 10px;
+  transform: translateY(-110%);
+  transition: transform .3s;
+}
+#netOffBar.on {
+  transform: none;
+}
 #toBottom {
   position: fixed;
   left: 16px;
@@ -3482,7 +3499,6 @@ html.mob {
     <div class="subchips hidden" id="subchips"></div>
     <div id="fbar" class="hidden"><input id="fin" type="search" placeholder="دوّر في المحادثة…" autocomplete="off"><span id="fcnt"></span><button id="fup" aria-label="السابق">▲</button><button id="fdn" aria-label="التالي">▼</button><button id="fx" aria-label="إغلاق">✕</button></div>
     <div id="chat"></div>
-    <div id="netbar" class="netbar hidden">📴 مفيش اتصال بالنت — رسايلك محفوظة وهنكمّل أول ما يرجع</div>
     <div class="composer">
       <div class="pending" id="pending"></div>
       <div class="usage"><span id="usageTxt"></span><button class="fsbtn" id="fsBtn" title="حجم الخط">Aa</button><button class="fsbtn" id="findBtn" title="بحث في المحادثة" aria-label="بحث في المحادثة">🔍</button><span id="modelTxt"></span></div>
@@ -8881,7 +8897,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.8";
+  var VER = "6.30.9";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -10021,8 +10037,8 @@ window.addEventListener("load", () => {
           top.id = "callTop";
           top.innerHTML = '<button class="cbtn" id="callSet" title="الإعدادات">⚙</button><button class="cbtn" id="callMenu" title="القائمة">☰</button>';
           cb.appendChild(top);
-          var bar2 = document.createElement("div");
-          bar2.id = "callBar";
+          var bar = document.createElement("div");
+          bar.id = "callBar";
           var end = document.getElementById("callEnd"), mic = document.getElementById("callMic"), hf = document.getElementById("callHf"), trow = document.getElementById("callTypeRow");
           var ask = document.createElement("div");
           ask.id = "callAsk";
@@ -10038,22 +10054,22 @@ window.addEventListener("load", () => {
             go.textContent = "+";
             ask.appendChild(go);
           }
-          bar2.appendChild(ask);
+          bar.appendChild(ask);
           if (mic) {
             mic.className = "cbtn";
             mic.id = "callMic2";
             mic.textContent = "🎙";
             mic.title = "كتم";
-            bar2.appendChild(mic);
+            bar.appendChild(mic);
           }
           if (end) {
             end.className = "cbtn";
             end.id = "callEnd2";
             end.textContent = "✕";
             end.title = "اقفل المكالمة";
-            bar2.appendChild(end);
+            bar.appendChild(end);
           }
-          cb.appendChild(bar2);
+          cb.appendChild(bar);
           if (hf) {
             hf.className = "cbtn";
             hf.id = "callHf2";
@@ -10648,14 +10664,6 @@ window.addEventListener("load", () => {
   } catch (e) {
   }
   try {
-    let net2 = function() {
-      if (bar) bar.className = navigator.onLine === false ? "on" : "";
-    };
-    var net = net2;
-    var bar = document.createElement("div");
-    bar.id = "offBar";
-    bar.textContent = "📡 مفيش إنترنت — التطبيق شغال بالنسخة المحفوظة، والردود هترجع أول ما النت يرجع";
-    document.body.appendChild(bar);
     window.addEventListener("online", function() {
       try {
         var cv = window.__curConv && window.__curConv();
@@ -10668,9 +10676,6 @@ window.addEventListener("load", () => {
       } catch (e) {
       }
     });
-    window.addEventListener("online", net2);
-    window.addEventListener("offline", net2);
-    net2();
   } catch (e) {
   }
   try {
@@ -13074,6 +13079,27 @@ window.addEventListener("load", () => {
         }
       }, 400);
     });
+  } catch (e) {
+  }
+})();
+(function() {
+  try {
+    let sync2 = function() {
+      try {
+        bar.className = navigator.onLine === false ? "on" : "";
+      } catch (e) {
+      }
+    };
+    var sync = sync2;
+    var bar = document.createElement("div");
+    bar.id = "netOffBar";
+    bar.textContent = "📡 مفيش إنترنت — التطبيق شغال من النسخة المحفوظة، ورسايلك محفوظة وهنكمّل أول ما يرجع";
+    document.body.appendChild(bar);
+    window.addEventListener("online", sync2);
+    window.addEventListener("offline", sync2);
+    document.addEventListener("visibilitychange", sync2);
+    setInterval(sync2, 4e3);
+    sync2();
   } catch (e) {
   }
 })();
