@@ -8733,7 +8733,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.30.4";
+  var VER = "6.30.5";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
@@ -11891,6 +11891,47 @@ window.addEventListener("load", () => {
       } catch (e) {
       }
     });
+  } catch (e) {
+  }
+})();
+(function() {
+  try {
+    var _rc = renderChat;
+    renderChat = function() {
+      try {
+        var c = curConv();
+        if (c) {
+          if (c.model) {
+            if (S.model !== c.model) {
+              S.model = c.model;
+              try {
+                save();
+              } catch (e) {
+              }
+            }
+          } else {
+            c.model = S.model;
+          }
+        }
+      } catch (e) {
+      }
+      return _rc.apply(this, arguments);
+    };
+    var sel = document.getElementById("modelSel");
+    if (sel) {
+      sel.addEventListener("change", function() {
+        try {
+          var c = curConv();
+          if (c) {
+            c.model = S.model;
+            save();
+            toast("💾 النموذج ده بقى خاص بالمحادثة دي — المحادثات التانية زي ما هي");
+          }
+        } catch (e) {
+        }
+      });
+    }
+    ;
   } catch (e) {
   }
 })();
