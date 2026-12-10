@@ -1528,8 +1528,10 @@ button {
   padding: 9px 12px;
   font-size: 14px;
   line-height: 1.4;
-  color: #c4b5fd;
+  color: var(--txt);
+  opacity: .85;
   text-decoration: underline;
+  text-underline-offset: 3px;
   font-family: inherit;
   border-radius: 10px;
 }
@@ -8710,7 +8712,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.29.2";
+  var VER = "6.29.3";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
