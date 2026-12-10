@@ -3118,6 +3118,13 @@ button:focus-visible {
   white-space: nowrap;
   flex: 0 0 auto;
 }
+.daysep {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--mut);
+  margin: 12px 0 2px;
+  letter-spacing: .2px;
+}
 .cvempty {
   padding: 26px 16px;
   text-align: center;
@@ -4029,6 +4036,62 @@ function md(src) {
   return html;
 }
 const SPARK = '<svg viewBox="0 0 100 100"><path fill="#fff" d="M50 2 L58 42 L98 50 L58 58 L50 98 L42 58 L2 50 L42 42 Z"/></svg>';
+function dayLabel(ts) {
+  try {
+    var d = new Date(ts), now = /* @__PURE__ */ new Date();
+    if (d.toDateString() === now.toDateString()) return "النهاردة";
+    var y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return "امبارح";
+    var days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+    if (days > 0 && days < 7) return days === 2 ? "من يومين" : "من " + days + " أيام";
+    return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
+  } catch (e) {
+    return "";
+  }
+}
+function addDaySeps() {
+  try {
+    var el = $("chat");
+    var c = curConv();
+    if (!el || !c) return;
+    el.querySelectorAll(".daysep").forEach(function(x) {
+      x.remove();
+    });
+    var nodes = el.querySelectorAll(".msg[data-mi]");
+    var prev = null;
+    Array.prototype.forEach.call(nodes, function(n) {
+      var i = parseInt(n.dataset.mi, 10);
+      var m = c.msgs[i];
+      if (!m || !m.ts) return;
+      var k = new Date(m.ts).toDateString();
+      if (k === prev) return;
+      prev = k;
+      var sp = document.createElement("div");
+      sp.className = "daysep";
+      sp.textContent = dayLabel(m.ts);
+      if (n.parentNode) n.parentNode.insertBefore(sp, n);
+    });
+  } catch (e) {
+  }
+}
+try {
+  (function() {
+    if (!window.__rcWrap) {
+      window.__rcWrap = 1;
+      var _r = renderChat;
+      renderChat = function() {
+        var out = _r.apply(this, arguments);
+        try {
+          addDaySeps();
+        } catch (e) {
+        }
+        return out;
+      };
+    }
+  })();
+} catch (e) {
+}
 function renderChat() {
   const c = curConv();
   const el = $("chat");
@@ -9236,7 +9299,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.6";
+  var VER = "6.31.7";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
