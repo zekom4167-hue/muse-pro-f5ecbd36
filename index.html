@@ -6980,7 +6980,7 @@ function renderDrawer() {
     return !cf || (cf === "*star" ? c.star : c.folder === cf);
   });
   $("convList").innerHTML = list.length ? list.map(function(c) {
-    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span class="ctxt"><b class="ctitle">' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "</b><small>" + modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " + c.msgs.filter(function(m) {
+    return '<div class="conv ' + (c.id === S.cur ? "on" : "") + '" data-id="' + c.id + '"><span class="ctxt"><b class="ctitle">' + (c.pin ? "📌 " : "") + (c.star ? "⭐ " : "") + (S.drafts && S.drafts[c.id] ? "📝 " : "") + esc(c.title) + "</b><small>" + (c.mode && c.mode !== "general" ? modeOf(c.mode).i + " " + modeOf(c.mode).n + " · " : "") + c.msgs.filter(function(m) {
       return m.role === "user";
     }).length + " رسالة" + (c.folder ? '<span class="fold"' + (fcol(c.folder) ? ' style="background:' + fcol(c.folder) + "33;border:1px solid " + fcol(c.folder) + '"' : "") + ">🗂 " + esc(c.folder) + "</span>" : "") + (c.persona ? " 🎭" : "") + " · " + relTime(convTs(c)) + '</small></span><span class="cact"><button class="cmore" data-id="' + c.id + '" title="خيارات">⋯</button><button class="pin" data-id="' + c.id + '" title="تثبيت">📌</button><button class="star" data-id="' + c.id + '" title="مفضلة">⭐</button><button class="ren" data-id="' + c.id + '" title="تغيير الاسم">✏️</button><button class="fol" data-id="' + c.id + '" title="مجلد">🗂</button><button class="col" data-id="' + c.id + '" title="لون المجلد">🎨</button><button class="per" data-id="' + c.id + '" title="شخصية المحادثة">🎭</button><button class="sm" data-id="' + c.id + '" title="عنوان وملخص">📝</button><button class="del" data-id="' + c.id + '" title="حذف">🗑</button></span></div>';
   }).join("") : emptyConvs();
@@ -9299,7 +9299,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.7";
+  var VER = "6.31.8";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
