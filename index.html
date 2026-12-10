@@ -3594,6 +3594,7 @@ html.mob {
     <div class="scrim" data-close="settings"></div>
     <div class="box">
       <h3>الإعدادات ⚙</h3>
+      <div id="setQWrap" style="position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:2px 0 8px"><input id="setQ" type="search" placeholder="🔍 دوّر في الإعدادات…" style="width:100%;box-sizing:border-box;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);font:inherit;font-size:14px"></div>
       <div class="switch"><span>🟢 الوضع البسيط (أزرار أقل، أسهل)</span><div class="tgl" id="simpTgl"><i></i></div></div>
       <div class="switch"><span>📱 عرض الموبايل (إطار تليفون على الشاشة الكبيرة)</span><div class="tgl" id="mobTgl"><i></i></div></div>
       <div class="switch"><span>🔎 أزرار وخط كبير</span><div class="tgl" id="bigTgl"><i></i></div></div>
@@ -7069,6 +7070,41 @@ function openSettings() {
   loadVoices();
   $("settings").classList.remove("hidden");
 }
+function setFilter() {
+  try {
+    var q = (document.getElementById("setQ").value || "").trim();
+    var box = document.querySelector("#settings .box");
+    if (!box) return;
+    var kids = Array.prototype.slice.call(box.children);
+    kids.forEach(function(el) {
+      if (el.id === "setQWrap" || el.tagName === "H3") return;
+      if (!q) {
+        el.style.display = "";
+        return;
+      }
+      var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      var hit = txt.indexOf(q) >= 0;
+      el.style.display = hit ? "" : "none";
+    });
+  } catch (e) {
+  }
+}
+try {
+  document.addEventListener("input", function(e) {
+    if (e.target && e.target.id === "setQ") setFilter();
+  });
+  document.addEventListener("click", function(e) {
+    var b = e.target.closest && e.target.closest("[data-close=settings]");
+    if (b) {
+      var q = document.getElementById("setQ");
+      if (q) {
+        q.value = "";
+        setFilter();
+      }
+    }
+  });
+} catch (e) {
+}
 function nextResetText() {
   try {
     const f = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -9107,7 +9143,7 @@ window.addEventListener("load", () => {
     };
   } catch (e) {
   }
-  var VER = "6.31.3";
+  var VER = "6.31.4";
   window.__VER = VER;
   try {
     var _sb = document.getElementById("secBtn");
